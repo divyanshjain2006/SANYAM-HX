@@ -23,8 +23,9 @@ case "${1:-}" in
     *) printf 'Usage: bash backend/scripts/verify.sh [--snapshot]\n' >&2; exit 2 ;;
 esac
 "$python" -B -m pip --disable-pip-version-check check
-"$python" -B -m ruff check "${ruff_paths[@]}"
-"$python" -B -m ruff format --check "${ruff_paths[@]}"
+# The hosted snapshot runs with a read-only repository.
+"$python" -B -m ruff check --no-cache "${ruff_paths[@]}"
+"$python" -B -m ruff format --check --no-cache "${ruff_paths[@]}"
 "$python" -B contracts/api/v1/check_examples.py --formal
 "$python" -B -m pytest -p pytest_cov.plugin -p hypothesis.extra.pytestplugin --capture=tee-sys \
     --require-offline-tests -m 'not (performance or external or live_data)' \

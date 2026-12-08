@@ -82,3 +82,69 @@ Task 008 remain open. Review a network-isolated run before treating Linux
 CI as verified, and seek an explicit owner exception or supporting evidence
 for missing historical Codespaces metadata. [Original report](task-004-codespaces.txt) ·
 [ADR addendum](../../docs/decisions/0001-development-environment.md)
+
+## Task 008B-B — Hosted read-only Ruff failure
+
+The owner reported that [hosted run 48095562815](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48095562815)
+at commit `84f9fb58c39d5847a04b4c99420d81a1ffc82c1c` built the image,
+installed the locked dependencies, started the non-root isolated container
+and passed its runtime check. Ruff then failed to initialize
+`/work/.ruff_cache` on the read-only filesystem and exited 2.
+The job logs were unavailable through this session's web tool.
+The owner's Codespaces result separately records 48 tests, 86% coverage
+and passing contract/identity checks. Docker was unavailable there.
+
+Both Ruff invocations in `backend/scripts/verify.sh` now use `--no-cache`.
+Their existing check modes and exit propagation are intact. The Docker
+wrapper, Dockerfile, workflow and pytest execution gate are unchanged.
+The container still uses `--network none`, `--read-only`, `--pull never`,
+a non-root user, dropped capabilities and no-new-privileges, with no host
+mounts. No dependency or contract was changed.
+
+### Filesystem review
+
+| Step | Write behavior during isolated execution |
+|---|---|
+| Checkout, Git blob scans and image provisioning | Host or image build phase. The snapshot reads installed runtimes and `.venv/pyvenv.cfg`. pip check inspects installed metadata without installing packages. |
+| Ruff lint and format | Both use `--no-cache`. Format runs in check mode. |
+| Contract and identity validation | Read checked-in schemas, fixtures and installed modules. Python bytecode writes are disabled for the runner and child processes. |
+| Pytest, coverage and Hypothesis | The pytest cache provider is disabled. Test workspaces and temporary Git repositories use the system temporary directory. Coverage uses `/tmp/.coverage`. Hypothesis storage uses `${TMPDIR:-/tmp}/sanyam-hypothesis`. |
+| npm test | Runs the provisioned local identity test. npm cache/logs use `/tmp/npm-cache`. |
+
+The isolated container's writable `/tmp` must remain available. Future
+tests and tools need to direct new writes there. This review found no other
+current step configured to write into the snapshot.
+
+### Local regression
+
+With Ruff 0.17.6 on Intel macOS, both original Ruff invocations exited 2
+when `RUFF_CACHE_DIR` named a regular file. This reproduces cache
+initialization failure under an unusable cache path. The local error
+was `ENOTDIR`, while the hosted error was `EROFS`.
+
+From the repository root, repeat the focused regression using the full
+verification entry point:
+
+```sh
+probe_dir="$(mktemp -d)"
+touch "$probe_dir/blocked-cache"
+RUFF_CACHE_DIR="$probe_dir/blocked-cache" \
+  COVERAGE_FILE="$probe_dir/.coverage" \
+  NPM_CONFIG_CACHE="$probe_dir/npm-cache" \
+  TMPDIR="$probe_dir" \
+  bash backend/scripts/verify.sh
+```
+
+The complete suite exited 0 with the blocked cache still in place.
+On Python 3.12.16 and Node 24.20.0, 48 Pytest tests passed with no skips
+and 86% branch-enabled verification-code coverage. This included the
+five actual-execution gate cases. Scientific schema and formal OpenAPI
+validation passed. Python and JavaScript passed 21 identity vectors each.
+The HEAD and index guards each scanned 175 paths with zero violations.
+
+A separate failing Python fixture produced a lint error and a formatting
+error. With caching disabled, each command returned 1 and the
+`bash -e` probe stopped before its next command. Shell syntax and
+`git diff --check` passed. This local cache regression does not establish
+Docker or network-isolation success. Task 008 remains open until the
+corrected committed revision passes the hosted network-isolated job.
