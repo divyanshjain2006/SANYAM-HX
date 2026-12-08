@@ -4,13 +4,33 @@
 !.env.example
 *.pem
 *.key
+*.[pP]12
+*.[pP][fF][xX]
 .netrc
-.urs_cookies
+.netrc.local
+_netrc
+.urs_cookies*
+.earthdata
+.credentials/
+/.secrets/
+.earthdata-token*
+earthdata-token*
+firms-token*
+firms-key*
+service-account*.json
+*.token
+*.token.json
+tokens.local.json
+.npmrc
+.npmrc.local
+.pypirc
+pip.conf.local
 
 # Python
 .venv/
 venv/
 env/
+.conda/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -45,27 +65,58 @@ Thumbs.db
 *.db-shm
 *.sqlite-wal
 *.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-journal
+*.sqlite-journal
+*.sqlite3-journal
 
 # Satellite and geospatial data
-*.hdf
-*.hdf4
-*.hdf5
-*.h5
-*.nc
-*.nc4
-*.tif
-*.tiff
-*.gpkg
-*.parquet
+*.[hH][dD][fF]
+*.[hH][dD][fF][45]
+*.[hH]5
+*.[hH][eE]5
+*.[hH][dD][fF]-[eE][oO][sS]
+*.[nN][cC]
+*.[nN][cC]4
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[gG][pP][kK][gG]
+*.[pP][aA][rR][qQ][uU][eE][tT]
+*.[zZ][aA][rR][rR]
+
+# Common compressed granule names. Store all downloads under datasets/downloads/.
+*.[hH][dD][fF].[gG][zZ]
+*.[hH][dD][fF][45].[gG][zZ]
+*.[hH]5.[gG][zZ]
+*.[hH][eE]5.[gG][zZ]
+*.[hH][dD][fF]-[eE][oO][sS].[gG][zZ]
+*.[nN][cC].[gG][zZ]
+*.[nN][cC]4.[gG][zZ]
+*.[hH][dD][fF].[zZ][iI][pP]
+*.[hH][dD][fF][45].[zZ][iI][pP]
+*.[hH]5.[zZ][iI][pP]
+*.[hH][eE]5.[zZ][iI][pP]
+*.[nN][cC].[zZ][iI][pP]
+*.[nN][cC]4.[zZ][iI][pP]
 
 # Local datasets
 datasets/raw/
 datasets/standardized/
 datasets/processed/
 datasets/reference/
+datasets/downloads/
+datasets/cache/
+/validation/reference_data/*
+!/validation/reference_data/.gitkeep
 
 # Generated outputs
-results/generated/
+/results/**
+!/results/**/
+!/results/**/.gitkeep
+/results/generated/
+/evidence/processing_logs/*
+!/evidence/processing_logs/.gitkeep
 
 # Temporary files
 *.log

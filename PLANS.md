@@ -4,12 +4,29 @@
 
 - [ ] Task 001: Repository initialization
 - [ ] Task 002: Repository structure
-- [ ] Task 003: AI development instructions
-- [ ] Task 004: Development environment
+- [x] Task 003: Repository Foundation Review
+- [ ] Task 004: Reproducible Development Environment and Dependency Management
 - [ ] Task 005: Scientific requirements
 - [ ] Task 006: Common observation schema
 - [ ] Task 007: API and data contracts
 - [ ] Task 008: Testing and CI infrastructure
+
+### Task 004 acceptance criteria
+
+- Prepare a minimal dev container and document Linux x86-64, Python 3.12.x,
+  Node.js 24.x LTS, npm, Git, and a repository-local Python venv with pip.
+- Document dependency ownership and locking, sanitized environment variable
+  names, ignored local storage, and directory responsibilities.
+- Check ignore behavior with hypothetical paths under case-sensitive Git
+  settings, including paths that must remain trackable.
+- Provide a standard-library environment checker runnable without credentials,
+  data, or network access.
+- Preserve the scaffold and keep application, ingestion, and scientific code
+  out of this task.
+- Build and open the container from a clean revision in GitHub Codespaces.
+  Confirm a non-root user, verify the checker succeeds with network access
+  disabled after provisioning, and record exact tool and image versions.
+  Task 004 stays open until this execution evidence is reviewed.
 
 ## Phase 1 — Baseline Explorer
 
