@@ -1,0 +1,1775 @@
+{
+  "description": "SYNTHETIC examples for contract and mock testing only. Simulated availability and run results do not describe a real deployment.",
+  "cases": [
+    {
+      "name": "synthetic_process_liveness",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getHealth",
+      "request": {
+        "method": "GET",
+        "path": "/health"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "ok"
+        }
+      }
+    },
+    {
+      "name": "synthetic_deployment_capabilities",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getCapabilities",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/capabilities"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "api_major": 1,
+          "contract_version": "0.1.0",
+          "scientific_schema_versions": [
+            "0.1.0"
+          ],
+          "environment": "SYNTHETIC_MOCK",
+          "features": [
+            {
+              "key": "association:haversine",
+              "status": "AVAILABLE",
+              "reason": "Simulated fixture only."
+            },
+            {
+              "key": "association:footprint",
+              "status": "NOT_IMPLEMENTED",
+              "reason": "Proposed method."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "synthetic_product_discovery",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listProducts",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/products"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "identity_version": "1",
+              "data_origin": "SYNTHETIC",
+              "source_namespace": "fixture",
+              "instrument": "MODIS",
+              "platform": "TERRA",
+              "product_code": "FIXTURE_MODIS",
+              "processing_level": "DETECTION_ONLY",
+              "collection": null,
+              "processing_version": null,
+              "processing_mode": "UNKNOWN",
+              "verification": "SYNTHETIC",
+              "capabilities": {
+                "geometry": "KNOWN",
+                "native_qa": "UNAVAILABLE",
+                "native_confidence": "KNOWN",
+                "fire_mask": "UNSUPPORTED",
+                "observation_opportunity": "UNSUPPORTED",
+                "frp": "KNOWN",
+                "brightness_temperature": "UNAVAILABLE"
+              },
+              "documentation": [
+                "fixture:input-manifest"
+              ],
+              "missing_reasons": {
+                "/collection": "NOT_APPLICABLE",
+                "/processing_version": "NOT_APPLICABLE"
+              },
+              "confidence_encoding": "NUMERIC",
+              "capability_notes": "Synthetic source point coordinates and confidence only. No native footprint or observed coverage information.",
+              "product_version_id": "product:5bf9b0f909111e92a12537456f9b90628b74b9d4b732021fc86782258539941f",
+              "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10"
+            },
+            {
+              "identity_version": "1",
+              "data_origin": "SYNTHETIC",
+              "source_namespace": "fixture",
+              "instrument": "VIIRS",
+              "platform": "NOAA_20",
+              "product_code": "FIXTURE_VIIRS",
+              "processing_level": "DETECTION_ONLY",
+              "collection": null,
+              "processing_version": null,
+              "processing_mode": "UNKNOWN",
+              "verification": "SYNTHETIC",
+              "capabilities": {
+                "geometry": "KNOWN",
+                "native_qa": "UNAVAILABLE",
+                "native_confidence": "KNOWN",
+                "fire_mask": "UNSUPPORTED",
+                "observation_opportunity": "UNSUPPORTED",
+                "frp": "KNOWN",
+                "brightness_temperature": "UNAVAILABLE"
+              },
+              "documentation": [
+                "fixture:input-manifest"
+              ],
+              "missing_reasons": {
+                "/collection": "NOT_APPLICABLE",
+                "/processing_version": "NOT_APPLICABLE"
+              },
+              "confidence_encoding": "CATEGORICAL",
+              "capability_notes": "Synthetic source point coordinates and confidence only. No native footprint or observed coverage information.",
+              "product_version_id": "product:431789cc5b365f5d9f93fd15a5ad993aef29b91f764a518ee2234db4672db475",
+              "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86"
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_dataset_discovery",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listDatasets",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/datasets"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "dataset:synthetic-006",
+              "label": "Synthetic fixture dataset",
+              "data_origin": "SYNTHETIC",
+              "manifest": {
+                "ref": "fixture:input-manifest",
+                "sha256": "74d430d497307df921ef3c86c306c94e71853cb8825058b0fc37068917d1912b"
+              },
+              "product_descriptor_ids": [
+                "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+                "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86"
+              ],
+              "geometry_index_available": true,
+              "source_coverage_note": "Invented detections only; coverage cannot be assessed."
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_dataset_detail",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getDataset",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/datasets/dataset:synthetic-006"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "item": {
+            "id": "dataset:synthetic-006",
+            "label": "Synthetic fixture dataset",
+            "data_origin": "SYNTHETIC",
+            "manifest": {
+              "ref": "fixture:input-manifest",
+              "sha256": "74d430d497307df921ef3c86c306c94e71853cb8825058b0fc37068917d1912b"
+            },
+            "product_descriptor_ids": [
+              "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+              "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86"
+            ],
+            "geometry_index_available": true,
+            "source_coverage_note": "Invented detections only; coverage cannot be assessed."
+          },
+          "warnings": [
+            {
+              "code": "COVERAGE_UNKNOWN",
+              "message": "The example observations cannot establish actual observation coverage."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "synthetic_observations_first_page",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listObservations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations",
+        "query": {
+          "dataset_id": "dataset:synthetic-006",
+          "limit": 2,
+          "acquired_from": "2000-01-01T00:00:00Z",
+          "acquired_to": "2000-01-01T00:01:00Z"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+              "identity_version": "1",
+              "schema_version": "0.1.0",
+              "data_origin": "SYNTHETIC",
+              "source_record_id": "record:9e93a9be7e6d5aa1d71a9d04d3296229eb9c0d73171de5a27218c075db891e2e",
+              "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+              "acquisition": {
+                "utc": "2000-01-01T00:00:00Z",
+                "precision": "MINUTE",
+                "provenance": "fixture minute labels anchored at minute start",
+                "native_date": "2000-01-01",
+                "native_time": "0000",
+                "interval": {
+                  "start_utc": "2000-01-01T00:00:00Z",
+                  "end_utc": "2000-01-01T00:01:00Z",
+                  "basis": "TIMESTAMP_PRECISION"
+                }
+              },
+              "ingested_at": "2000-01-01T01:00:00Z",
+              "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+              "native_position": {
+                "latitude_raw": null,
+                "longitude_raw": "0",
+                "crs": "OGC:CRS84",
+                "unit": "degree"
+              },
+              "position": null,
+              "native_measurements": [
+                {
+                  "measurement_id": "measurement:cf581caaedf8f2f29ccb9df4c3063eb65da9e41dc5ea111f629b77b989dfc39a",
+                  "source_key": "frp",
+                  "quantity": "FRP",
+                  "raw_value": "",
+                  "value": null,
+                  "unit": "MW",
+                  "validity": "MISSING",
+                  "missing_reasons": {
+                    "/value": "NOT_PROVIDED"
+                  }
+                }
+              ],
+              "native_confidence": {
+                "encoding": "CATEGORICAL",
+                "raw_value": "n",
+                "scheme": "fixture-viirs"
+              },
+              "native_qa": null,
+              "missing_reasons": {
+                "/native_qa": "NOT_PROVIDED",
+                "/position": "NOT_PROVIDED",
+                "/native_position/latitude_raw": "NOT_PROVIDED"
+              },
+              "source_detection": true
+            },
+            {
+              "observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+              "identity_version": "1",
+              "schema_version": "0.1.0",
+              "data_origin": "SYNTHETIC",
+              "source_record_id": "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03",
+              "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+              "acquisition": {
+                "utc": "2000-01-01T00:00:00Z",
+                "precision": "MINUTE",
+                "provenance": "fixture minute labels anchored at minute start",
+                "native_date": "2000-01-01",
+                "native_time": "0000",
+                "interval": {
+                  "start_utc": "2000-01-01T00:00:00Z",
+                  "end_utc": "2000-01-01T00:01:00Z",
+                  "basis": "TIMESTAMP_PRECISION"
+                }
+              },
+              "ingested_at": "2000-01-01T01:00:00Z",
+              "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+              "native_position": {
+                "latitude_raw": "0",
+                "longitude_raw": "0",
+                "crs": "OGC:CRS84",
+                "unit": "degree"
+              },
+              "position": [
+                0,
+                0
+              ],
+              "native_measurements": [
+                {
+                  "measurement_id": "measurement:af3075fdedf890ec4b525190e970646556c70b6c889c169cf290b94f854f285d",
+                  "source_key": "frp",
+                  "quantity": "FRP",
+                  "raw_value": "5",
+                  "value": 5,
+                  "unit": "MW",
+                  "validity": "VALID",
+                  "missing_reasons": {}
+                }
+              ],
+              "native_confidence": {
+                "encoding": "CATEGORICAL",
+                "raw_value": "n",
+                "scheme": "fixture-viirs"
+              },
+              "native_qa": null,
+              "missing_reasons": {
+                "/native_qa": "NOT_PROVIDED"
+              },
+              "source_detection": true,
+              "standard_position_provenance": "fixture identity transform"
+            }
+          ],
+          "next_cursor": "synthetic_page_two"
+        }
+      }
+    },
+    {
+      "name": "synthetic_observations_continued",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listObservations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations",
+        "query": {
+          "dataset_id": "dataset:synthetic-006",
+          "limit": 2,
+          "acquired_from": "2000-01-01T00:00:00Z",
+          "acquired_to": "2000-01-01T00:01:00Z",
+          "cursor": "synthetic_page_two"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+              "identity_version": "1",
+              "schema_version": "0.1.0",
+              "data_origin": "SYNTHETIC",
+              "source_record_id": "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+              "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+              "acquisition": {
+                "utc": "2000-01-01T00:00:00Z",
+                "precision": "MINUTE",
+                "provenance": "fixture minute labels anchored at minute start",
+                "native_date": "2000-01-01",
+                "native_time": "0000",
+                "interval": {
+                  "start_utc": "2000-01-01T00:00:00Z",
+                  "end_utc": "2000-01-01T00:01:00Z",
+                  "basis": "TIMESTAMP_PRECISION"
+                }
+              },
+              "ingested_at": "2000-01-01T01:00:00Z",
+              "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+              "native_position": {
+                "latitude_raw": "0",
+                "longitude_raw": "0",
+                "crs": "OGC:CRS84",
+                "unit": "degree"
+              },
+              "position": [
+                0,
+                0
+              ],
+              "native_measurements": [
+                {
+                  "measurement_id": "measurement:5ab48333bbfc8b483ef0173b0fa4f90fc289b3c234371bc6308a79a0b0dd2410",
+                  "source_key": "frp",
+                  "quantity": "FRP",
+                  "raw_value": "0",
+                  "value": 0,
+                  "unit": "MW",
+                  "validity": "VALID",
+                  "missing_reasons": {}
+                }
+              ],
+              "native_confidence": {
+                "encoding": "NUMERIC",
+                "raw_value": "25",
+                "scheme": "fixture-modis",
+                "numeric_value": 25
+              },
+              "native_qa": null,
+              "missing_reasons": {
+                "/native_qa": "NOT_PROVIDED"
+              },
+              "source_detection": true,
+              "standard_position_provenance": "fixture identity transform"
+            },
+            {
+              "observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+              "identity_version": "1",
+              "schema_version": "0.1.0",
+              "data_origin": "SYNTHETIC",
+              "source_record_id": "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+              "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+              "acquisition": {
+                "utc": "2000-01-01T00:00:00Z",
+                "precision": "MINUTE",
+                "provenance": "fixture minute labels anchored at minute start",
+                "native_date": "2000-01-01",
+                "native_time": "0000",
+                "interval": {
+                  "start_utc": "2000-01-01T00:00:00Z",
+                  "end_utc": "2000-01-01T00:01:00Z",
+                  "basis": "TIMESTAMP_PRECISION"
+                }
+              },
+              "ingested_at": "2000-01-01T01:00:00Z",
+              "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+              "native_position": {
+                "latitude_raw": "0",
+                "longitude_raw": "0",
+                "crs": "OGC:CRS84",
+                "unit": "degree"
+              },
+              "position": [
+                0,
+                0
+              ],
+              "native_measurements": [
+                {
+                  "measurement_id": "measurement:df7b72f7bb90f971026d1afacb6598cca9f461bee8dae16f53013993a555ebdc",
+                  "source_key": "frp",
+                  "quantity": "FRP",
+                  "raw_value": "",
+                  "value": null,
+                  "unit": "MW",
+                  "validity": "MISSING",
+                  "missing_reasons": {
+                    "/value": "NOT_PROVIDED"
+                  }
+                }
+              ],
+              "native_confidence": {
+                "encoding": "NUMERIC",
+                "raw_value": "25",
+                "scheme": "fixture-modis",
+                "numeric_value": 25
+              },
+              "native_qa": null,
+              "missing_reasons": {
+                "/native_qa": "NOT_PROVIDED"
+              },
+              "source_detection": true,
+              "standard_position_provenance": "fixture identity transform"
+            }
+          ],
+          "next_cursor": "synthetic_page_three"
+        }
+      }
+    },
+    {
+      "name": "synthetic_observations_last_page",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listObservations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations",
+        "query": {
+          "dataset_id": "dataset:synthetic-006",
+          "limit": 2,
+          "acquired_from": "2000-01-01T00:00:00Z",
+          "acquired_to": "2000-01-01T00:01:00Z",
+          "cursor": "synthetic_page_three"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+              "identity_version": "1",
+              "schema_version": "0.1.0",
+              "data_origin": "SYNTHETIC",
+              "source_record_id": "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc",
+              "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+              "acquisition": {
+                "utc": "2000-01-01T00:00:00Z",
+                "precision": "MINUTE",
+                "provenance": "fixture minute labels anchored at minute start",
+                "native_date": "2000-01-01",
+                "native_time": "0000",
+                "interval": {
+                  "start_utc": "2000-01-01T00:00:00Z",
+                  "end_utc": "2000-01-01T00:01:00Z",
+                  "basis": "TIMESTAMP_PRECISION"
+                }
+              },
+              "ingested_at": "2000-01-01T01:00:00Z",
+              "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+              "native_position": {
+                "latitude_raw": "0",
+                "longitude_raw": "0",
+                "crs": "OGC:CRS84",
+                "unit": "degree"
+              },
+              "position": [
+                0,
+                0
+              ],
+              "native_measurements": [
+                {
+                  "measurement_id": "measurement:f60defd789150b6be20ac1bcb9670de7919ad0ddf88fe0fa7621eed63f053deb",
+                  "source_key": "frp",
+                  "quantity": "FRP",
+                  "raw_value": "4",
+                  "value": 4,
+                  "unit": "MW",
+                  "validity": "VALID",
+                  "missing_reasons": {}
+                }
+              ],
+              "native_confidence": {
+                "encoding": "CATEGORICAL",
+                "raw_value": "h",
+                "scheme": "fixture-viirs"
+              },
+              "native_qa": null,
+              "missing_reasons": {
+                "/native_qa": "NOT_PROVIDED"
+              },
+              "source_detection": true,
+              "standard_position_provenance": "fixture identity transform"
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_empty_filtered_page",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listObservations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations",
+        "query": {
+          "dataset_id": "dataset:synthetic-006",
+          "bbox": [
+            179,
+            -1,
+            -179,
+            1
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_observation_detail",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getObservation",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations/obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+        "query": {
+          "dataset_id": "dataset:synthetic-006"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "observation": {
+            "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+            "identity_version": "1",
+            "schema_version": "0.1.0",
+            "data_origin": "SYNTHETIC",
+            "source_record_id": "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+            "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+            "acquisition": {
+              "utc": "2000-01-01T00:00:00Z",
+              "precision": "MINUTE",
+              "provenance": "fixture minute labels anchored at minute start",
+              "native_date": "2000-01-01",
+              "native_time": "0000",
+              "interval": {
+                "start_utc": "2000-01-01T00:00:00Z",
+                "end_utc": "2000-01-01T00:01:00Z",
+                "basis": "TIMESTAMP_PRECISION"
+              }
+            },
+            "ingested_at": "2000-01-01T01:00:00Z",
+            "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+            "native_position": {
+              "latitude_raw": "0",
+              "longitude_raw": "0",
+              "crs": "OGC:CRS84",
+              "unit": "degree"
+            },
+            "position": [
+              0,
+              0
+            ],
+            "native_measurements": [
+              {
+                "measurement_id": "measurement:5ab48333bbfc8b483ef0173b0fa4f90fc289b3c234371bc6308a79a0b0dd2410",
+                "source_key": "frp",
+                "quantity": "FRP",
+                "raw_value": "0",
+                "value": 0,
+                "unit": "MW",
+                "validity": "VALID",
+                "missing_reasons": {}
+              }
+            ],
+            "native_confidence": {
+              "encoding": "NUMERIC",
+              "raw_value": "25",
+              "scheme": "fixture-modis",
+              "numeric_value": 25
+            },
+            "native_qa": null,
+            "missing_reasons": {
+              "/native_qa": "NOT_PROVIDED"
+            },
+            "source_detection": true,
+            "standard_position_provenance": "fixture identity transform"
+          },
+          "source_record": {
+            "record_id": "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+            "asset_id": "asset:b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+            "locator": {
+              "kind": "CSV",
+              "ordinal": 1,
+              "dialect_id": "fixture-comma-utf8-header-v1"
+            },
+            "member_key": "record",
+            "native_fields": {
+              "lat": "0",
+              "lon": "0",
+              "time": "0000",
+              "frp": "0",
+              "confidence": "25"
+            }
+          },
+          "geometry": {
+            "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+            "quality": "POINT_ONLY",
+            "crs": "OGC:CRS84",
+            "geometry": {
+              "type": "Point",
+              "coordinates": [
+                0,
+                0
+              ]
+            },
+            "method": "fixture-only-v1",
+            "source_refs": [
+              "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea"
+            ],
+            "missing_reasons": {},
+            "derivation_run_id": "run:00000000-0000-4000-8000-000000000002",
+            "geometry_id": "geometry:f7a8c42415cb37ae7fc9fa6679d2867a4bbf0b34ae8a85f4be7ddc85787fb600"
+          },
+          "warnings": [
+            {
+              "code": "COVERAGE_UNKNOWN",
+              "message": "The example observations cannot establish actual observation coverage."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "synthetic_algorithms",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listAlgorithms",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/algorithms"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "DETERMINISTIC_FOOTPRINT",
+              "version": "draft-1",
+              "name": "Deterministic footprint",
+              "description": "Proposed geometry-first screening.",
+              "availability": "NOT_IMPLEMENTED",
+              "scientific_maturity": "PROPOSED",
+              "verification": "NOT_TESTED",
+              "validation_scope": null,
+              "supported_product_descriptor_ids": [],
+              "required_geometry": "FOOTPRINT",
+              "parameters": [
+                {
+                  "field": "/max_acquisition_delta_s",
+                  "label": "max acquisition delta s",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/max_acquisition_delta_s",
+                  "unit": "s",
+                  "required": true,
+                  "condition": null,
+                  "default": 1800
+                },
+                {
+                  "field": "/parameters/spatial_relation",
+                  "label": "spatial relation",
+                  "kind": "string",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/spatial_relation",
+                  "unit": null,
+                  "required": true,
+                  "condition": null
+                },
+                {
+                  "field": "/parameters/allowed_geometry_qualities",
+                  "label": "allowed geometry qualities",
+                  "kind": "array",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/allowed_geometry_qualities",
+                  "unit": null,
+                  "required": true,
+                  "condition": null
+                },
+                {
+                  "field": "/parameters/max_polygon_separation_m",
+                  "label": "max polygon separation m",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/max_polygon_separation_m",
+                  "unit": "m",
+                  "required": false,
+                  "condition": "Required iff spatial_relation is INTERSECTS_OR_WITHIN_SEPARATION."
+                },
+                {
+                  "field": "/parameters/min_iou",
+                  "label": "min iou",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/min_iou",
+                  "unit": "fraction",
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/parameters/min_smaller_overlap",
+                  "label": "min smaller overlap",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/min_smaller_overlap",
+                  "unit": "fraction",
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/parameters/min_modis_overlap",
+                  "label": "min modis overlap",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/min_modis_overlap",
+                  "unit": "fraction",
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/parameters/min_viirs_overlap",
+                  "label": "min viirs overlap",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/FootprintParameters/properties/min_viirs_overlap",
+                  "unit": "fraction",
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/product_descriptor_ids",
+                  "label": "product descriptor ids",
+                  "kind": "array",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/product_descriptor_ids",
+                  "unit": null,
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/native_confidence_filters",
+                  "label": "native confidence filters",
+                  "kind": "array",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/native_confidence_filters",
+                  "unit": null,
+                  "required": false,
+                  "condition": "Requires a verified native confidence scheme for each selected descriptor."
+                },
+                {
+                  "field": "/uncertainty_policy",
+                  "label": "uncertainty policy",
+                  "kind": "string",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/uncertainty_policy",
+                  "unit": null,
+                  "required": false,
+                  "condition": null
+                }
+              ],
+              "incompatibilities": [
+                "Centroid threshold is inapplicable."
+              ],
+              "warnings": []
+            },
+            {
+              "id": "HAVERSINE_BASELINE",
+              "version": "draft-1",
+              "name": "Haversine baseline",
+              "description": "Simulated centroid and reported-time comparator.",
+              "availability": "EXECUTABLE",
+              "scientific_maturity": "EXPERIMENTAL",
+              "verification": "NOT_TESTED",
+              "validation_scope": null,
+              "supported_product_descriptor_ids": [
+                "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+                "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86"
+              ],
+              "required_geometry": "POSITION",
+              "parameters": [
+                {
+                  "field": "/max_acquisition_delta_s",
+                  "label": "max acquisition delta s",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/max_acquisition_delta_s",
+                  "unit": "s",
+                  "required": true,
+                  "condition": null,
+                  "default": 1800
+                },
+                {
+                  "field": "/parameters/max_centroid_distance_m",
+                  "label": "max centroid distance m",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/HaversineParameters/properties/max_centroid_distance_m",
+                  "unit": "m",
+                  "required": true,
+                  "condition": null,
+                  "default": 2000
+                },
+                {
+                  "field": "/parameters/earth_radius_m",
+                  "label": "earth radius m",
+                  "kind": "number",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/HaversineParameters/properties/earth_radius_m",
+                  "unit": "m",
+                  "required": true,
+                  "condition": null,
+                  "default": 6371000
+                },
+                {
+                  "field": "/product_descriptor_ids",
+                  "label": "product descriptor ids",
+                  "kind": "array",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/product_descriptor_ids",
+                  "unit": null,
+                  "required": false,
+                  "condition": null
+                },
+                {
+                  "field": "/native_confidence_filters",
+                  "label": "native confidence filters",
+                  "kind": "array",
+                  "schema_ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/native_confidence_filters",
+                  "unit": null,
+                  "required": false,
+                  "condition": "Requires a verified native confidence scheme for each selected descriptor."
+                }
+              ],
+              "incompatibilities": [
+                "Footprint and uncertainty parameters are inapplicable."
+              ],
+              "warnings": [
+                {
+                  "code": "EXPERIMENTAL_METHOD",
+                  "message": "The simulated baseline uses experimental thresholds and reported times."
+                }
+              ]
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_presets",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listPresets",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/presets"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "baseline-experimental-1",
+              "label": "Experimental baseline",
+              "configuration": {
+                "schema_version": "0.1.0",
+                "identity_version": "1",
+                "algorithm": "HAVERSINE_BASELINE",
+                "algorithm_version": "draft-1",
+                "maturity": "EXPERIMENTAL",
+                "max_acquisition_delta_s": 1800,
+                "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+                "parameters": {
+                  "max_centroid_distance_m": 2000,
+                  "earth_radius_m": 6371000
+                },
+                "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+              },
+              "warnings": [
+                {
+                  "code": "EXPERIMENTAL_METHOD",
+                  "message": "The simulated baseline uses experimental thresholds and reported times."
+                }
+              ]
+            },
+            {
+              "id": "footprint-proposed-1",
+              "label": "Proposed footprint screening",
+              "configuration": {
+                "schema_version": "0.1.0",
+                "identity_version": "1",
+                "algorithm": "DETERMINISTIC_FOOTPRINT",
+                "algorithm_version": "draft-1",
+                "maturity": "EXPERIMENTAL",
+                "max_acquisition_delta_s": 1800,
+                "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+                "parameters": {
+                  "spatial_relation": "POSITIVE_AREA_INTERSECTION",
+                  "allowed_geometry_qualities": [
+                    "APPROX_UNORIENTED_RECTANGLE",
+                    "NATIVE_CORNERS"
+                  ],
+                  "min_smaller_overlap": 0.1
+                },
+                "config_id": "config:f4ada6b69bb6ffa7455f8f9ac44e4032847d75af14076640645d7b0b7e7954ed"
+              },
+              "warnings": [
+                {
+                  "code": "EXPERIMENTAL_METHOD",
+                  "message": "Proposed example, no executable footprint method."
+                }
+              ]
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_admissible_configuration",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "validateConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/validate",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "selection": {
+            "preset_id": "baseline-experimental-1",
+            "overrides": {}
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "HAVERSINE_BASELINE",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "max_centroid_distance_m": 2000,
+              "earth_radius_m": 6371000
+            },
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+          },
+          "verdict": "ADMISSIBLE",
+          "issues": [],
+          "warnings": [
+            {
+              "code": "EXPERIMENTAL_METHOD",
+              "message": "The simulated baseline uses experimental thresholds and reported times."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "synthetic_incompatible_configuration",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "validateConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/validate",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "selection": {
+            "preset_id": "baseline-experimental-1",
+            "overrides": {
+              "/parameters": {
+                "max_centroid_distance_m": 2000,
+                "spatial_relation": "POSITIVE_AREA_INTERSECTION"
+              }
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "configuration": null,
+          "verdict": "INCOMPATIBLE",
+          "issues": [
+            {
+              "code": "INVALID_PARAMETER",
+              "message": "The Haversine preset cannot accept a footprint spatial relation.",
+              "field": "/selection/overrides/~1parameters/spatial_relation",
+              "requirement_id": "RES-001"
+            }
+          ],
+          "warnings": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_unavailable_footprint",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "validateConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/validate",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "selection": {
+            "configuration": {
+              "schema_version": "0.1.0",
+              "identity_version": "1",
+              "algorithm": "DETERMINISTIC_FOOTPRINT",
+              "algorithm_version": "draft-1",
+              "maturity": "EXPERIMENTAL",
+              "max_acquisition_delta_s": 1800,
+              "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+              "parameters": {
+                "spatial_relation": "POSITIVE_AREA_INTERSECTION",
+                "allowed_geometry_qualities": [
+                  "APPROX_UNORIENTED_RECTANGLE",
+                  "NATIVE_CORNERS"
+                ],
+                "min_smaller_overlap": 0.1
+              },
+              "config_id": "config:f4ada6b69bb6ffa7455f8f9ac44e4032847d75af14076640645d7b0b7e7954ed"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "DETERMINISTIC_FOOTPRINT",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "spatial_relation": "POSITIVE_AREA_INTERSECTION",
+              "allowed_geometry_qualities": [
+                "APPROX_UNORIENTED_RECTANGLE",
+                "NATIVE_CORNERS"
+              ],
+              "min_smaller_overlap": 0.1
+            },
+            "config_id": "config:f4ada6b69bb6ffa7455f8f9ac44e4032847d75af14076640645d7b0b7e7954ed"
+          },
+          "verdict": "BLOCKED",
+          "issues": [
+            {
+              "code": "CAPABILITY_UNAVAILABLE",
+              "message": "The proposed footprint method is disabled in this deployment.",
+              "requirement_id": "RES-001"
+            }
+          ],
+          "warnings": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_run_accepted",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "submitRun",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/runs",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "HAVERSINE_BASELINE",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "max_centroid_distance_m": 2000,
+              "earth_radius_m": 6371000
+            },
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "synthetic-run-key-01"
+        }
+      },
+      "response": {
+        "status": 202,
+        "body": {
+          "run_id": "run:00000000-0000-4000-8000-000000000004",
+          "status": "PLANNED",
+          "submitted_at": "2000-01-01T01:00:00Z",
+          "data_origin": "SYNTHETIC"
+        },
+        "headers": {
+          "Location": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004"
+        }
+      }
+    },
+    {
+      "name": "synthetic_run_blocked",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "submitRun",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/runs",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "DETERMINISTIC_FOOTPRINT",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "spatial_relation": "POSITIVE_AREA_INTERSECTION",
+              "allowed_geometry_qualities": [
+                "APPROX_UNORIENTED_RECTANGLE",
+                "NATIVE_CORNERS"
+              ],
+              "min_smaller_overlap": 0.1
+            },
+            "config_id": "config:f4ada6b69bb6ffa7455f8f9ac44e4032847d75af14076640645d7b0b7e7954ed"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "synthetic-run-key-02"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": "CAPABILITY_UNAVAILABLE",
+          "status": 409,
+          "message": "The proposed footprint method cannot execute.",
+          "request_id": "mock-request-001",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_run_planned",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getRun",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "run": {
+            "run_id": "run:00000000-0000-4000-8000-000000000004",
+            "schema_version": "0.1.0",
+            "data_origin": "SYNTHETIC",
+            "purpose": "ASSOCIATION",
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+            "manifest": {
+              "ref": "fixture:association-manifest",
+              "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+            },
+            "inputs": [
+              {
+                "ref": "fixture:modis.csv",
+                "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+              },
+              {
+                "ref": "fixture:viirs.csv",
+                "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+              },
+              {
+                "ref": "fixture:result-observations",
+                "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+              }
+            ],
+            "algorithm_versions": {
+              "HAVERSINE_BASELINE": "draft-1"
+            },
+            "source_commit": null,
+            "dependency_versions": {},
+            "status": "PLANNED",
+            "created_at": "2000-01-01T01:00:00Z",
+            "started_at": null,
+            "finished_at": null,
+            "warnings": [],
+            "failures": [],
+            "outputs": [],
+            "missing_reasons": {
+              "/source_commit": "NOT_APPLICABLE",
+              "/started_at": "NOT_EVALUATED",
+              "/finished_at": "NOT_EVALUATED"
+            },
+            "limitations": [
+              "Hand-authored fixture with illustrative outputs."
+            ],
+            "recipe_id": "recipe:c25c5ddb7230d4636d45c39be6aba6a27006593bab3b364a3e0e706e56cbd183"
+          },
+          "dataset_id": "dataset:synthetic-006",
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "HAVERSINE_BASELINE",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "max_centroid_distance_m": 2000,
+              "earth_radius_m": 6371000
+            },
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+          },
+          "summary": null,
+          "warnings": [
+            {
+              "code": "EXPERIMENTAL_METHOD",
+              "message": "The simulated baseline uses experimental thresholds and reported times."
+            },
+            {
+              "code": "COVERAGE_UNKNOWN",
+              "message": "The example observations cannot establish actual observation coverage."
+            }
+          ],
+          "failure": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_run_completed",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "getRun",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "run": {
+            "run_id": "run:00000000-0000-4000-8000-000000000004",
+            "schema_version": "0.1.0",
+            "data_origin": "SYNTHETIC",
+            "purpose": "ASSOCIATION",
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+            "manifest": {
+              "ref": "fixture:association-manifest",
+              "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+            },
+            "inputs": [
+              {
+                "ref": "fixture:modis.csv",
+                "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+              },
+              {
+                "ref": "fixture:viirs.csv",
+                "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+              },
+              {
+                "ref": "fixture:result-observations",
+                "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+              }
+            ],
+            "algorithm_versions": {
+              "HAVERSINE_BASELINE": "draft-1"
+            },
+            "source_commit": null,
+            "dependency_versions": {},
+            "status": "COMPLETED",
+            "created_at": "2000-01-01T01:00:00Z",
+            "started_at": "2000-01-01T01:00:00Z",
+            "finished_at": "2000-01-01T01:00:00Z",
+            "warnings": [],
+            "failures": [],
+            "outputs": [
+              {
+                "ref": "fixture:result-edges",
+                "sha256": "512232dcd4db75f42fd047a6f5f8a61fa0207ff767fcac307f60bd607e8380fa"
+              }
+            ],
+            "missing_reasons": {
+              "/source_commit": "NOT_APPLICABLE"
+            },
+            "limitations": [
+              "Hand-authored fixture with illustrative outputs."
+            ],
+            "recipe_id": "recipe:c25c5ddb7230d4636d45c39be6aba6a27006593bab3b364a3e0e706e56cbd183"
+          },
+          "dataset_id": "dataset:synthetic-006",
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "HAVERSINE_BASELINE",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1800,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "max_centroid_distance_m": 2000,
+              "earth_radius_m": 6371000
+            },
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+          },
+          "summary": {
+            "association_count": 6,
+            "eligible_association_count": 4,
+            "disposition_count": 6,
+            "unmatched_observation_count": 1,
+            "unevaluated_observation_count": 1
+          },
+          "warnings": [
+            {
+              "code": "EXPERIMENTAL_METHOD",
+              "message": "The simulated baseline uses experimental thresholds and reported times."
+            },
+            {
+              "code": "COVERAGE_UNKNOWN",
+              "message": "The example observations cannot establish actual observation coverage."
+            }
+          ],
+          "failure": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_results_pending",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listAssociations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004/associations"
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": "RESULTS_NOT_READY",
+          "status": 409,
+          "message": "This attempt has not published results.",
+          "request_id": "mock-request-001",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_many_to_many",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listAssociations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004/associations"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "modis_observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+              "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": 0,
+              "acquisition_delta_s": 0,
+              "outcome": "ELIGIBLE",
+              "evidence_refs": [
+                "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+                "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+              ],
+              "reason_codes": [
+                "FIXTURE_BOTH_INCLUSIVE_GATES"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE"
+              },
+              "centroid_distance_method": "Haversine, radius from configuration",
+              "edge_id": "edge:05b883aba797439205f64aeb6b3d1dcfa007b6cb10b17e95f0a106da5fd918bc"
+            },
+            {
+              "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+              "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": 0,
+              "acquisition_delta_s": 0,
+              "outcome": "ELIGIBLE",
+              "evidence_refs": [
+                "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+                "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+              ],
+              "reason_codes": [
+                "FIXTURE_BOTH_INCLUSIVE_GATES"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE"
+              },
+              "centroid_distance_method": "Haversine, radius from configuration",
+              "edge_id": "edge:2a56d9bc58152bc0d47b7f47635ceccfcbad3b9d1ced64710595f631ea54888b"
+            },
+            {
+              "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+              "viirs_observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": 0,
+              "acquisition_delta_s": 0,
+              "outcome": "ELIGIBLE",
+              "evidence_refs": [
+                "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+                "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc"
+              ],
+              "reason_codes": [
+                "FIXTURE_BOTH_INCLUSIVE_GATES"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE"
+              },
+              "centroid_distance_method": "Haversine, radius from configuration",
+              "edge_id": "edge:6d60914040ff9aa0b50562554fb76e1c46735c0629ee78c00ff881b6ba0e58b8"
+            },
+            {
+              "modis_observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+              "viirs_observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": 0,
+              "acquisition_delta_s": 0,
+              "outcome": "ELIGIBLE",
+              "evidence_refs": [
+                "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+                "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc"
+              ],
+              "reason_codes": [
+                "FIXTURE_BOTH_INCLUSIVE_GATES"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE"
+              },
+              "centroid_distance_method": "Haversine, radius from configuration",
+              "edge_id": "edge:ec94d318e30b8cbe50d19f701d34dedf44b71a407e9ce3e32dd910d94b8e91a0"
+            },
+            {
+              "modis_observation_id": "obs:7e3d2102dadddcfc14940d224a36915de6fb2a871f93ad7b18177d257e7923e9",
+              "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": 0,
+              "acquisition_delta_s": 3600,
+              "outcome": "REJECTED",
+              "evidence_refs": [
+                "record:e41b7d418b4908cc85588451575df0d31cbb907c925202cff7124dcb36ac9d28",
+                "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+              ],
+              "reason_codes": [
+                "ACQUISITION_DELTA_EXCEEDS_GATE"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE"
+              },
+              "centroid_distance_method": "Haversine, radius from configuration",
+              "edge_id": "edge:f600dcc2405c1f30553d567fc7361de3b72c3ad84484b898a691ae721194c2bb"
+            },
+            {
+              "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+              "viirs_observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "centroid_distance_m": null,
+              "acquisition_delta_s": 0,
+              "outcome": "INSUFFICIENT_EVIDENCE",
+              "evidence_refs": [
+                "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+                "record:9e93a9be7e6d5aa1d71a9d04d3296229eb9c0d73171de5a27218c075db891e2e"
+              ],
+              "reason_codes": [
+                "MISSING_STANDARD_POSITION"
+              ],
+              "association_probability": null,
+              "missing_reasons": {
+                "/association_probability": "NOT_APPLICABLE",
+                "/centroid_distance_m": "NOT_PROVIDED"
+              },
+              "edge_id": "edge:fc1be87299b8d4e4c09948da3859de7a4de85e527f7474d59494598ad104d834"
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_dispositions",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listDispositions",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004/dispositions"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+              "state": "HAS_ELIGIBLE_EDGE",
+              "reason_codes": [
+                "ELIGIBLE_EDGE_PRESENT"
+              ],
+              "disposition_id": "disposition:1d967218535354822bdcc482dd4e12620776525e090ca67fe0b69c69861cf522"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+              "state": "NOT_EVALUATED",
+              "reason_codes": [
+                "MISSING_STANDARD_POSITION"
+              ],
+              "disposition_id": "disposition:23124e506522dd52326014b46d1d7a1267c5c2f98949dfb9c12ec674a0935fe4"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+              "state": "HAS_ELIGIBLE_EDGE",
+              "reason_codes": [
+                "ELIGIBLE_EDGE_PRESENT"
+              ],
+              "disposition_id": "disposition:6c476f6568575a738d275f9114738e2b435cdd78eb7f90e7e934af0d0d1caad9"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+              "state": "HAS_ELIGIBLE_EDGE",
+              "reason_codes": [
+                "ELIGIBLE_EDGE_PRESENT"
+              ],
+              "disposition_id": "disposition:8bf7e451ef9f0f87c0daeee0bd39d753bbd54b77b7ea8526375263a0de0ee5ab"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:7e3d2102dadddcfc14940d224a36915de6fb2a871f93ad7b18177d257e7923e9",
+              "state": "UNMATCHED",
+              "reason_codes": [
+                "COMPLETE_ELIGIBLE_SEARCH_EMPTY"
+              ],
+              "disposition_id": "disposition:8ccc461b011ea789dddb4247e70f2cb58383bdc2618916e7dea31c7f912afa63"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+              "state": "HAS_ELIGIBLE_EDGE",
+              "reason_codes": [
+                "ELIGIBLE_EDGE_PRESENT"
+              ],
+              "disposition_id": "disposition:c7c3d0c916d9f3f157fd99a40da1ad456b6c0673a13f39624c21a2e4a999c813"
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_manifest_metadata",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listEvidence",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004/evidence"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "id": "input-manifest",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "data_origin": "SYNTHETIC",
+              "kind": "INPUT_MANIFEST",
+              "artifact": {
+                "ref": "fixture:association-manifest",
+                "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+              },
+              "description": "Illustrative input manifest."
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_export_metadata",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listExports",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs/run:00000000-0000-4000-8000-000000000004/exports"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "items": [
+            {
+              "format": "CSV",
+              "status": "NOT_GENERATED",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "data_origin": "SYNTHETIC",
+              "schema_version": "0.1.0",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "media_type": null,
+              "artifact": null,
+              "crs": null,
+              "unit_note": "No exported values.",
+              "limitations": [
+                "No exporter was executed."
+              ]
+            },
+            {
+              "format": "GEOPACKAGE",
+              "status": "NOT_IMPLEMENTED",
+              "run_id": "run:00000000-0000-4000-8000-000000000004",
+              "data_origin": "SYNTHETIC",
+              "schema_version": "0.1.0",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "media_type": null,
+              "artifact": null,
+              "crs": null,
+              "unit_note": "No exported values.",
+              "limitations": [
+                "No exporter was executed."
+              ]
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_configuration_id_mismatch",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "submitRun",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/runs",
+        "body": {
+          "dataset_id": "dataset:synthetic-006",
+          "configuration": {
+            "schema_version": "0.1.0",
+            "identity_version": "1",
+            "algorithm": "HAVERSINE_BASELINE",
+            "algorithm_version": "draft-1",
+            "maturity": "EXPERIMENTAL",
+            "max_acquisition_delta_s": 1500,
+            "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+            "parameters": {
+              "max_centroid_distance_m": 2000,
+              "earth_radius_m": 6371000
+            },
+            "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "synthetic-invalid-key"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": "CONFIG_ID_MISMATCH",
+          "status": 422,
+          "request_id": "mock-request-002",
+          "message": "The configuration hash does not match the supplied parameters.",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_unsupported_native_confidence_filter",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listObservations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/observations",
+        "query": {
+          "dataset_id": "dataset:synthetic-006",
+          "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+          "native_confidence": {
+            "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+            "scheme": "fixture-modis",
+            "operator": "AT_LEAST",
+            "value": 20
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": "UNSUPPORTED_FILTER",
+          "status": 422,
+          "request_id": "mock-request-003",
+          "message": "This fixture deployment has no qualified native confidence filter for the selected descriptor.",
+          "issues": []
+        }
+      }
+    }
+  ]
+}

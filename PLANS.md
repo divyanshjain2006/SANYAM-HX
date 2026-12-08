@@ -1,15 +1,53 @@
 # SANYAM Development Plan
 
-## Phase 0 — Repository foundation
+## Phase 0 — Repository foundation (accepted 2026-12-08)
 
-- [ ] Task 001: Repository initialization
-- [ ] Task 002: Repository structure
-- [ ] Task 003: AI development instructions
-- [ ] Task 004: Development environment
-- [ ] Task 005: Scientific requirements
-- [ ] Task 006: Common observation schema
-- [ ] Task 007: API and data contracts
-- [ ] Task 008: Testing and CI infrastructure
+- [x] Task 001: Repository initialization
+- [x] Task 002: Repository structure
+- [x] Task 003: Repository Foundation Review
+- [x] Task 004: Reproducible Development Environment and Dependency Management
+- [x] Task 005: Scientific requirements
+- [x] Task 006: Common observation schema
+- [x] Task 007: API and data contracts
+- [x] Task 008: Testing and CI infrastructure
+
+### Acceptance and evidence
+
+The owner accepted the environment, 38 requirements and priorities,
+scientific schema v0.1.0, API v1 and verification policy for initial
+development. Verification approval covers the locked development tools,
+scientific testing policy, security guard, 512 KiB limit and hash-pinned
+SKH exception, and network-isolated GitHub Actions verification. Repository initialization and the directory scaffold are
+present in Git. Task 003 review remains complete. Task 004 uses the
+original runtime report, the explicit historical metadata exception and
+the later verification records. Task 006B checks and Task 008B's correction
+and hosted isolation pass are recorded in the
+[hosted verification evidence](evidence/test_reports/task-008b-hosted-ci.md).
+Scientific maturity and open research gates remain in the
+[decision register](docs/decisions/scientific_decision_register.md).
+
+### Tasks 009 and 010 handoff
+
+- Task 009 can begin the independent Python scientific core for approved
+  contracts, local synthetic fixtures, provenance and semantic validation.
+  Add baseline numerical behavior only under its documented radius,
+  tolerance and validation criteria. Real ingestion remains gated by
+  product qualification.
+- Task 010 can begin React and JavaScript development against the approved
+  OpenAPI operations and synthetic exchanges. Verify generated-client
+  compatibility or the chosen client bindings and then test HTTP behavior
+  against an implemented service. Keep synthetic status visible.
+- After merging the closure via PR, branch separately from the same main
+  revision under `feature/task-009-scientific-core` and
+  `feature/task-010-frontend`. Coordinate any shared contract changes
+  through owner-reviewed versioned changes.
+- With each production path, extend Ruff and Python coverage targets,
+  pytest discovery as needed, the offline archive allowlist in
+  `backend/scripts/verify_offline.sh`, and hosted verification. Add frontend
+  lint, test and build checks and a locked frontend install when introduced.
+  The current snapshot contains verification code and fixtures only.
+  Maintain offline default tests and separate numerical and real-data
+  scientific evidence.
 
 ## Phase 1 — Baseline Explorer
 

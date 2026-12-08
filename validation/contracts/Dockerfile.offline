@@ -1,0 +1,25 @@
+FROM node:24.20.0-bookworm-slim AS node_runtime
+FROM python:3.12.16-slim-bookworm
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git libatomic1 libstdc++6 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 verifier \
+    && install -d -o verifier -g verifier /work
+COPY --from=node_runtime /usr/local/bin/node /usr/local/bin/node
+COPY --from=node_runtime /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+
+WORKDIR /work
+USER verifier
+COPY --chown=verifier:verifier backend/requirements/development.lock backend/requirements/development.lock
+COPY --chown=verifier:verifier validation/contracts/package*.json validation/contracts/
+RUN python -m venv .venv \
+    && .venv/bin/python -m pip --isolated --disable-pip-version-check install \
+       --index-url https://pypi.org/simple --no-cache-dir --only-binary=:all: --require-hashes \
+       -r backend/requirements/development.lock \
+    && npm --prefix validation/contracts ci --include=dev --registry=https://registry.npmjs.org \
+       --ignore-scripts --no-audit --no-fund
+COPY --chown=verifier:verifier . /work/
+ENV COVERAGE_FILE=/tmp/.coverage NPM_CONFIG_CACHE=/tmp/npm-cache
+CMD ["bash", "backend/scripts/verify.sh", "--snapshot"]

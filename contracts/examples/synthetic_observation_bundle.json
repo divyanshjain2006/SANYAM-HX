@@ -1,0 +1,1055 @@
+{
+  "schema_version": "0.1.0",
+  "data_origin": "SYNTHETIC",
+  "fixture_note": "SYNTHETIC schema fixture. No actual NASA observations or scientific results.",
+  "raw_assets": [
+    {
+      "asset_id": "asset:b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+      "data_origin": "SYNTHETIC",
+      "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+      "size_bytes": 69,
+      "media_type": "text/csv",
+      "source_namespace": "fixture",
+      "locator": "fixture:modis.csv",
+      "missing_reasons": {}
+    },
+    {
+      "asset_id": "asset:849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f",
+      "data_origin": "SYNTHETIC",
+      "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f",
+      "size_bytes": 65,
+      "media_type": "text/csv",
+      "source_namespace": "fixture",
+      "locator": "fixture:viirs.csv",
+      "missing_reasons": {}
+    }
+  ],
+  "products": [
+    {
+      "identity_version": "1",
+      "data_origin": "SYNTHETIC",
+      "source_namespace": "fixture",
+      "instrument": "MODIS",
+      "platform": "TERRA",
+      "product_code": "FIXTURE_MODIS",
+      "processing_level": "DETECTION_ONLY",
+      "collection": null,
+      "processing_version": null,
+      "processing_mode": "UNKNOWN",
+      "verification": "SYNTHETIC",
+      "capabilities": {
+        "geometry": "KNOWN",
+        "native_qa": "UNAVAILABLE",
+        "native_confidence": "KNOWN",
+        "fire_mask": "UNSUPPORTED",
+        "observation_opportunity": "UNSUPPORTED",
+        "frp": "KNOWN",
+        "brightness_temperature": "UNAVAILABLE"
+      },
+      "documentation": [
+        "fixture:input-manifest"
+      ],
+      "missing_reasons": {
+        "/collection": "NOT_APPLICABLE",
+        "/processing_version": "NOT_APPLICABLE"
+      },
+      "confidence_encoding": "NUMERIC",
+      "capability_notes": "Synthetic source point coordinates and confidence only. No native footprint or observed coverage information.",
+      "product_version_id": "product:5bf9b0f909111e92a12537456f9b90628b74b9d4b732021fc86782258539941f",
+      "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10"
+    },
+    {
+      "identity_version": "1",
+      "data_origin": "SYNTHETIC",
+      "source_namespace": "fixture",
+      "instrument": "VIIRS",
+      "platform": "NOAA_20",
+      "product_code": "FIXTURE_VIIRS",
+      "processing_level": "DETECTION_ONLY",
+      "collection": null,
+      "processing_version": null,
+      "processing_mode": "UNKNOWN",
+      "verification": "SYNTHETIC",
+      "capabilities": {
+        "geometry": "KNOWN",
+        "native_qa": "UNAVAILABLE",
+        "native_confidence": "KNOWN",
+        "fire_mask": "UNSUPPORTED",
+        "observation_opportunity": "UNSUPPORTED",
+        "frp": "KNOWN",
+        "brightness_temperature": "UNAVAILABLE"
+      },
+      "documentation": [
+        "fixture:input-manifest"
+      ],
+      "missing_reasons": {
+        "/collection": "NOT_APPLICABLE",
+        "/processing_version": "NOT_APPLICABLE"
+      },
+      "confidence_encoding": "CATEGORICAL",
+      "capability_notes": "Synthetic source point coordinates and confidence only. No native footprint or observed coverage information.",
+      "product_version_id": "product:431789cc5b365f5d9f93fd15a5ad993aef29b91f764a518ee2234db4672db475",
+      "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86"
+    }
+  ],
+  "source_records": [
+    {
+      "record_id": "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+      "asset_id": "asset:b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 1,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "0",
+        "lon": "0",
+        "time": "0000",
+        "frp": "0",
+        "confidence": "25"
+      }
+    },
+    {
+      "record_id": "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+      "asset_id": "asset:b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 2,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "0",
+        "lon": "0",
+        "time": "0000",
+        "frp": "",
+        "confidence": "25"
+      }
+    },
+    {
+      "record_id": "record:e41b7d418b4908cc85588451575df0d31cbb907c925202cff7124dcb36ac9d28",
+      "asset_id": "asset:b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 3,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "0",
+        "lon": "0",
+        "time": "0100",
+        "frp": "1",
+        "confidence": "25"
+      }
+    },
+    {
+      "record_id": "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03",
+      "asset_id": "asset:849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 1,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "0",
+        "lon": "0",
+        "time": "0000",
+        "frp": "5",
+        "confidence": "n"
+      }
+    },
+    {
+      "record_id": "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc",
+      "asset_id": "asset:849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 2,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "0",
+        "lon": "0",
+        "time": "0000",
+        "frp": "4",
+        "confidence": "h"
+      }
+    },
+    {
+      "record_id": "record:9e93a9be7e6d5aa1d71a9d04d3296229eb9c0d73171de5a27218c075db891e2e",
+      "asset_id": "asset:849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f",
+      "locator": {
+        "kind": "CSV",
+        "ordinal": 3,
+        "dialect_id": "fixture-comma-utf8-header-v1"
+      },
+      "member_key": "record",
+      "native_fields": {
+        "lat": "",
+        "lon": "0",
+        "time": "0000",
+        "frp": "",
+        "confidence": "n"
+      }
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+      "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+      "acquisition": {
+        "utc": "2000-01-01T00:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0000",
+        "interval": {
+          "start_utc": "2000-01-01T00:00:00Z",
+          "end_utc": "2000-01-01T00:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": "0",
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:5ab48333bbfc8b483ef0173b0fa4f90fc289b3c234371bc6308a79a0b0dd2410",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "0",
+          "value": 0,
+          "unit": "MW",
+          "validity": "VALID",
+          "missing_reasons": {}
+        }
+      ],
+      "native_confidence": {
+        "encoding": "NUMERIC",
+        "raw_value": "25",
+        "scheme": "fixture-modis",
+        "numeric_value": 25
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED"
+      },
+      "source_detection": true,
+      "standard_position_provenance": "fixture identity transform"
+    },
+    {
+      "observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+      "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+      "acquisition": {
+        "utc": "2000-01-01T00:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0000",
+        "interval": {
+          "start_utc": "2000-01-01T00:00:00Z",
+          "end_utc": "2000-01-01T00:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": "0",
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:df7b72f7bb90f971026d1afacb6598cca9f461bee8dae16f53013993a555ebdc",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "",
+          "value": null,
+          "unit": "MW",
+          "validity": "MISSING",
+          "missing_reasons": {
+            "/value": "NOT_PROVIDED"
+          }
+        }
+      ],
+      "native_confidence": {
+        "encoding": "NUMERIC",
+        "raw_value": "25",
+        "scheme": "fixture-modis",
+        "numeric_value": 25
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED"
+      },
+      "source_detection": true,
+      "standard_position_provenance": "fixture identity transform"
+    },
+    {
+      "observation_id": "obs:7e3d2102dadddcfc14940d224a36915de6fb2a871f93ad7b18177d257e7923e9",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:e41b7d418b4908cc85588451575df0d31cbb907c925202cff7124dcb36ac9d28",
+      "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+      "acquisition": {
+        "utc": "2000-01-01T01:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0100",
+        "interval": {
+          "start_utc": "2000-01-01T01:00:00Z",
+          "end_utc": "2000-01-01T01:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": "0",
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:5d9f6e2b67d031d93f9ac2a29b8feba755d4c4d62a95cd8ed55ce62d8412e826",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "1",
+          "value": 1,
+          "unit": "MW",
+          "validity": "VALID",
+          "missing_reasons": {}
+        }
+      ],
+      "native_confidence": {
+        "encoding": "NUMERIC",
+        "raw_value": "25",
+        "scheme": "fixture-modis",
+        "numeric_value": 25
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED"
+      },
+      "source_detection": true,
+      "standard_position_provenance": "fixture identity transform"
+    },
+    {
+      "observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03",
+      "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+      "acquisition": {
+        "utc": "2000-01-01T00:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0000",
+        "interval": {
+          "start_utc": "2000-01-01T00:00:00Z",
+          "end_utc": "2000-01-01T00:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": "0",
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:af3075fdedf890ec4b525190e970646556c70b6c889c169cf290b94f854f285d",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "5",
+          "value": 5,
+          "unit": "MW",
+          "validity": "VALID",
+          "missing_reasons": {}
+        }
+      ],
+      "native_confidence": {
+        "encoding": "CATEGORICAL",
+        "raw_value": "n",
+        "scheme": "fixture-viirs"
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED"
+      },
+      "source_detection": true,
+      "standard_position_provenance": "fixture identity transform"
+    },
+    {
+      "observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc",
+      "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+      "acquisition": {
+        "utc": "2000-01-01T00:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0000",
+        "interval": {
+          "start_utc": "2000-01-01T00:00:00Z",
+          "end_utc": "2000-01-01T00:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": "0",
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": [
+        0,
+        0
+      ],
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:f60defd789150b6be20ac1bcb9670de7919ad0ddf88fe0fa7621eed63f053deb",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "4",
+          "value": 4,
+          "unit": "MW",
+          "validity": "VALID",
+          "missing_reasons": {}
+        }
+      ],
+      "native_confidence": {
+        "encoding": "CATEGORICAL",
+        "raw_value": "h",
+        "scheme": "fixture-viirs"
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED"
+      },
+      "source_detection": true,
+      "standard_position_provenance": "fixture identity transform"
+    },
+    {
+      "observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+      "identity_version": "1",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "source_record_id": "record:9e93a9be7e6d5aa1d71a9d04d3296229eb9c0d73171de5a27218c075db891e2e",
+      "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+      "acquisition": {
+        "utc": "2000-01-01T00:00:00Z",
+        "precision": "MINUTE",
+        "provenance": "fixture minute labels anchored at minute start",
+        "native_date": "2000-01-01",
+        "native_time": "0000",
+        "interval": {
+          "start_utc": "2000-01-01T00:00:00Z",
+          "end_utc": "2000-01-01T00:01:00Z",
+          "basis": "TIMESTAMP_PRECISION"
+        }
+      },
+      "ingested_at": "2000-01-01T01:00:00Z",
+      "ingestion_run_id": "run:00000000-0000-4000-8000-000000000001",
+      "native_position": {
+        "latitude_raw": null,
+        "longitude_raw": "0",
+        "crs": "OGC:CRS84",
+        "unit": "degree"
+      },
+      "position": null,
+      "native_measurements": [
+        {
+          "measurement_id": "measurement:cf581caaedf8f2f29ccb9df4c3063eb65da9e41dc5ea111f629b77b989dfc39a",
+          "source_key": "frp",
+          "quantity": "FRP",
+          "raw_value": "",
+          "value": null,
+          "unit": "MW",
+          "validity": "MISSING",
+          "missing_reasons": {
+            "/value": "NOT_PROVIDED"
+          }
+        }
+      ],
+      "native_confidence": {
+        "encoding": "CATEGORICAL",
+        "raw_value": "n",
+        "scheme": "fixture-viirs"
+      },
+      "native_qa": null,
+      "missing_reasons": {
+        "/native_qa": "NOT_PROVIDED",
+        "/position": "NOT_PROVIDED",
+        "/native_position/latitude_raw": "NOT_PROVIDED"
+      },
+      "source_detection": true
+    }
+  ],
+  "geometries": [
+    {
+      "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "quality": "POINT_ONLY",
+      "crs": "OGC:CRS84",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          0,
+          0
+        ]
+      },
+      "method": "fixture-only-v1",
+      "source_refs": [
+        "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea"
+      ],
+      "missing_reasons": {},
+      "derivation_run_id": "run:00000000-0000-4000-8000-000000000002",
+      "geometry_id": "geometry:f7a8c42415cb37ae7fc9fa6679d2867a4bbf0b34ae8a85f4be7ddc85787fb600"
+    },
+    {
+      "observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "quality": "APPROX_UNORIENTED_RECTANGLE",
+      "crs": "OGC:CRS84",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -0.0001,
+              -0.0001
+            ],
+            [
+              0.0001,
+              -0.0001
+            ],
+            [
+              0.0001,
+              0.0001
+            ],
+            [
+              -0.0001,
+              0.0001
+            ],
+            [
+              -0.0001,
+              -0.0001
+            ]
+          ]
+        ]
+      },
+      "method": "fixture-only-v1",
+      "source_refs": [
+        "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+      ],
+      "missing_reasons": {},
+      "derivation_run_id": "run:00000000-0000-4000-8000-000000000002",
+      "geometry_id": "geometry:0b38d12c7af9c6ab794a2c55d4f8675e7611001771f39bbd80f0d4052bd00e15"
+    }
+  ],
+  "qc_results": [
+    {
+      "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "run_id": "run:00000000-0000-4000-8000-000000000003",
+      "rule_id": "fixture_qa_presence",
+      "rule_version": "1",
+      "severity": "WARNING",
+      "outcome": "NOT_EVALUATED",
+      "reason_code": "NATIVE_QA_NOT_PROVIDED",
+      "evidence_refs": [
+        "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea"
+      ],
+      "purpose": "fixture",
+      "qc_id": "qc:0fa9f6f7e14afe333bb633c13fced7a2228f47f53d23646b1b20d3debda737cd"
+    }
+  ],
+  "configs": [
+    {
+      "schema_version": "0.1.0",
+      "identity_version": "1",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "maturity": "EXPERIMENTAL",
+      "max_acquisition_delta_s": 1800,
+      "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+      "parameters": {
+        "max_centroid_distance_m": 2000,
+        "earth_radius_m": 6371000
+      },
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca"
+    },
+    {
+      "schema_version": "0.1.0",
+      "identity_version": "1",
+      "algorithm": "DETERMINISTIC_FOOTPRINT",
+      "algorithm_version": "draft-1",
+      "maturity": "EXPERIMENTAL",
+      "max_acquisition_delta_s": 1800,
+      "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+      "parameters": {
+        "spatial_relation": "POSITIVE_AREA_INTERSECTION",
+        "allowed_geometry_qualities": [
+          "APPROX_UNORIENTED_RECTANGLE",
+          "NATIVE_CORNERS"
+        ],
+        "min_smaller_overlap": 0.1
+      },
+      "config_id": "config:f4ada6b69bb6ffa7455f8f9ac44e4032847d75af14076640645d7b0b7e7954ed"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000001",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "purpose": "INGESTION",
+      "config_id": null,
+      "manifest": {
+        "ref": "fixture:input-manifest",
+        "sha256": "74d430d497307df921ef3c86c306c94e71853cb8825058b0fc37068917d1912b"
+      },
+      "inputs": [
+        {
+          "ref": "fixture:modis.csv",
+          "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+        },
+        {
+          "ref": "fixture:viirs.csv",
+          "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+        }
+      ],
+      "algorithm_versions": {
+        "fixture_decoder": "fixture-1"
+      },
+      "source_commit": null,
+      "dependency_versions": {},
+      "status": "COMPLETED",
+      "created_at": "2000-01-01T01:00:00Z",
+      "started_at": "2000-01-01T01:00:00Z",
+      "finished_at": "2000-01-01T01:00:00Z",
+      "warnings": [],
+      "failures": [],
+      "outputs": [
+        {
+          "ref": "fixture:result-observations",
+          "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+        }
+      ],
+      "missing_reasons": {
+        "/source_commit": "NOT_APPLICABLE",
+        "/config_id": "NOT_APPLICABLE"
+      },
+      "limitations": [
+        "Hand-authored fixture with illustrative outputs."
+      ],
+      "recipe_id": "recipe:99992c27359fdedc760611a7d5e3bd990998c38086a070d2c353b1a2ce8cff65"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000002",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "purpose": "GEOMETRY",
+      "config_id": null,
+      "manifest": {
+        "ref": "fixture:geometry-manifest",
+        "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+      },
+      "inputs": [
+        {
+          "ref": "fixture:modis.csv",
+          "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+        },
+        {
+          "ref": "fixture:viirs.csv",
+          "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+        },
+        {
+          "ref": "fixture:result-observations",
+          "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+        }
+      ],
+      "algorithm_versions": {
+        "synthetic_rectangle": "fixture-1"
+      },
+      "source_commit": null,
+      "dependency_versions": {},
+      "status": "COMPLETED",
+      "created_at": "2000-01-01T01:00:00Z",
+      "started_at": "2000-01-01T01:00:00Z",
+      "finished_at": "2000-01-01T01:00:00Z",
+      "warnings": [],
+      "failures": [],
+      "outputs": [
+        {
+          "ref": "fixture:result-geometry",
+          "sha256": "31dd118627490d5388b09286ec85a13c6b0c2d02fbd7079bccdaaf249db6736e"
+        }
+      ],
+      "missing_reasons": {
+        "/source_commit": "NOT_APPLICABLE",
+        "/config_id": "NOT_APPLICABLE"
+      },
+      "limitations": [
+        "Hand-authored fixture with illustrative outputs."
+      ],
+      "recipe_id": "recipe:a5c3efd1ca350d6de8b69aa7aa6387d41c9cc219f7ea879cc85e90bb00270be2"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000003",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "purpose": "QC",
+      "config_id": null,
+      "manifest": {
+        "ref": "fixture:qc-manifest",
+        "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+      },
+      "inputs": [
+        {
+          "ref": "fixture:modis.csv",
+          "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+        },
+        {
+          "ref": "fixture:viirs.csv",
+          "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+        },
+        {
+          "ref": "fixture:result-observations",
+          "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+        }
+      ],
+      "algorithm_versions": {
+        "fixture_qa_presence": "fixture-1"
+      },
+      "source_commit": null,
+      "dependency_versions": {},
+      "status": "COMPLETED",
+      "created_at": "2000-01-01T01:00:00Z",
+      "started_at": "2000-01-01T01:00:00Z",
+      "finished_at": "2000-01-01T01:00:00Z",
+      "warnings": [],
+      "failures": [],
+      "outputs": [
+        {
+          "ref": "fixture:result-qc",
+          "sha256": "c425e0b5c943aea3aee4117f99e6d50ae668211f3a88cc88e8286c73a40d7023"
+        }
+      ],
+      "missing_reasons": {
+        "/source_commit": "NOT_APPLICABLE",
+        "/config_id": "NOT_APPLICABLE"
+      },
+      "limitations": [
+        "Hand-authored fixture with illustrative outputs."
+      ],
+      "recipe_id": "recipe:883f44c20e202b250a9625ff0a48d9df66adf9d9f9606ea24d41ea549dbf96ca"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "schema_version": "0.1.0",
+      "data_origin": "SYNTHETIC",
+      "purpose": "ASSOCIATION",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "manifest": {
+        "ref": "fixture:association-manifest",
+        "sha256": "e137f919ea10b5beea3937dab5bc3551f94c6b738ade2943d97bd1cc86d79545"
+      },
+      "inputs": [
+        {
+          "ref": "fixture:modis.csv",
+          "sha256": "b5d956e77f9384ebde7c6a4fb2aa8641a99a675a6b688f849c1ee1b98c407e2c"
+        },
+        {
+          "ref": "fixture:viirs.csv",
+          "sha256": "849bc1ebfe96578db9a3535cd63b8a3e5d14fc84cf4d76ca7e7faad3cab5109f"
+        },
+        {
+          "ref": "fixture:result-observations",
+          "sha256": "7331b00390fcba39b3ed63926087faa61e09a4ee11afd0ef78c4f0884462ab2f"
+        }
+      ],
+      "algorithm_versions": {
+        "HAVERSINE_BASELINE": "draft-1"
+      },
+      "source_commit": null,
+      "dependency_versions": {},
+      "status": "COMPLETED",
+      "created_at": "2000-01-01T01:00:00Z",
+      "started_at": "2000-01-01T01:00:00Z",
+      "finished_at": "2000-01-01T01:00:00Z",
+      "warnings": [],
+      "failures": [],
+      "outputs": [
+        {
+          "ref": "fixture:result-edges",
+          "sha256": "512232dcd4db75f42fd047a6f5f8a61fa0207ff767fcac307f60bd607e8380fa"
+        }
+      ],
+      "missing_reasons": {
+        "/source_commit": "NOT_APPLICABLE"
+      },
+      "limitations": [
+        "Hand-authored fixture with illustrative outputs."
+      ],
+      "recipe_id": "recipe:c25c5ddb7230d4636d45c39be6aba6a27006593bab3b364a3e0e706e56cbd183"
+    }
+  ],
+  "candidate_associations": [
+    {
+      "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": 0,
+      "acquisition_delta_s": 0,
+      "outcome": "ELIGIBLE",
+      "evidence_refs": [
+        "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+        "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+      ],
+      "reason_codes": [
+        "FIXTURE_BOTH_INCLUSIVE_GATES"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE"
+      },
+      "centroid_distance_method": "Haversine, radius from configuration",
+      "edge_id": "edge:2a56d9bc58152bc0d47b7f47635ceccfcbad3b9d1ced64710595f631ea54888b"
+    },
+    {
+      "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "viirs_observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": 0,
+      "acquisition_delta_s": 0,
+      "outcome": "ELIGIBLE",
+      "evidence_refs": [
+        "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+        "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc"
+      ],
+      "reason_codes": [
+        "FIXTURE_BOTH_INCLUSIVE_GATES"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE"
+      },
+      "centroid_distance_method": "Haversine, radius from configuration",
+      "edge_id": "edge:6d60914040ff9aa0b50562554fb76e1c46735c0629ee78c00ff881b6ba0e58b8"
+    },
+    {
+      "modis_observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+      "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": 0,
+      "acquisition_delta_s": 0,
+      "outcome": "ELIGIBLE",
+      "evidence_refs": [
+        "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+        "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+      ],
+      "reason_codes": [
+        "FIXTURE_BOTH_INCLUSIVE_GATES"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE"
+      },
+      "centroid_distance_method": "Haversine, radius from configuration",
+      "edge_id": "edge:05b883aba797439205f64aeb6b3d1dcfa007b6cb10b17e95f0a106da5fd918bc"
+    },
+    {
+      "modis_observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+      "viirs_observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": 0,
+      "acquisition_delta_s": 0,
+      "outcome": "ELIGIBLE",
+      "evidence_refs": [
+        "record:9565c48f5d3345bdddf30f0dc0003ccec4c60c9c6e458afeeeef7d91f1a310d8",
+        "record:b7b57ecf9bcf981a4db056eb69f470debf705494b8ebd663cc7daf2fce6005cc"
+      ],
+      "reason_codes": [
+        "FIXTURE_BOTH_INCLUSIVE_GATES"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE"
+      },
+      "centroid_distance_method": "Haversine, radius from configuration",
+      "edge_id": "edge:ec94d318e30b8cbe50d19f701d34dedf44b71a407e9ce3e32dd910d94b8e91a0"
+    },
+    {
+      "modis_observation_id": "obs:7e3d2102dadddcfc14940d224a36915de6fb2a871f93ad7b18177d257e7923e9",
+      "viirs_observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": 0,
+      "acquisition_delta_s": 3600,
+      "outcome": "REJECTED",
+      "evidence_refs": [
+        "record:e41b7d418b4908cc85588451575df0d31cbb907c925202cff7124dcb36ac9d28",
+        "record:48df233f81c704ea5a6d80146214c415c462e7abe19f6e81e7d1fa2abbfb9c03"
+      ],
+      "reason_codes": [
+        "ACQUISITION_DELTA_EXCEEDS_GATE"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE"
+      },
+      "centroid_distance_method": "Haversine, radius from configuration",
+      "edge_id": "edge:f600dcc2405c1f30553d567fc7361de3b72c3ad84484b898a691ae721194c2bb"
+    },
+    {
+      "modis_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "viirs_observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+      "algorithm": "HAVERSINE_BASELINE",
+      "algorithm_version": "draft-1",
+      "centroid_distance_m": null,
+      "acquisition_delta_s": 0,
+      "outcome": "INSUFFICIENT_EVIDENCE",
+      "evidence_refs": [
+        "record:a4f7ad644f6fe241967b006a820b10ff8578ab55f17d7f12f6320eef5d1757ea",
+        "record:9e93a9be7e6d5aa1d71a9d04d3296229eb9c0d73171de5a27218c075db891e2e"
+      ],
+      "reason_codes": [
+        "MISSING_STANDARD_POSITION"
+      ],
+      "association_probability": null,
+      "missing_reasons": {
+        "/association_probability": "NOT_APPLICABLE",
+        "/centroid_distance_m": "NOT_PROVIDED"
+      },
+      "edge_id": "edge:fc1be87299b8d4e4c09948da3859de7a4de85e527f7474d59494598ad104d834"
+    }
+  ],
+  "dispositions": [
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "state": "HAS_ELIGIBLE_EDGE",
+      "reason_codes": [
+        "ELIGIBLE_EDGE_PRESENT"
+      ],
+      "disposition_id": "disposition:8bf7e451ef9f0f87c0daeee0bd39d753bbd54b77b7ea8526375263a0de0ee5ab"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+      "state": "HAS_ELIGIBLE_EDGE",
+      "reason_codes": [
+        "ELIGIBLE_EDGE_PRESENT"
+      ],
+      "disposition_id": "disposition:1d967218535354822bdcc482dd4e12620776525e090ca67fe0b69c69861cf522"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:a6d1ecd1c7487af9e3f9869c748874d9345cd4b4b6d1c8dbe0d53c8d451ff246",
+      "state": "HAS_ELIGIBLE_EDGE",
+      "reason_codes": [
+        "ELIGIBLE_EDGE_PRESENT"
+      ],
+      "disposition_id": "disposition:c7c3d0c916d9f3f157fd99a40da1ad456b6c0673a13f39624c21a2e4a999c813"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:d1f851eca436dabaa293058248684b5b08c5a909d9a8c9814143f7595de5461b",
+      "state": "HAS_ELIGIBLE_EDGE",
+      "reason_codes": [
+        "ELIGIBLE_EDGE_PRESENT"
+      ],
+      "disposition_id": "disposition:6c476f6568575a738d275f9114738e2b435cdd78eb7f90e7e934af0d0d1caad9"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:7e3d2102dadddcfc14940d224a36915de6fb2a871f93ad7b18177d257e7923e9",
+      "state": "UNMATCHED",
+      "reason_codes": [
+        "COMPLETE_ELIGIBLE_SEARCH_EMPTY"
+      ],
+      "disposition_id": "disposition:8ccc461b011ea789dddb4247e70f2cb58383bdc2618916e7dea31c7f912afa63"
+    },
+    {
+      "run_id": "run:00000000-0000-4000-8000-000000000004",
+      "observation_id": "obs:46dc6b57c5a324e890aeb578910f4e8f917a43ffdceb57c7c6eb0fac40cd9c3b",
+      "state": "NOT_EVALUATED",
+      "reason_codes": [
+        "MISSING_STANDARD_POSITION"
+      ],
+      "disposition_id": "disposition:23124e506522dd52326014b46d1d7a1267c5c2f98949dfb9c12ec674a0935fe4"
+    }
+  ],
+  "identity_assessments": [
+    {
+      "first_observation_id": "obs:b04f98891f368a1b370b7cdf2a71346d909d90b06f057f5859bf105c71ab6d21",
+      "second_observation_id": "obs:bf808ecd142990e5d3dafcc5887c4049ef133d2f1375d5826b6c0fecf2d4b4f1",
+      "status": "UNCERTAIN",
+      "evidence_refs": [
+        "fixture:identical-position-and-minute-do-not-establish-equivalence"
+      ]
+    }
+  ]
+}

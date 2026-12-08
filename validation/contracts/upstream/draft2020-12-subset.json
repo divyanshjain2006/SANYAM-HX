@@ -1,0 +1,95 @@
+[
+  {
+    "source": "https://github.com/json-schema-org/JSON-Schema-Test-Suite/blob/e2a68a15cd490750fd6b95e604e4054d7d978d1f/validation/tests/required.json",
+    "description": "required validation",
+    "compatibility": "4",
+    "schema": {
+      "properties": {
+        "foo": {},
+        "bar": {}
+      },
+      "required": [
+        "foo"
+      ]
+    },
+    "tests": [
+      {
+        "description": "present required property is valid",
+        "data": {
+          "foo": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "non-present required property is invalid",
+        "data": {
+          "bar": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "ignores arrays",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "ignores strings",
+        "data": "",
+        "valid": true
+      },
+      {
+        "description": "ignores other non-objects",
+        "data": 12,
+        "valid": true
+      },
+      {
+        "description": "ignores null",
+        "data": null,
+        "valid": true
+      },
+      {
+        "description": "ignores boolean",
+        "data": true,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "source": "https://github.com/json-schema-org/JSON-Schema-Test-Suite/blob/e2a68a15cd490750fd6b95e604e4054d7d978d1f/validation/tests/if-then-else.json",
+    "description": "validate against correct branch, then vs else",
+    "compatibility": "7",
+    "schema": {
+      "if": {
+        "exclusiveMaximum": 0
+      },
+      "then": {
+        "minimum": -10
+      },
+      "else": {
+        "multipleOf": 2
+      }
+    },
+    "tests": [
+      {
+        "description": "valid through then",
+        "data": -1,
+        "valid": true
+      },
+      {
+        "description": "invalid through then",
+        "data": -100,
+        "valid": false
+      },
+      {
+        "description": "valid through else",
+        "data": 4,
+        "valid": true
+      },
+      {
+        "description": "invalid through else",
+        "data": 3,
+        "valid": false
+      }
+    ]
+  }
+]

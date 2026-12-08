@@ -1,0 +1,28 @@
+name: Foundation verification
+
+on:
+  push:
+    branches: [main, "feature/**", "research/**", "validation/**", "fix/**", "docs/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the revision under test
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Verify a clean committed snapshot in a networkless container
+        shell: bash
+        run: |
+          test -z "$(git status --porcelain)"
+          bash backend/scripts/verify_offline.sh

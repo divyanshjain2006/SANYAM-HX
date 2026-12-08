@@ -1,0 +1,37 @@
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = [
+  "backend/tests/unit",
+  "backend/tests/integration",
+  "backend/tests/scientific",
+  "backend/tests/regression",
+  "backend/tests/performance",
+]
+pythonpath = ["backend/scripts", "validation/contracts"]
+addopts = "--strict-config --strict-markers -ra -p no:cacheprovider -m 'not performance'"
+markers = [
+  "unit: tests for one verification or application unit",
+  "integration: exercises several components together",
+  "scientific: scientific contracts or numerical behavior",
+  "regression: prevents a known behavior from recurring",
+  "property: deterministic generated cases",
+  "performance: explicitly selected performance experiments",
+  "contract: authoritative schema, API or identity checks",
+  "external: requires a third-party service or tool outside the default environment",
+  "live_data: uses real, explicitly authorized observations or credentials",
+]
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["datasets", "evidence", "results", "validation/reference_data", ".venv"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "UP"]
