@@ -28,6 +28,40 @@
   disabled after provisioning, and record exact tool and image versions.
   Task 004 stays open until this execution evidence is reviewed.
 
+The Codespaces runtime check passed at the recorded revision. See the
+[environment decision addendum](docs/decisions/0001-development-environment.md).
+The owner deferred the blocked isolated-network check to Task 008. Exact
+resolved image provenance and clean-checkout evidence remain outstanding.
+
+### Task 005 review gate
+
+The [scope and priorities](docs/requirements/scope_and_priorities.md),
+[source inventory](research/research_notes/source_inventory.md), scientific audit,
+requirements matrix and decision register form the review package. Check
+source traceability, module-specific acceptance, product applicability,
+uncertainty, audience safety and phase assignments. Record owner dispositions
+before marking this task complete or approving the Task 006 schema.
+
+### Task 007 review gate
+
+Review the [OpenAPI contract](contracts/api/v1/openapi.json), [application
+interface](docs/architecture/api-interface.md) and [API acceptance
+checklist](docs/requirements/api-contract-acceptance.md). Record owner
+disposition before marking Task 007 complete or treating the transport as
+approved for backend and mock frontend development.
+
+### Task 008 verification carryover
+
+Re-run the post-provisioning verifier in a genuinely network-isolated
+environment and retain the isolation mechanism, runtime output and exit status.
+
+The [Task 008 test policy](docs/requirements/testing-and-quality.md) and
+[execution record](evidence/test_reports/task-008.md) describe local
+verification. Review the dependency locks, repository guard and Linux
+workflow. Keep Task 008 open until the intended committed revision has
+an actual hosted CI result. Owner disposition is required for Task 004's
+unavailable historical metadata.
+
 ## Phase 1 — Baseline Explorer
 
 - [ ] Scientific core foundation

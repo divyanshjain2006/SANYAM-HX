@@ -16,8 +16,8 @@ React and Vite interface. Shared data and API definitions belong in
 
 The configured execution target is Linux x86-64 with Python **3.12.x**,
 Node.js **24.x LTS**, npm, and Git. Use the `vscode` development user and the
-repository-local `.venv` with pip. Task 004 is pending a build and verification
-in GitHub Codespaces. The container selectors track compatible releases, so
+repository-local `.venv` with pip. The Task 004 report records a passing Codespaces runtime check.
+Historical image provenance and OS network-isolation evidence are pending. The container selectors track compatible releases, so
 record the exact versions and image digest when verifying a build.
 
 1. Once provisioning is authorized, open the GitHub branch containing the
@@ -78,3 +78,22 @@ they first enter scope. [Python dependency policy](backend/requirements/README.m
 The repository is at the foundation stage. Ingestion, scientific processing,
 API and UI functionality, automated CI, and native scientific readers are
 pending later tasks. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
+
+## Foundation verification
+
+On the configured Python 3.12 and Node.js 24 runtimes, install the isolated
+development locks and run the offline-capable suite from the repository root:
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip --isolated install --only-binary=:all: --require-hashes -r backend/requirements/development.lock
+npm --prefix validation/contracts ci --include=dev --ignore-scripts --no-audit --no-fund
+bash backend/scripts/verify.sh
+```
+
+Provisioning requires approved package access. The suite uses local synthetic
+fixtures and Git objects. On a reviewed committed revision and a host with an
+ordinary Docker daemon, `bash backend/scripts/verify_offline.sh` provisions
+a Linux image and then tests it with OS-level network isolation. See the
+[verification policy](docs/requirements/testing-and-quality.md) and
+[Task 008 execution record](evidence/test_reports/task-008.md).

@@ -1,0 +1,141 @@
+[
+  {
+    "name": "objects-a",
+    "input_json": "[\"test\",\"1\",{\"z\":1,\"a\":2}]",
+    "canonical": "[\"test\",\"1\",{\"a\":2,\"z\":1}]",
+    "sha256": "392125736c35bba448ac8a8550eecb0913d5e5caf32a8a8c0d0c64fca14baa78",
+    "identity": "test:392125736c35bba448ac8a8550eecb0913d5e5caf32a8a8c0d0c64fca14baa78"
+  },
+  {
+    "name": "objects-b",
+    "input_json": "[\"test\",\"1\",{ \"a\": 2, \"z\": 1 }]",
+    "canonical": "[\"test\",\"1\",{\"a\":2,\"z\":1}]",
+    "sha256": "392125736c35bba448ac8a8550eecb0913d5e5caf32a8a8c0d0c64fca14baa78",
+    "identity": "test:392125736c35bba448ac8a8550eecb0913d5e5caf32a8a8c0d0c64fca14baa78"
+  },
+  {
+    "name": "nested-array",
+    "input_json": "[\"test\",\"1\",{\"b\":[{},null,\"\",{\"b\":2,\"a\":1}],\"a\":true}]",
+    "canonical": "[\"test\",\"1\",{\"a\":true,\"b\":[{},null,\"\",{\"a\":1,\"b\":2}]}]",
+    "sha256": "56ab86938db2358d9c82b49d7aa7931540fa7e056dbd3033f88a5b24d7d4b897",
+    "identity": "test:56ab86938db2358d9c82b49d7aa7931540fa7e056dbd3033f88a5b24d7d4b897"
+  },
+  {
+    "name": "array-order",
+    "input_json": "[\"test\",\"1\",[2,1]]",
+    "canonical": "[\"test\",\"1\",[2,1]]",
+    "sha256": "1fa454a7f9953419a769aac7b77cf2b9afe46111f38bb6ddc38a9854a753e2c0",
+    "identity": "test:1fa454a7f9953419a769aac7b77cf2b9afe46111f38bb6ddc38a9854a753e2c0"
+  },
+  {
+    "name": "utf16-key-order",
+    "input_json": "[\"test\",\"1\",{\"\ue000\":\"last\",\"\ud83d\ude00\":\"middle\",\"\u00e9\":\"first\"}]",
+    "canonical": "[\"test\",\"1\",{\"\u00e9\":\"first\",\"\ud83d\ude00\":\"middle\",\"\ue000\":\"last\"}]",
+    "sha256": "c7cc21363511ea83e4f2ee70503dc8632f31de082e1a51cfaa7666a7c3e836fc",
+    "identity": "test:c7cc21363511ea83e4f2ee70503dc8632f31de082e1a51cfaa7666a7c3e836fc"
+  },
+  {
+    "name": "composed",
+    "input_json": "[\"test\",\"1\",\"\u00e9\"]",
+    "canonical": "[\"test\",\"1\",\"\u00e9\"]",
+    "sha256": "81e1d9a443f86d29092c3145932f28fed488fb001411fba51c59d2bc1f09ed9a",
+    "identity": "test:81e1d9a443f86d29092c3145932f28fed488fb001411fba51c59d2bc1f09ed9a"
+  },
+  {
+    "name": "decomposed",
+    "input_json": "[\"test\",\"1\",\"e\u0301\"]",
+    "canonical": "[\"test\",\"1\",\"e\u0301\"]",
+    "sha256": "e4159026ff3b591f6c7a055ae6902eaddba07d50d7370d56f4cd06fb94fd847d",
+    "identity": "test:e4159026ff3b591f6c7a055ae6902eaddba07d50d7370d56f4cd06fb94fd847d"
+  },
+  {
+    "name": "numeric-spellings",
+    "input_json": "[\"test\",\"1\",[1.5000,1e-6,0.0000001,-0,-0.0,9007199254740991]]",
+    "canonical": "[\"test\",\"1\",[1.5,0.000001,1e-7,0,0,9007199254740991]]",
+    "sha256": "0edb821b8fc6b326f902f32d6007c823318ffcb389074c4a795dc4f64fc8747b",
+    "identity": "test:0edb821b8fc6b326f902f32d6007c823318ffcb389074c4a795dc4f64fc8747b"
+  },
+  {
+    "name": "nan",
+    "input_json": "[\"test\",\"1\",NaN]",
+    "expected_failure": true
+  },
+  {
+    "name": "infinity",
+    "input_json": "[\"test\",\"1\",Infinity]",
+    "expected_failure": true
+  },
+  {
+    "name": "negative-infinity",
+    "input_json": "[\"test\",\"1\",-Infinity]",
+    "expected_failure": true
+  },
+  {
+    "name": "overflow",
+    "input_json": "[\"test\",\"1\",1e400]",
+    "expected_failure": true
+  },
+  {
+    "name": "unsafe-integer",
+    "input_json": "[\"test\",\"1\",9007199254740993]",
+    "expected_failure": true
+  },
+  {
+    "name": "escaped-duplicate",
+    "input_json": "[\"test\",\"1\",{\"a\":1,\"\\u0061\":2}]",
+    "expected_failure": true
+  },
+  {
+    "name": "surrogate",
+    "input_json": "[\"test\",\"1\",\"\\ud800\"]",
+    "expected_failure": true
+  },
+  {
+    "name": "rfc8785-appendix-b-min-positive",
+    "input_json": "[\"test\",\"1\",4.9406564584124654e-324]",
+    "canonical": "[\"test\",\"1\",5e-324]",
+    "sha256": "37df9b2bdac75430e4407da4cad141e3a99b4bdf2db3e6715ff792a7ed0a89c8",
+    "identity": "test:37df9b2bdac75430e4407da4cad141e3a99b4bdf2db3e6715ff792a7ed0a89c8",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  },
+  {
+    "name": "rfc8785-appendix-b-min-negative",
+    "input_json": "[\"test\",\"1\",-4.9406564584124654e-324]",
+    "canonical": "[\"test\",\"1\",-5e-324]",
+    "sha256": "d5113f08b29505437df004edce7460b530a3a2baf8984acab94bbe3fe7284e86",
+    "identity": "test:d5113f08b29505437df004edce7460b530a3a2baf8984acab94bbe3fe7284e86",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  },
+  {
+    "name": "rfc8785-appendix-b-max-finite",
+    "input_json": "[\"test\",\"1\",1.7976931348623157E308]",
+    "canonical": "[\"test\",\"1\",1.7976931348623157e+308]",
+    "sha256": "34dd26beb725848a44ae5a0bb7caab181f1da7184872ad800e3d727bb7217c04",
+    "identity": "test:34dd26beb725848a44ae5a0bb7caab181f1da7184872ad800e3d727bb7217c04",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  },
+  {
+    "name": "rfc8785-appendix-b-fixed-threshold",
+    "input_json": "[\"test\",\"1\",1E-6]",
+    "canonical": "[\"test\",\"1\",0.000001]",
+    "sha256": "d9c4cef7759fdc460a1a36220f1e6d822e47410e5c9aef3b37e1628f7ef0c90c",
+    "identity": "test:d9c4cef7759fdc460a1a36220f1e6d822e47410e5c9aef3b37e1628f7ef0c90c",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  },
+  {
+    "name": "rfc8785-appendix-b-scientific-threshold",
+    "input_json": "[\"test\",\"1\",1E21]",
+    "canonical": "[\"test\",\"1\",1e+21]",
+    "sha256": "cd7972275818cca9590b93de8a10fc022cada07da1de79b84b9935ec3ca3878e",
+    "identity": "test:cd7972275818cca9590b93de8a10fc022cada07da1de79b84b9935ec3ca3878e",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  },
+  {
+    "name": "rfc8785-appendix-b-round-to-even",
+    "input_json": "[\"test\",\"1\",1424953923781206.25]",
+    "canonical": "[\"test\",\"1\",1424953923781206.2]",
+    "sha256": "28c1181082d5171a4a7855eaf885adef63c175284214eeed55470b6b0f84c2c5",
+    "identity": "test:28c1181082d5171a4a7855eaf885adef63c175284214eeed55470b6b0f84c2c5",
+    "source": "https://www.rfc-editor.org/rfc/rfc8785.html#appendix-B"
+  }
+]

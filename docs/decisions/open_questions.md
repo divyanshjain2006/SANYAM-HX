@@ -1,0 +1,15 @@
+# Open questions and evidence owners
+
+| When | Question | Evidence or decision needed |
+|---|---|---|
+| Before formally closing Task 004 | Which image revision built the tested Codespace and was the checkout clean? | Owner or build operator to provide contemporaneous provisioning/checkout evidence or explicitly waive the missing evidence. The isolated-network exception is already authorized for Task 008. |
+| Before Task 006 | What uniquely identifies a native observation across ingestion retries, processing modes and collection revisions? | Product steward to inspect native IDs, file/row or scan/sample identity and timestamp precision. Preserve original assets and distinct revisions. |
+| Before Task 006 | Which P0 fields can be unknown for FIRMS and each native product? | Owner to approve capability matrix and null semantics, including geometry fallback, unavailable QA and missing FRP. |
+| Before geometry/matching | Which radius, time precision policy, footprint methods and boundary tolerances apply? | Scientific lead to reconcile SKH §7.2.3 notation, check primary method references and design independent boundary/containment cases. |
+| Before product qualification | Which 375 m and 750 m products, versions, geolocation pairs, QA mappings and acquisition windows are actually available per platform? | Compare authoritative guide/ATBD and granule metadata. Keep geolocation and fire product collection versions distinct. |
+| Before claiming association accuracy | What is the pair hypothesis, how are negatives sampled, and which independent reviewers or observations can resolve ambiguous pairs? | Validation lead to define time-space support, label protocol, leakage-resistant splits and metrics with uncertainty. |
+| Before FRP adjustment | Which operator domains, coefficient units, M-band attribution and view/time gates are defensible? | Obtain cited primary works, coefficient releases, supported product list and representative independent measurements. |
+| Before historical comparisons | What makes an overpass usable in a partly observed cell, and how do platform availability and land-cover changes affect rates? | Predeclare denominator and minimum support, then review coverage-stratified sensitivity across regions. |
+| Before operational presets | What latency, accessibility and alert requirements can the participating users validate? | Review sample workflows with responders, firefighters, land managers and researchers. Leave latency/service budgets TBD. |
+| Before hybrid or event research | What information would justify an adaptive speed term, priors, latent FRP, event linkage or energy integration? | Pre-register alternatives, identifiability, selective risk, sufficient coverage and acceptable cost. Defer methods without adequate evidence. |
+| Before external verification | What sources and bounded data access are authorized? | Obtain permission before network calls or data acquisition. Record exact releases, checksums, rights and unresolved discrepancies. |

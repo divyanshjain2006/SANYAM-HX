@@ -55,3 +55,32 @@ and successful exit status. Repeat the verifier after provisioning with network
 access disabled. Treat the observed Mac inventory and offline static checks as
 separate evidence. Establish HDF4, NetCDF, GDAL, and geospatial compatibility
 in later tasks against approved local fixtures and explicit tolerances.
+
+## Task 005 evidence addendum
+
+The [Codespaces report](../../evidence/test_reports/task-004-codespaces.txt)
+for commit `2a9dddff81ad3d1061e3e0e49fbe31c39d6e9ca0` records Linux x86-64,
+vscode UID 1000, Python 3.12.11, Node 24.23.0, npm 11.21.3, Git 2.50.1,
+pip 25.0.1, an isolated repository venv and verifier exit 0. This supersedes
+the earlier pending-runtime observation. The owner authorized deferring the
+blocked network-namespace check to Task 008. The report identifies the Git
+revision but omits an exact resolved image version/digest and clean-worktree
+attestation. The configuration contains a mutable tag. Task 004 closure is
+conditional on supplying the remaining evidence or an explicit owner waiver.
+
+## Task 008 verification addendum
+
+The original Codespaces report remains evidence of Linux x86-64, user
+`vscode` UID 1000, Python 3.12.11, Node 24.23.0, npm 11.21.3, Git 2.50.1,
+an isolated repository venv and verifier exit 0 for commit `2a9dddf`.
+The attempted namespace isolation was denied by permissions. The Task 008
+Mac had no Docker daemon, so local OS isolation remains blocked. The new
+hosted workflow prepares a clean committed Linux snapshot and disables
+networking at container execution. Its result is pending.
+
+Task 004 remains open. The original report still lacks contemporaneous clean
+checkout evidence and resolved Codespaces image/feature revisions. The
+owner may waive the missing historical metadata explicitly or attach
+original evidence. A later clean CI snapshot is new evidence and cannot
+prove the historical checkout or image identity. The earlier approved
+network-isolation deferral is recorded separately. [Task 008 execution record](../../evidence/test_reports/task-008.md)

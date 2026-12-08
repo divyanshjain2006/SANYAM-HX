@@ -1,0 +1,2618 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SANYAM-HX Common Scientific Observation 0.1.0 (proposed)",
+  "$ref": "#/$defs/ObservationBundle",
+  "$defs": {
+    "MissingReasons": {
+      "type": "object",
+      "description": "Relative JSON Pointer to an unavailable field or property. A value of zero never has a missing reason.",
+      "propertyNames": {
+        "pattern": "^/(?:[^~/]+|~[01])+(?:/(?:[^~/]+|~[01])+)*$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "UNKNOWN",
+          "NOT_PROVIDED",
+          "NOT_APPLICABLE",
+          "INVALID",
+          "NOT_EVALUATED",
+          "UNSUPPORTED_PRODUCT",
+          "PROCESSING_FAILURE"
+        ]
+      }
+    },
+    "RawAsset": {
+      "type": "object",
+      "description": "Immutable bytes and source classification. Acquisition, retrieval and ingestion are separate.",
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset:[0-9a-f]{64}$",
+          "description": "Content identity, asset: followed by SHA-256."
+        },
+        "data_origin": {
+          "enum": [
+            "REAL",
+            "SYNTHETIC"
+          ],
+          "description": "Separates real source bytes from synthetic fixtures."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of exactly the underlying bytes before parsing or unpacking."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Byte count of that exact stream."
+        },
+        "media_type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Declared or detected format, without inferring product collection."
+        },
+        "source_namespace": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Distributor or other publisher namespace."
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Credential-free immutable location or manifest reference."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Reasons for unavailable provenance properties."
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Provider publication UTC, when explicitly known."
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "UTC of the first recorded receipt in this asset record. Later receipts are separate provenance events."
+        },
+        "provider_asset_key": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Publisher's own object key if supplied."
+        }
+      },
+      "required": [
+        "asset_id",
+        "data_origin",
+        "sha256",
+        "size_bytes",
+        "media_type",
+        "source_namespace",
+        "locator",
+        "missing_reasons"
+      ],
+      "additionalProperties": false
+    },
+    "ProductDescriptor": {
+      "type": "object",
+      "description": "Version-specific product capabilities; verification status and metadata revisions are distinct from source processing version.",
+      "properties": {
+        "descriptor_id": {
+          "type": "string",
+          "pattern": "^descriptor:[0-9a-f]{64}$",
+          "description": "Identity of this immutable descriptor revision."
+        },
+        "product_version_id": {
+          "type": "string",
+          "pattern": "^product:[0-9a-f]{64}$",
+          "description": "Identity of the source product tuple and its origin."
+        },
+        "identity_version": {
+          "const": "1",
+          "description": "Version of canonical identity recipe."
+        },
+        "data_origin": {
+          "enum": [
+            "REAL",
+            "SYNTHETIC"
+          ],
+          "description": "Registry record origin; synthetic descriptors are isolated."
+        },
+        "source_namespace": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Distributor and record stream namespace."
+        },
+        "instrument": {
+          "enum": [
+            "MODIS",
+            "VIIRS"
+          ],
+          "description": "Observing instrument."
+        },
+        "platform": {
+          "enum": [
+            "TERRA",
+            "AQUA",
+            "SUOMI_NPP",
+            "NOAA_20",
+            "NOAA_21"
+          ],
+          "description": "Verified or fixture platform crosswalk."
+        },
+        "product_code": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source or registry product code, preserved exactly."
+        },
+        "processing_level": {
+          "enum": [
+            "DETECTION_ONLY",
+            "L1",
+            "L2",
+            "L3",
+            "UNKNOWN"
+          ],
+          "description": "Processing/support level of the input representation."
+        },
+        "collection": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Native collection label."
+        },
+        "processing_version": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Provider processing version, independent of decoder version."
+        },
+        "processing_mode": {
+          "enum": [
+            "STANDARD",
+            "NRT",
+            "RT",
+            "URT",
+            "UNKNOWN"
+          ],
+          "description": "Source processing stream."
+        },
+        "verification": {
+          "enum": [
+            "PROPOSED",
+            "UNVERIFIED",
+            "VERIFIED_WITHIN_SCOPE",
+            "SYNTHETIC"
+          ],
+          "description": "Overall verification status of the descriptor."
+        },
+        "capabilities": {
+          "type": "object",
+          "properties": {
+            "geometry": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "native_qa": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "native_confidence": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "fire_mask": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "observation_opportunity": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "frp": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            },
+            "brightness_temperature": {
+              "enum": [
+                "KNOWN",
+                "UNSUPPORTED",
+                "UNAVAILABLE",
+                "UNVERIFIED"
+              ]
+            }
+          },
+          "required": [
+            "geometry",
+            "native_qa",
+            "native_confidence",
+            "fire_mask",
+            "observation_opportunity",
+            "frp",
+            "brightness_temperature"
+          ],
+          "additionalProperties": false,
+          "description": "Per-capability evidence state."
+        },
+        "documentation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "References to product guide/version and evidence, where available."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Reasons for unknown collection, processing version or other metadata."
+        },
+        "nominal_resolution_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Nominal scale in metres, never a footprint."
+        },
+        "confidence_encoding": {
+          "anyOf": [
+            {
+              "enum": [
+                "NUMERIC",
+                "CATEGORICAL",
+                "BIT_FIELD"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Declared native encoding."
+        },
+        "geolocation_partner": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Verified or proposed product/version pairing reference."
+        },
+        "capability_notes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Scope, fields or constraints relevant to capability interpretation."
+        }
+      },
+      "required": [
+        "descriptor_id",
+        "product_version_id",
+        "identity_version",
+        "data_origin",
+        "source_namespace",
+        "instrument",
+        "platform",
+        "product_code",
+        "processing_level",
+        "collection",
+        "processing_version",
+        "processing_mode",
+        "verification",
+        "capabilities",
+        "documentation",
+        "missing_reasons"
+      ],
+      "additionalProperties": false
+    },
+    "CsvLocator": {
+      "type": "object",
+      "description": "One-based data-record ordinal parsed under an explicit dialect. Header is excluded and multiline fields count as one record.",
+      "properties": {
+        "kind": {
+          "const": "CSV",
+          "description": "CSV record locator."
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Logical data-record ordinal within the asset."
+        },
+        "dialect_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Versioned delimiter, quote, encoding, header and blank-record rules."
+        }
+      },
+      "required": [
+        "kind",
+        "ordinal",
+        "dialect_id"
+      ],
+      "additionalProperties": false
+    },
+    "PixelLocator": {
+      "type": "object",
+      "description": "Native swath element address. Array offsets are normalized to zero-based indices.",
+      "properties": {
+        "kind": {
+          "const": "PIXEL",
+          "description": "Native array locator."
+        },
+        "granule_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Native granule name or documented identifier."
+        },
+        "dataset_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Actual container group/dataset path, never a guessed field."
+        },
+        "row": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Zero-based source row."
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Zero-based source column."
+        },
+        "indices": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": "Additional zero-based axes when needed to address one element."
+        }
+      },
+      "required": [
+        "kind",
+        "granule_id",
+        "dataset_path",
+        "row",
+        "column"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRecordReference": {
+      "type": "object",
+      "description": "Exact asset-local locator and optional provider identifier.",
+      "properties": {
+        "record_id": {
+          "type": "string",
+          "pattern": "^record:[0-9a-f]{64}$",
+          "description": "Identity of asset, canonical locator and member key."
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset:[0-9a-f]{64}$",
+          "description": "RawAsset reference."
+        },
+        "locator": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/CsvLocator"
+            },
+            {
+              "$ref": "#/$defs/PixelLocator"
+            }
+          ],
+          "description": "Typed locator to retrieve the exact source member."
+        },
+        "member_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Versioned adapter-defined selector within the addressed record; use record for one-observation rows."
+        },
+        "provider_record_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Native record ID where known; equivalence across assets requires separate evidence."
+        },
+        "native_fields": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Permitted source field names and verbatim lexical values. Exact bits remain in the asset."
+        }
+      },
+      "required": [
+        "record_id",
+        "asset_id",
+        "locator",
+        "member_key"
+      ],
+      "additionalProperties": false
+    },
+    "AcquisitionTime": {
+      "type": "object",
+      "description": "Decoded UTC with source precision. The representative instant can be unavailable.",
+      "properties": {
+        "utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "UTC representative instant at the source granularity."
+        },
+        "precision": {
+          "enum": [
+            "DAY",
+            "MINUTE",
+            "SECOND",
+            "MILLISECOND",
+            "MICROSECOND",
+            "UNKNOWN"
+          ],
+          "description": "Reported granularity, not accuracy."
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source fields, time standard and versioned parsing/assignment policy."
+        },
+        "native_date": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verbatim source date token."
+        },
+        "native_time": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verbatim source time token."
+        },
+        "interval": {
+          "$ref": "#/$defs/TimeInterval",
+          "description": "Explicit temporal support; basis distinguishes precision from physical acquisition bounds."
+        }
+      },
+      "required": [
+        "utc",
+        "precision",
+        "provenance"
+      ],
+      "additionalProperties": false
+    },
+    "TimeInterval": {
+      "type": "object",
+      "description": "Half-open UTC bounds with documented semantics.",
+      "properties": {
+        "start_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$",
+          "description": "Inclusive start."
+        },
+        "end_utc": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$",
+          "description": "Exclusive end, strictly greater than start."
+        },
+        "basis": {
+          "enum": [
+            "SOURCE_ACQUISITION",
+            "TIMESTAMP_PRECISION",
+            "GRANULE_SUPPORT"
+          ],
+          "description": "Physical sampling, quantization bin or product/granule support."
+        }
+      },
+      "required": [
+        "start_utc",
+        "end_utc",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "Polygon": {
+      "type": "object",
+      "description": "GeoJSON Polygon in CRS84.",
+      "properties": {
+        "type": {
+          "const": "Polygon",
+          "description": "Geometry kind."
+        },
+        "coordinates": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "minItems": 4
+          },
+          "minItems": 1,
+          "description": "Exterior ring followed by interior rings."
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ],
+      "additionalProperties": false
+    },
+    "MultiPolygon": {
+      "type": "object",
+      "description": "GeoJSON MultiPolygon in CRS84, including split dateline pieces.",
+      "properties": {
+        "type": {
+          "const": "MultiPolygon",
+          "description": "Geometry kind."
+        },
+        "coordinates": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 4
+            },
+            "minItems": 1
+          },
+          "minItems": 1,
+          "description": "List of polygons."
+        }
+      },
+      "required": [
+        "type",
+        "coordinates"
+      ],
+      "additionalProperties": false
+    },
+    "NativePosition": {
+      "type": "object",
+      "description": "Source spatial representation. Preserve exact lexical tokens even when invalid.",
+      "properties": {
+        "latitude_raw": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Verbatim native latitude."
+        },
+        "longitude_raw": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Verbatim native longitude."
+        },
+        "crs": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Verified source CRS identifier or null if unknown."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Declared native angular units."
+        }
+      },
+      "required": [
+        "latitude_raw",
+        "longitude_raw",
+        "crs"
+      ],
+      "additionalProperties": false
+    },
+    "NativeMeasurement": {
+      "type": "object",
+      "description": "Source retrieval at its own support and units, with optional decoded numeric value.",
+      "properties": {
+        "measurement_id": {
+          "type": "string",
+          "pattern": "^measurement:[0-9a-f]{64}$",
+          "description": "Hash of this observation's measurement occurrence key."
+        },
+        "source_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Unique source-value locator within observation. Includes field/path and subindex if needed."
+        },
+        "quantity": {
+          "enum": [
+            "FRP",
+            "BRIGHTNESS_TEMPERATURE",
+            "BACKGROUND_BRIGHTNESS_TEMPERATURE",
+            "OTHER"
+          ],
+          "description": "Native quantity family. FRE is a later derived quantity."
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Original token or lossless scalar representation; raw asset is definitive."
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Decoded finite value after verified source scaling; null if missing or invalid."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Physical unit of decoded value, e.g. MW or K. Unknown units block numeric use."
+        },
+        "validity": {
+          "enum": [
+            "VALID",
+            "INVALID",
+            "MISSING",
+            "NOT_EVALUATED"
+          ],
+          "description": "Source decode validity, distinct from scientific QC."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Missing reasons for null properties."
+        },
+        "band": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Native band/retrieval channel label."
+        },
+        "retrieval_support_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Scoped reference to verified shared retrieval support. Missing key is unknown."
+        },
+        "retrieval_lineage": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Source record/field evidence for support, scaling and attribution."
+        }
+      },
+      "required": [
+        "measurement_id",
+        "source_key",
+        "quantity",
+        "raw_value",
+        "value",
+        "unit",
+        "validity",
+        "missing_reasons"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "validity": {
+                "const": "VALID"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "validity": {
+                "enum": [
+                  "INVALID",
+                  "MISSING",
+                  "NOT_EVALUATED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "const": null
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "validity": {
+                "const": "VALID"
+              },
+              "quantity": {
+                "const": "FRP"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "NativeConfidence": {
+      "type": "object",
+      "description": "Original confidence and declared encoding. No probability conversion.",
+      "properties": {
+        "encoding": {
+          "enum": [
+            "NUMERIC",
+            "CATEGORICAL",
+            "BIT_FIELD"
+          ],
+          "description": "Native recording convention."
+        },
+        "raw_value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Original confidence token."
+        },
+        "scheme": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Versioned product-specific encoding and field."
+        },
+        "numeric_value": {
+          "type": "number",
+          "description": "Decoded number in the native numeric scheme."
+        },
+        "interpretation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Product-specific meaning after verification."
+        },
+        "interpretation_evidence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Guide version and section or equivalent reviewed evidence."
+        }
+      },
+      "required": [
+        "encoding",
+        "raw_value",
+        "scheme"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "interpretation": [
+          "interpretation_evidence"
+        ],
+        "interpretation_evidence": [
+          "interpretation"
+        ]
+      },
+      "if": {
+        "properties": {
+          "encoding": {
+            "const": "NUMERIC"
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "numeric_value"
+          ]
+        }
+      }
+    },
+    "Observation": {
+      "type": "object",
+      "description": "Immutable observation projection. Native values and refs survive without QC or association results.",
+      "properties": {
+        "observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "Stable ID for one source-backed observation."
+        },
+        "identity_version": {
+          "const": "1",
+          "description": "Canonical identity recipe version."
+        },
+        "schema_version": {
+          "const": "0.1.0",
+          "description": "Contract representation version."
+        },
+        "data_origin": {
+          "enum": [
+            "REAL",
+            "SYNTHETIC"
+          ],
+          "description": "Scientific source origin."
+        },
+        "source_record_id": {
+          "type": "string",
+          "pattern": "^record:[0-9a-f]{64}$",
+          "description": "Source record carries asset, granule and pixel references."
+        },
+        "descriptor_id": {
+          "type": "string",
+          "pattern": "^descriptor:[0-9a-f]{64}$",
+          "description": "Exact immutable product descriptor used for this projection."
+        },
+        "acquisition": {
+          "$ref": "#/$defs/AcquisitionTime",
+          "description": "Source-based UTC and precision or explicit unavailability."
+        },
+        "ingested_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$",
+          "description": "UTC when this immutable projection was first published internally."
+        },
+        "ingestion_run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Run which produced this projection."
+        },
+        "native_position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NativePosition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Native coordinate values and CRS."
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Standardized two-dimensional CRS84 [longitude, latitude]; longitude normalized to [-180,180)."
+        },
+        "native_measurements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NativeMeasurement"
+          },
+          "description": "Measurements found by the decoder; empty if none mapped."
+        },
+        "native_confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NativeConfidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Native detection confidence, separate from derived evidence."
+        },
+        "native_qa": {
+          "anyOf": [
+            {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Verbatim product-specific flag/group names and tokens."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Unavailable observation fields; includes nested acquisition or position fields."
+        },
+        "available_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "UTC of explicit availability for this observation. Never inferred from retrieval."
+        },
+        "standard_position_provenance": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Method version, source CRS and transformation; mandatory when position present."
+        },
+        "native_geometry_id": {
+          "type": "string",
+          "pattern": "^geometry:[0-9a-f]{64}$",
+          "description": "Optional native-footprint geometry reference; reconstructed geometry is linked from the derived side."
+        },
+        "scan_dimension_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Across-track dimension in metres after verified unit conversion."
+        },
+        "track_dimension_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Along-track dimension in metres after verified unit conversion."
+        },
+        "source_detection": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Direct source classification if supported; no inference from an absent row."
+        },
+        "sensor_attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Product-qualified raw fields, e.g. angle or day/night tokens, with semantics in descriptor evidence."
+        }
+      },
+      "required": [
+        "observation_id",
+        "identity_version",
+        "schema_version",
+        "data_origin",
+        "source_record_id",
+        "descriptor_id",
+        "acquisition",
+        "ingested_at",
+        "ingestion_run_id",
+        "native_position",
+        "position",
+        "native_measurements",
+        "native_confidence",
+        "native_qa",
+        "missing_reasons"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "position": {
+            "type": "array"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "standard_position_provenance"
+        ]
+      }
+    },
+    "GeometryRecord": {
+      "type": "object",
+      "description": "Versioned geometry support for one immutable observation.",
+      "properties": {
+        "geometry_id": {
+          "type": "string",
+          "pattern": "^geometry:[0-9a-f]{64}$",
+          "description": "Identity of observation and geometry representation."
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "Observation whose spatial support is represented."
+        },
+        "quality": {
+          "enum": [
+            "POINT_ONLY",
+            "APPROX_UNORIENTED_RECTANGLE",
+            "APPROX_ORIENTED_RECTANGLE",
+            "SWATH_RECONSTRUCTED",
+            "NATIVE_CORNERS",
+            "MISSING",
+            "INVALID"
+          ],
+          "description": "Provenance tier or reason a spatial object is unavailable."
+        },
+        "crs": {
+          "const": "OGC:CRS84",
+          "description": "Exchange CRS for populated standardized coordinates."
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Polygon"
+                },
+                {
+                  "$ref": "#/$defs/MultiPolygon"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "coordinates"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "Point"
+                    },
+                    "coordinates": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -90,
+                          "maximum": 90
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "GeoJSON geometry or null."
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Source corners or method identifier and version."
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Source coordinate, metadata and companion granule references."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Reason when standardized geometry or uncertainty is unavailable."
+        },
+        "derivation_run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Required for derived geometry, including approximations and reconstructed polygons."
+        },
+        "position_uncertainty_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional supported positional uncertainty magnitude in metres."
+        },
+        "uncertainty_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Metric, meaning, confidence level if applicable, and evidence."
+        },
+        "coordinate_precision_deg": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Supported angular reporting increment when known, distinct from uncertainty."
+        }
+      },
+      "required": [
+        "geometry_id",
+        "observation_id",
+        "quality",
+        "crs",
+        "geometry",
+        "method",
+        "source_refs",
+        "missing_reasons"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "enum": [
+                  "MISSING",
+                  "INVALID"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "geometry": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "const": "POINT_ONLY"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "geometry": {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "Point"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "enum": [
+                  "APPROX_UNORIENTED_RECTANGLE",
+                  "APPROX_ORIENTED_RECTANGLE",
+                  "SWATH_RECONSTRUCTED",
+                  "NATIVE_CORNERS"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "geometry": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/Polygon"
+                  },
+                  {
+                    "$ref": "#/$defs/MultiPolygon"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "quality": {
+                "enum": [
+                  "APPROX_UNORIENTED_RECTANGLE",
+                  "APPROX_ORIENTED_RECTANGLE",
+                  "SWATH_RECONSTRUCTED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "derivation_run_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "position_uncertainty_m"
+            ],
+            "properties": {
+              "position_uncertainty_m": {
+                "type": "number"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "uncertainty_basis"
+            ]
+          }
+        }
+      ]
+    },
+    "QCResult": {
+      "type": "object",
+      "description": "Derived, versioned result for one rule evaluation. Original observations remain accessible.",
+      "properties": {
+        "qc_id": {
+          "type": "string",
+          "pattern": "^qc:[0-9a-f]{64}$",
+          "description": "Run-scoped evaluation identity."
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "Evaluated observation."
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "QC processing run."
+        },
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Product-scoped stable rule identifier."
+        },
+        "rule_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Rule/decoder behavior version."
+        },
+        "severity": {
+          "enum": [
+            "INFO",
+            "WARNING",
+            "ERROR",
+            "FATAL"
+          ],
+          "description": "Impact on the intended derived use."
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FLAGGED",
+            "FAIL",
+            "NOT_EVALUATED",
+            "UNCERTAIN"
+          ],
+          "description": "Rule decision."
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Versioned machine-readable result or exclusion reason."
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Original tokens, geometry or structured diagnostic references."
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Derived use affected, e.g. FRP comparison."
+        }
+      },
+      "required": [
+        "qc_id",
+        "observation_id",
+        "run_id",
+        "rule_id",
+        "rule_version",
+        "severity",
+        "outcome",
+        "reason_code",
+        "evidence_refs"
+      ],
+      "additionalProperties": false
+    },
+    "ConfidenceFilter": {
+      "type": "object",
+      "description": "Condition scoped to one exact product descriptor and native scheme.",
+      "properties": {
+        "descriptor_id": {
+          "type": "string",
+          "pattern": "^descriptor:[0-9a-f]{64}$",
+          "description": "Descriptor to which filter applies."
+        },
+        "scheme": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Native encoding scheme identifier."
+        },
+        "operator": {
+          "enum": [
+            "AT_LEAST",
+            "IN_SET"
+          ],
+          "description": "Interpret numeric minima or categorical set only within this scheme."
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          ],
+          "description": "Threshold or set in native representation."
+        }
+      },
+      "required": [
+        "descriptor_id",
+        "scheme",
+        "operator",
+        "value"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "operator": {
+            "const": "AT_LEAST"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "number"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "value": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "HaversineParameters": {
+      "type": "object",
+      "description": "Spherical baseline parameters with inclusive comparisons.",
+      "properties": {
+        "max_centroid_distance_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Maximum spherical centroid distance in metres."
+        },
+        "earth_radius_m": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Explicit spherical radius in metres."
+        }
+      },
+      "required": [
+        "max_centroid_distance_m",
+        "earth_radius_m"
+      ],
+      "additionalProperties": false
+    },
+    "FootprintParameters": {
+      "type": "object",
+      "description": "Geometry-based search and screening; all supplied screening constraints apply.",
+      "properties": {
+        "spatial_relation": {
+          "enum": [
+            "POSITIVE_AREA_INTERSECTION",
+            "INTERSECTS_OR_WITHIN_SEPARATION"
+          ],
+          "description": "Geometry-first candidate predicate."
+        },
+        "allowed_geometry_qualities": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "APPROX_UNORIENTED_RECTANGLE",
+              "APPROX_ORIENTED_RECTANGLE",
+              "SWATH_RECONSTRUCTED",
+              "NATIVE_CORNERS"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Explicit allowed footprint tiers. Missing/invalid/point support abstains."
+        },
+        "max_polygon_separation_m": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Metre bound for the separation branch, independently of centroid distance."
+        },
+        "min_iou": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum intersection over union."
+        },
+        "min_smaller_overlap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum intersection divided by smaller area."
+        },
+        "min_modis_overlap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum intersection divided by MODIS footprint area."
+        },
+        "min_viirs_overlap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum intersection divided by VIIRS footprint area."
+        }
+      },
+      "required": [
+        "spatial_relation",
+        "allowed_geometry_qualities"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "spatial_relation": {
+            "const": "INTERSECTS_OR_WITHIN_SEPARATION"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "max_polygon_separation_m"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "max_polygon_separation_m"
+          ]
+        }
+      }
+    },
+    "AssociationConfig": {
+      "type": "object",
+      "description": "Versioned scientific configuration. Display filters are excluded.",
+      "properties": {
+        "config_id": {
+          "type": "string",
+          "pattern": "^config:[0-9a-f]{64}$",
+          "description": "Canonical configuration hash."
+        },
+        "schema_version": {
+          "const": "0.1.0",
+          "description": "Config schema version."
+        },
+        "identity_version": {
+          "const": "1",
+          "description": "Canonical identity recipe version."
+        },
+        "algorithm": {
+          "enum": [
+            "HAVERSINE_BASELINE",
+            "DETERMINISTIC_FOOTPRINT"
+          ],
+          "description": "Method determines allowed parameter structure."
+        },
+        "algorithm_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Version of selected scientific method."
+        },
+        "maturity": {
+          "const": "EXPERIMENTAL",
+          "description": "This draft makes no operational validation claim."
+        },
+        "max_acquisition_delta_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Inclusive maximum absolute difference in seconds."
+        },
+        "time_policy": {
+          "const": "REPORTED_UTC_MINUTE_OR_FINER",
+          "description": "Reported UTC comparison; abstain if coarser or unknown."
+        },
+        "parameters": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HaversineParameters"
+            },
+            {
+              "$ref": "#/$defs/FootprintParameters"
+            }
+          ],
+          "description": "Method-specific scientific parameters."
+        },
+        "product_descriptor_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^descriptor:[0-9a-f]{64}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Whitelist exact immutable descriptor versions."
+        },
+        "native_confidence_filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ConfidenceFilter"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Only verified native confidence rules."
+        },
+        "uncertainty_policy": {
+          "enum": [
+            "REPORT_WHEN_SUPPORTED",
+            "REQUIRE_GEOMETRY_UNCERTAINTY"
+          ],
+          "description": "Footprint-only applicability; requirement gates eligibility without probabilistic inference."
+        }
+      },
+      "required": [
+        "config_id",
+        "schema_version",
+        "identity_version",
+        "algorithm",
+        "algorithm_version",
+        "maturity",
+        "max_acquisition_delta_s",
+        "time_policy",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "algorithm": {
+            "const": "HAVERSINE_BASELINE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameters": {
+            "$ref": "#/$defs/HaversineParameters"
+          }
+        },
+        "not": {
+          "required": [
+            "uncertainty_policy"
+          ]
+        }
+      },
+      "else": {
+        "properties": {
+          "parameters": {
+            "$ref": "#/$defs/FootprintParameters"
+          }
+        }
+      }
+    },
+    "ManifestEntry": {
+      "type": "object",
+      "description": "Content-addressed local manifest input or output.",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable credential-free artifact reference."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 of declared artifact bytes."
+        }
+      },
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessingRun": {
+      "type": "object",
+      "description": "One execution attempt with immutable recipe and append-only execution history.",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "New execution UUIDv4 per attempt."
+        },
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^recipe:[0-9a-f]{64}$",
+          "description": "Reproducibility hash of scientific inputs and execution recipe."
+        },
+        "schema_version": {
+          "const": "0.1.0",
+          "description": "Contract version."
+        },
+        "data_origin": {
+          "enum": [
+            "REAL",
+            "SYNTHETIC"
+          ],
+          "description": "Dataset origin for this run. Do not mix real and synthetic records."
+        },
+        "purpose": {
+          "enum": [
+            "INGESTION",
+            "QC",
+            "GEOMETRY",
+            "ASSOCIATION",
+            "SYNTHETIC_FIXTURE"
+          ],
+          "description": "Run category."
+        },
+        "config_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^config:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Exact association configuration where applicable."
+        },
+        "manifest": {
+          "$ref": "#/$defs/ManifestEntry",
+          "description": "Dataset manifest reference and checksum."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ManifestEntry"
+          },
+          "uniqueItems": true,
+          "description": "Versioned collection of input references and checkums."
+        },
+        "algorithm_versions": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Method or decoder names and versions."
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Full code revision. Unknown or dirty state is recorded in limitations."
+        },
+        "dependency_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Relevant runtime/library/version fingerprint."
+        },
+        "status": {
+          "enum": [
+            "PLANNED",
+            "RUNNING",
+            "COMPLETED",
+            "FAILED",
+            "ABORTED"
+          ],
+          "description": "Snapshot of execution state."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$",
+          "description": "UTC attempt creation."
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "UTC execution start."
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "UTC execution finish."
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Structured reason/evidence references for warnings."
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Structured reason/evidence references for failures."
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ManifestEntry"
+          },
+          "uniqueItems": true,
+          "description": "Output references and checksums, never raw source replacements."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Reasons for null or unavailable run fields."
+        },
+        "experiment_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Experiment registry reference."
+        },
+        "random_seeds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": "Named pseudorandom seeds when used."
+        },
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Excluded input references or immutable exclusion report references."
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Known execution and evidence limitations."
+        },
+        "execution_parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "description": "Versioned non-association execution parameters, e.g. decoder options."
+        }
+      },
+      "required": [
+        "run_id",
+        "recipe_id",
+        "schema_version",
+        "data_origin",
+        "purpose",
+        "config_id",
+        "manifest",
+        "inputs",
+        "algorithm_versions",
+        "source_commit",
+        "dependency_versions",
+        "status",
+        "created_at",
+        "started_at",
+        "finished_at",
+        "warnings",
+        "failures",
+        "outputs",
+        "missing_reasons"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "purpose": {
+                "const": "ASSOCIATION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "config_id": {
+                "type": "string",
+                "pattern": "^config:[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "COMPLETED",
+                  "FAILED",
+                  "ABORTED"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "finished_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "COMPLETED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "started_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:[0-5]\\d(\\.\\d{1,6})?Z$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "FAILED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "failures": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CandidateAssociation": {
+      "type": "object",
+      "description": "Run-scoped edge with fixed MODIS and VIIRS polarity. Each endpoint can appear on many edges.",
+      "properties": {
+        "edge_id": {
+          "type": "string",
+          "pattern": "^edge:[0-9a-f]{64}$",
+          "description": "Identity of attempt, config and ordered endpoint IDs."
+        },
+        "modis_observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "MODIS endpoint."
+        },
+        "viirs_observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "VIIRS endpoint."
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Association run."
+        },
+        "config_id": {
+          "type": "string",
+          "pattern": "^config:[0-9a-f]{64}$",
+          "description": "Effective algorithm and parameter identity."
+        },
+        "algorithm": {
+          "enum": [
+            "HAVERSINE_BASELINE",
+            "DETERMINISTIC_FOOTPRINT"
+          ],
+          "description": "Mirrors AssociationConfig.algorithm."
+        },
+        "algorithm_version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Mirrors configuration method version."
+        },
+        "centroid_distance_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Distance on the explicitly documented metric."
+        },
+        "acquisition_delta_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absolute difference of reported UTC representatives; not timestamp accuracy."
+        },
+        "outcome": {
+          "enum": [
+            "ELIGIBLE",
+            "POSSIBLE",
+            "AMBIGUOUS",
+            "REJECTED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "description": "Pair-level assessment."
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "QC, timing, geometry or other evidence references."
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "description": "Versioned eligibility, rejection or abstention reasons."
+        },
+        "association_probability": {
+          "type": "null",
+          "description": "Reserved, null in draft P0. Evidence and native confidence are not probabilities."
+        },
+        "missing_reasons": {
+          "$ref": "#/$defs/MissingReasons",
+          "description": "Reasons for unavailable metrics, geometry or probability."
+        },
+        "modis_geometry_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^geometry:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Used MODIS geometry."
+        },
+        "viirs_geometry_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^geometry:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Used VIIRS geometry."
+        },
+        "centroid_distance_method": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Distance convention and radius or CRS identifier."
+        },
+        "intersection_area_m2": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Physical intersection area in square metres."
+        },
+        "iou": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Intersection over union."
+        },
+        "smaller_footprint_overlap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Intersection divided by smaller valid footprint area."
+        },
+        "modis_overlap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Intersection divided by MODIS area."
+        },
+        "viirs_overlap": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Intersection divided by VIIRS area."
+        },
+        "polygon_separation_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Minimum distance between closed polygon sets, zero for touching and intersection."
+        },
+        "area_distance_basis": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Geodesic or projected calculation identifier and version, plus area and distance convention."
+        }
+      },
+      "required": [
+        "edge_id",
+        "modis_observation_id",
+        "viirs_observation_id",
+        "run_id",
+        "config_id",
+        "algorithm",
+        "algorithm_version",
+        "centroid_distance_m",
+        "acquisition_delta_s",
+        "outcome",
+        "evidence_refs",
+        "reason_codes",
+        "association_probability",
+        "missing_reasons"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "REJECTED",
+              "INSUFFICIENT_EVIDENCE"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "AssociationDisposition": {
+      "type": "object",
+      "description": "Run and observation level, distinct from a rejected pair.",
+      "properties": {
+        "disposition_id": {
+          "type": "string",
+          "pattern": "^disposition:[0-9a-f]{64}$",
+          "description": "Hash of run and observation."
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^run:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Association run defining the search universe."
+        },
+        "observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "Endpoint assessed or not evaluated."
+        },
+        "state": {
+          "enum": [
+            "HAS_ELIGIBLE_EDGE",
+            "AMBIGUOUS",
+            "UNMATCHED",
+            "NOT_EVALUATED"
+          ],
+          "description": "Observation-level outcome."
+        },
+        "reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Explain incomplete or empty eligible search when applicable."
+        }
+      },
+      "required": [
+        "disposition_id",
+        "run_id",
+        "observation_id",
+        "state",
+        "reason_codes"
+      ],
+      "additionalProperties": false
+    },
+    "IdentityAssessment": {
+      "type": "object",
+      "description": "Explicit unresolved or evidence-supported reconciliation edge. Never removes original observations.",
+      "properties": {
+        "first_observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "First immutable source-backed observation."
+        },
+        "second_observation_id": {
+          "type": "string",
+          "pattern": "^obs:[0-9a-f]{64}$",
+          "description": "Second immutable source-backed observation."
+        },
+        "status": {
+          "enum": [
+            "UNCERTAIN",
+            "VERIFIED_EQUIVALENT",
+            "VERIFIED_DISTINCT"
+          ],
+          "description": "Documented cross-source scientific observation equivalence."
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Evidence or reason supporting the interpretation."
+        }
+      },
+      "required": [
+        "first_observation_id",
+        "second_observation_id",
+        "status",
+        "evidence_refs"
+      ],
+      "additionalProperties": false
+    },
+    "ObservationBundle": {
+      "type": "object",
+      "description": "Offline exchange fixture/record graph, independent of API and storage.",
+      "properties": {
+        "schema_version": {
+          "const": "0.1.0",
+          "description": "Contract version."
+        },
+        "data_origin": {
+          "enum": [
+            "REAL",
+            "SYNTHETIC"
+          ],
+          "description": "Dataset origin; bundle contains one origin."
+        },
+        "raw_assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RawAsset"
+          },
+          "description": "RawAsset records, possibly empty."
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProductDescriptor"
+          },
+          "description": "ProductDescriptor records, possibly empty."
+        },
+        "source_records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SourceRecordReference"
+          },
+          "description": "SourceRecordReference records, possibly empty."
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "description": "Observation records, possibly empty."
+        },
+        "geometries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeometryRecord"
+          },
+          "description": "GeometryRecord records, possibly empty."
+        },
+        "qc_results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/QCResult"
+          },
+          "description": "QCResult records, possibly empty."
+        },
+        "configs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssociationConfig"
+          },
+          "description": "AssociationConfig records, possibly empty."
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProcessingRun"
+          },
+          "description": "ProcessingRun records, possibly empty."
+        },
+        "candidate_associations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateAssociation"
+          },
+          "description": "CandidateAssociation records, possibly empty."
+        },
+        "dispositions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssociationDisposition"
+          },
+          "description": "AssociationDisposition records, possibly empty."
+        },
+        "identity_assessments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IdentityAssessment"
+          },
+          "description": "IdentityAssessment records, possibly empty."
+        },
+        "fixture_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required explicit synthetic fixture label when source origin is synthetic."
+        }
+      },
+      "required": [
+        "schema_version",
+        "data_origin",
+        "raw_assets",
+        "products",
+        "source_records",
+        "observations",
+        "geometries",
+        "qc_results",
+        "configs",
+        "runs",
+        "candidate_associations",
+        "dispositions",
+        "identity_assessments"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "data_origin": {
+            "const": "SYNTHETIC"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "fixture_note"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "fixture_note"
+          ]
+        }
+      }
+    }
+  }
+}
