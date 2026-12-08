@@ -1,6 +1,6 @@
 # ADR-0002 — Common scientific observation schema
 
-**Status** PROPOSED for project-owner review.
+**Status** ACCEPTED for initial development.
 
 ## Decision and rationale
 
@@ -23,3 +23,7 @@ Approve the immutable projection policy, canonical IDs and deduplication scope, 
 ## Task 006B verification addendum
 
 The [execution record](../../evidence/test_reports/task-006b.md) documents a Draft 2020-12 meta-schema pass, format-aware fixture checks, scientific graph checks and independent Python/JavaScript identity vectors. The evidence is local and synthetic. The unresolved example evidence reference was supplied without changing the exchange schema or identity recipe. Product qualification, broader interoperability testing and project-owner disposition are still required.
+
+## Owner acceptance — 2026-12-08
+
+The owner approved v0.1.0, immutable source observations, source-aware identities and canonical serialization in the tested domain, uncertain-duplicate preservation and counting safeguards, UTC/source precision, native confidence and measurement preservation, missing values, and CRS84 geometry quality and provenance. Scientific product qualification and numerical validation remain separate. [Verification evidence](../../evidence/test_reports/task-008b-hosted-ci.md)

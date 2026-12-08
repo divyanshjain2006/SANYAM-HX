@@ -1,6 +1,6 @@
 # Task 006 schema review and acceptance
 
-**Status** Proposed. Owner review is pending. This is a companion to the existing [38-requirement matrix](requirements_traceability.csv). It adds coverage links without changing requirement IDs, priorities, statuses or the Task 005 source documents.
+**Status** v0.1.0 accepted by the owner for initial development on 2026-12-08. Task 006B verification is recorded locally and in the [hosted result](../../evidence/test_reports/task-008b-hosted-ci.md). This is a companion to the existing [38-requirement matrix](requirements_traceability.csv). It adds coverage links without changing requirement IDs, priorities, statuses or the Task 005 source documents.
 
 | Requirement | Draft coverage | Acceptance evidence still needed |
 |---|---|---|

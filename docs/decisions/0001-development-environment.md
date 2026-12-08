@@ -1,8 +1,7 @@
 # ADR-0001 — Development environment
 
 **Decision ID** ADR-0001  
-**Status** Proposed. Configuration prepared for Task 004. Project-owner
-acceptance and Codespaces execution evidence are pending.
+**Status** Accepted for initial development.
 
 ## Question
 
@@ -56,7 +55,7 @@ access disabled. Treat the observed Mac inventory and offline static checks as
 separate evidence. Establish HDF4, NetCDF, GDAL, and geospatial compatibility
 in later tasks against approved local fixtures and explicit tolerances.
 
-## Task 005 evidence addendum
+## Historical Task 005 evidence addendum
 
 The [Codespaces report](../../evidence/test_reports/task-004-codespaces.txt)
 for commit `2a9dddff81ad3d1061e3e0e49fbe31c39d6e9ca0` records Linux x86-64,
@@ -68,7 +67,7 @@ revision but omits an exact resolved image version/digest and clean-worktree
 attestation. The configuration contains a mutable tag. Task 004 closure is
 conditional on supplying the remaining evidence or an explicit owner waiver.
 
-## Task 008 verification addendum
+## Historical Task 008 verification addendum
 
 The original Codespaces report remains evidence of Linux x86-64, user
 `vscode` UID 1000, Python 3.12.11, Node 24.23.0, npm 11.21.3, Git 2.50.1,
@@ -78,9 +77,13 @@ Mac had no Docker daemon, so local OS isolation remains blocked. The new
 hosted workflow prepares a clean committed Linux snapshot and disables
 networking at container execution. Its result is pending.
 
-Task 004 remains open. The original report still lacks contemporaneous clean
+At the time of Task 008, Task 004 remained open. The original report still lacks contemporaneous clean
 checkout evidence and resolved Codespaces image/feature revisions. The
 owner may waive the missing historical metadata explicitly or attach
 original evidence. A later clean CI snapshot is new evidence and cannot
 prove the historical checkout or image identity. The earlier approved
 network-isolation deferral is recorded separately. [Task 008 execution record](../../evidence/test_reports/task-008.md)
+
+## Owner acceptance — 2026-12-08
+
+The owner approved Codespaces as the primary Linux environment, Intel Mac for local development, Python 3.12.x and Node.js 24.x. The owner explicitly waived unavailable historical Codespaces image/feature revisions and the contemporaneous clean-checkout attestation. The original report is retained. The later clean Codespaces pass and hosted Linux isolation pass are separate records. The hosted pass satisfies the isolation gate for the tested revision. [Verification evidence](../../evidence/test_reports/task-008b-hosted-ci.md)

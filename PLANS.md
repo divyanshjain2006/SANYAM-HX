@@ -1,66 +1,53 @@
 # SANYAM Development Plan
 
-## Phase 0 — Repository foundation
+## Phase 0 — Repository foundation (accepted 2026-12-08)
 
-- [ ] Task 001: Repository initialization
-- [ ] Task 002: Repository structure
+- [x] Task 001: Repository initialization
+- [x] Task 002: Repository structure
 - [x] Task 003: Repository Foundation Review
-- [ ] Task 004: Reproducible Development Environment and Dependency Management
-- [ ] Task 005: Scientific requirements
-- [ ] Task 006: Common observation schema
-- [ ] Task 007: API and data contracts
-- [ ] Task 008: Testing and CI infrastructure
+- [x] Task 004: Reproducible Development Environment and Dependency Management
+- [x] Task 005: Scientific requirements
+- [x] Task 006: Common observation schema
+- [x] Task 007: API and data contracts
+- [x] Task 008: Testing and CI infrastructure
 
-### Task 004 acceptance criteria
+### Acceptance and evidence
 
-- Prepare a minimal dev container and document Linux x86-64, Python 3.12.x,
-  Node.js 24.x LTS, npm, Git, and a repository-local Python venv with pip.
-- Document dependency ownership and locking, sanitized environment variable
-  names, ignored local storage, and directory responsibilities.
-- Check ignore behavior with hypothetical paths under case-sensitive Git
-  settings, including paths that must remain trackable.
-- Provide a standard-library environment checker runnable without credentials,
-  data, or network access.
-- Preserve the scaffold and keep application, ingestion, and scientific code
-  out of this task.
-- Build and open the container from a clean revision in GitHub Codespaces.
-  Confirm a non-root user, verify the checker succeeds with network access
-  disabled after provisioning, and record exact tool and image versions.
-  Task 004 stays open until this execution evidence is reviewed.
+The owner accepted the environment, 38 requirements and priorities,
+scientific schema v0.1.0, API v1 and verification policy for initial
+development. Verification approval covers the locked development tools,
+scientific testing policy, security guard, 512 KiB limit and hash-pinned
+SKH exception, and network-isolated GitHub Actions verification. Repository initialization and the directory scaffold are
+present in Git. Task 003 review remains complete. Task 004 uses the
+original runtime report, the explicit historical metadata exception and
+the later verification records. Task 006B checks and Task 008B's correction
+and hosted isolation pass are recorded in the
+[hosted verification evidence](evidence/test_reports/task-008b-hosted-ci.md).
+Scientific maturity and open research gates remain in the
+[decision register](docs/decisions/scientific_decision_register.md).
 
-The Codespaces runtime check passed at the recorded revision. See the
-[environment decision addendum](docs/decisions/0001-development-environment.md).
-The owner deferred the blocked isolated-network check to Task 008. Exact
-resolved image provenance and clean-checkout evidence remain outstanding.
+### Tasks 009 and 010 handoff
 
-### Task 005 review gate
-
-The [scope and priorities](docs/requirements/scope_and_priorities.md),
-[source inventory](research/research_notes/source_inventory.md), scientific audit,
-requirements matrix and decision register form the review package. Check
-source traceability, module-specific acceptance, product applicability,
-uncertainty, audience safety and phase assignments. Record owner dispositions
-before marking this task complete or approving the Task 006 schema.
-
-### Task 007 review gate
-
-Review the [OpenAPI contract](contracts/api/v1/openapi.json), [application
-interface](docs/architecture/api-interface.md) and [API acceptance
-checklist](docs/requirements/api-contract-acceptance.md). Record owner
-disposition before marking Task 007 complete or treating the transport as
-approved for backend and mock frontend development.
-
-### Task 008 verification carryover
-
-Re-run the post-provisioning verifier in a genuinely network-isolated
-environment and retain the isolation mechanism, runtime output and exit status.
-
-The [Task 008 test policy](docs/requirements/testing-and-quality.md) and
-[execution record](evidence/test_reports/task-008.md) describe local
-verification. Review the dependency locks, repository guard and Linux
-workflow. Keep Task 008 open until the intended committed revision has
-an actual hosted CI result. Owner disposition is required for Task 004's
-unavailable historical metadata.
+- Task 009 can begin the independent Python scientific core for approved
+  contracts, local synthetic fixtures, provenance and semantic validation.
+  Add baseline numerical behavior only under its documented radius,
+  tolerance and validation criteria. Real ingestion remains gated by
+  product qualification.
+- Task 010 can begin React and JavaScript development against the approved
+  OpenAPI operations and synthetic exchanges. Verify generated-client
+  compatibility or the chosen client bindings and then test HTTP behavior
+  against an implemented service. Keep synthetic status visible.
+- After merging the closure via PR, branch separately from the same main
+  revision under `feature/task-009-scientific-core` and
+  `feature/task-010-frontend`. Coordinate any shared contract changes
+  through owner-reviewed versioned changes.
+- With each production path, extend Ruff and Python coverage targets,
+  pytest discovery as needed, the offline archive allowlist in
+  `backend/scripts/verify_offline.sh`, and hosted verification. Add frontend
+  lint, test and build checks and a locked frontend install when introduced.
+  The current snapshot contains verification code and fixtures only.
+  Maintain offline default tests and separate numerical and real-data
+  scientific evidence.
 
 ## Phase 1 — Baseline Explorer
 

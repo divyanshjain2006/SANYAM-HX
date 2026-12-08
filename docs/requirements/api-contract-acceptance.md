@@ -1,6 +1,6 @@
 # Task 007 API contract review
 
-**Proposed.** [OpenAPI](../../contracts/api/v1/openapi.json) is authoritative for requirement-to-operation traceability through x-requirement-ids, x-priority and x-implementation-milestone. The [readable inventory](../api/v1.md) mirrors those mappings. No requirement IDs or existing scientific decisions have been edited.
+**Accepted by the owner on 2026-12-08 for initial development.** Formal OpenAPI validation passed locally and in the [hosted verification](../../evidence/test_reports/task-008b-hosted-ci.md). HTTP and client integration remain pending. [OpenAPI](../../contracts/api/v1/openapi.json) is authoritative for requirement-to-operation traceability through x-requirement-ids, x-priority and x-implementation-milestone. The [readable inventory](../api/v1.md) mirrors those mappings. No requirement IDs or existing scientific decisions have been edited.
 
 ## Review checklist
 
@@ -29,9 +29,9 @@ python3 -m ruff check --isolated --no-cache contracts/api/v1/check_examples.py
 git diff --check
 ```
 
-## Task 008 tooling gate
+## Historical Task 007 tooling gap
 
-A dedicated OpenAPI validator was unavailable. Formal OpenAPI document conformance and the chosen documentation/client generator behavior remain unverified. After approval, provision compatible development-only versions in an isolated Codespaces environment. Candidate `openapi-spec-validator==0.9.0` documents OpenAPI 3.1 support. Resolve the verifier and scientific test dependencies together and record exact versions in Task 008. From the root, run the CLI against the file path so relative refs use a file base:
+A dedicated OpenAPI validator was unavailable during Task 007. Task 008 closed formal OpenAPI conformance for the tested revision. Documentation/client generator behavior remains unverified. After approval, provision compatible development-only versions in an isolated Codespaces environment. Candidate `openapi-spec-validator==0.9.0` documents OpenAPI 3.1 support. Resolve the verifier and scientific test dependencies together and record exact versions in Task 008. From the root, run the CLI against the file path so relative refs use a file base:
 
 ```sh
 python -m pip install 'openapi-spec-validator==0.9.0' 'rfc8785==0.1.4'
