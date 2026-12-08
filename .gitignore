@@ -1,0 +1,73 @@
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.netrc
+.urs_cookies
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Satellite and geospatial data
+*.hdf
+*.hdf4
+*.hdf5
+*.h5
+*.nc
+*.nc4
+*.tif
+*.tiff
+*.gpkg
+*.parquet
+
+# Local datasets
+datasets/raw/
+datasets/standardized/
+datasets/processed/
+datasets/reference/
+
+# Generated outputs
+results/generated/
+
+# Temporary files
+*.log
+tmp/
+temp/
