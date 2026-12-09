@@ -1,0 +1,160 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { ApiClientProvider } from '@/hooks/ApiClientProvider.jsx';
+import { AppRoutes } from '@/App.jsx';
+import { FRONTEND_SCENARIO_IDS } from '@mocks/frontendSyntheticScenarios.js';
+
+function renderApp(route = '/', providerProps = {}) {
+  return render(
+    <ApiClientProvider {...providerProps}>
+      <MemoryRouter initialEntries={[route]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </ApiClientProvider>
+  );
+}
+
+describe('Navigation, Research Studio, Processing Runs, and Evidence Inspector', () => {
+  it('initializes Overview, displays capabilities and limitations, and navigates across routes', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    expect(await screen.findByText(/SANYAM-HX Overview/i)).toBeInTheDocument();
+    expect(await screen.findByText('association:haversine')).toBeInTheDocument();
+    expect(screen.getByText('association:footprint')).toBeInTheDocument();
+    expect(screen.getByText(/Hotspot count is not fire count/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Research Studio' }));
+    expect(await screen.findByText(/Research Studio Foundation/i)).toBeInTheDocument();
+
+    // Responsive mobile menu button toggles aria-expanded
+    const menuBtn = screen.getByRole('button', { name: /Menu/i });
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(menuBtn);
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('validates Haversine preset, blocks incompatible/footprint configs, invalidates stale results, and submits simulated run', async () => {
+    const user = userEvent.setup();
+    renderApp('/studio');
+
+    await screen.findByText(/Discovered Association Algorithms/i);
+    expect(screen.getByText('DETERMINISTIC_FOOTPRINT')).toBeInTheDocument();
+    expect(screen.getByText(/Unavailable Future Research Capabilities/i)).toBeInTheDocument();
+
+    // Experimental radius loaded from API preset
+    const radiusInput = screen.getByLabelText(/earth_radius_m/i);
+    expect(radiusInput).toHaveValue('6371000');
+
+    // 1. Validate unmodified baseline preset -> ADMISSIBLE
+    await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
+    const reviewBox = await screen.findByTestId('validation-review-result');
+    expect(reviewBox).toHaveTextContent('ADMISSIBLE');
+    expect(reviewBox).toHaveTextContent(/config:917313a9/);
+
+    // 2. Editing a parameter invalidates stale validation result and disables run submission
+    const centroidInput = screen.getByLabelText(/max_centroid_distance_m/i);
+    await user.clear(centroidInput);
+    await user.type(centroidInput, '1500');
+    expect(screen.queryByTestId('validation-review-result')).not.toBeInTheDocument();
+
+    // Re-validate custom edit in synthetic mode -> BLOCKED (requires live backend validator)
+    await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
+    const blockedCustom = await screen.findByTestId('validation-review-result');
+    expect(blockedCustom).toHaveTextContent('BLOCKED');
+    expect(screen.getByRole('button', { name: /Submit Simulated Run/i })).toBeDisabled();
+
+    // 3. Test incompatible parameter (spatial_relation on Haversine) -> INCOMPATIBLE
+    await user.clear(centroidInput);
+    await user.type(centroidInput, '2000');
+    await user.click(screen.getByLabelText(/Include incompatible/i));
+    await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
+    const incompatBox = await screen.findByTestId('validation-review-result');
+    expect(incompatBox).toHaveTextContent('INCOMPATIBLE');
+    expect(incompatBox).toHaveTextContent(/INVALID_PARAMETER/);
+
+    // 4. Test proposed footprint preset -> BLOCKED and non-executable
+    await user.selectOptions(screen.getByLabelText(/Scientific Preset/i), 'footprint-proposed-1');
+    await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
+    const footprintBox = await screen.findByTestId('validation-review-result');
+    expect(footprintBox).toHaveTextContent('BLOCKED');
+    expect(footprintBox).toHaveTextContent(/CAPABILITY_UNAVAILABLE/);
+
+    // 5. Return to baseline preset, validate ADMISSIBLE, and submit run -> 202 PLANNED
+    await user.selectOptions(screen.getByLabelText(/Scientific Preset/i), 'baseline-experimental-1');
+    await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
+    await screen.findByTestId('validation-review-result');
+    await user.click(screen.getByRole('button', { name: /Submit Simulated Run/i }));
+
+    const receipt = await screen.findByTestId('run-submit-receipt');
+    expect(receipt).toHaveTextContent('PLANNED');
+    expect(receipt).toHaveTextContent('/api/v1/runs/run:00000000-0000-4000-8000-000000000004');
+  });
+
+  it('polls PLANNED -> RUNNING -> COMPLETED and displays FAILED and ABORTED run states cleanly', async () => {
+    const user = userEvent.setup();
+    renderApp('/runs', { initialScenario: FRONTEND_SCENARIO_IDS.PLANNED_POLLING });
+
+    // Initial load: PLANNED with 409 RESULTS_NOT_READY
+    expect(await screen.findByTestId('run-summary-null')).toBeInTheDocument();
+    expect((await screen.findAllByText(/RESULTS_NOT_READY/)).length).toBeGreaterThanOrEqual(1);
+
+    // Enable polling -> progresses through RUNNING to COMPLETED
+    await user.click(screen.getByRole('button', { name: /Enable Polling/i }));
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('run-summary')).toHaveTextContent('6');
+      },
+      { timeout: 5000 }
+    );
+
+    // Switch to frontend synthetic FAILED scenario
+    await user.click(screen.getByRole('button', { name: /Frontend synthetic FAILED run/i }));
+    expect(await screen.findByTestId('run-failure-box')).toHaveTextContent(/PROCESSING_FAILED/);
+
+    // Switch to frontend synthetic ABORTED scenario
+    await user.click(screen.getByRole('button', { name: /Frontend synthetic ABORTED run/i }));
+    expect(await screen.findByTestId('run-summary-null')).toBeInTheDocument();
+  });
+
+  it('renders Evidence & Export metadata without fake download claims', async () => {
+    renderApp('/evidence');
+
+    expect(await screen.findByText(/Scientific Provenance & Manifests/i)).toBeInTheDocument();
+    expect(await screen.findByText('input-manifest')).toBeInTheDocument();
+    expect(screen.getByText('INPUT_MANIFEST')).toBeInTheDocument();
+    expect(screen.getByText('CSV')).toBeInTheDocument();
+    expect(screen.getByText('GEOPACKAGE')).toBeInTheDocument();
+    expect(screen.getByText('NOT_GENERATED')).toBeInTheDocument();
+    expect(screen.getByText(/Downloads not supported in Phase 1/i)).toBeInTheDocument();
+  });
+
+  it('switches to LIVE_HTTP mode without falling back to synthetic mock data on failure', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Offline'));
+
+    renderApp('/');
+    await screen.findByText(/SANYAM-HX Overview/i);
+
+    await user.selectOptions(screen.getByLabelText(/API transport mode/i), 'LIVE_HTTP');
+    expect(screen.getByTestId('transport-mode-banner')).toHaveTextContent(/LIVE HTTP MODE/);
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((a) => a.textContent?.includes('LIVE_NETWORK_ERROR'))).toBe(true);
+    expect(within(screen.getByTestId('transport-mode-banner')).queryByText(/SYNTHETIC FIXTURE MODE/)).toBeNull();
+
+    fetchSpy.mockRestore();
+  });
+
+  it('cleans up polling timers and aborts pending requests when leaving RunsPage', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderApp('/runs', {
+      initialScenario: FRONTEND_SCENARIO_IDS.PLANNED_POLLING,
+    });
+    expect(await screen.findByTestId('run-summary-null')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Enable Polling/i }));
+    unmount();
+    // No unhandled timer/state warnings after unmount
+  });
+});

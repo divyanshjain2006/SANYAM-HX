@@ -1,0 +1,16 @@
+FROM node:24.20.0-bookworm-slim
+
+RUN useradd --create-home --uid 10001 verifier \
+    && install -d -o verifier -g verifier /work
+
+WORKDIR /work
+USER verifier
+
+COPY --chown=verifier:verifier frontend/package.json frontend/package-lock.json frontend/
+RUN npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+
+COPY --chown=verifier:verifier contracts/ contracts/
+COPY --chown=verifier:verifier frontend/ frontend/
+
+ENV NPM_CONFIG_CACHE=/tmp/npm-cache HOME=/tmp
+CMD ["bash", "frontend/scripts/verify_frontend.sh", "--readonly"]
