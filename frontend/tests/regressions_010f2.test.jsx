@@ -114,7 +114,8 @@ it.each([
   renderApp('/studio', { customClient: studioHttp({ environment, dataOrigin, status }) });
   const review = await validateStudio();
   await within(review).findByText(label, { exact: !label.startsWith('Unknown') });
-  expect(button('Submit Run').disabled).toBe(!enabled);
+  if (enabled) expect(button('Submit Run')).toBeEnabled();
+  else expect(screen.queryByRole('button', { name: 'Submit Run', exact: true })).toBeNull();
 });
 
 it('P1-03 retries the accepted payload with its original key after edit, restore, revalidation and navigation', async () => {

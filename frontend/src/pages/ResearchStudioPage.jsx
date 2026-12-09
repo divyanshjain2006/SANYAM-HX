@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { generateIdempotencyKey, getRunSubmissionRetrySignature } from '@/services/apiClient.js';
 import { isAbortError } from '@/services/apiErrors.js';
@@ -7,6 +7,9 @@ import { StatusBadge } from '@/components/StatusBadge.jsx';
 import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 import { parseRequiredFiniteNumber } from '@/utils/formatters.js';
+import { EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
+import { runSelectionTarget } from '@/hooks/useRunSelection.js';
+import { Identifier } from '@/components/Identifier.jsx';
 
 const FUTURE_PHASES_UNAVAILABLE = [
   {
@@ -35,6 +38,7 @@ function getCapabilityKeyForAlgorithm(algorithmId) {
 
 export function ResearchStudioPage() {
   const { client, isSynthetic, systemStatus, submissionAttempts, saveSubmissionAttempt } = useApiClient();
+  const exampleAvailable = useExampleRun();
   const navigate = useNavigate();
   const transportScope = client.scopeKey;
 
@@ -403,7 +407,11 @@ export function ResearchStudioPage() {
   const featureKey = selectedAlgorithm ? getCapabilityKeyForAlgorithm(selectedAlgorithm.id) : null;
   const matchingFeatures = capabilities?.features?.filter((feature) => feature.key === featureKey) ?? [];
   const deploymentCapability = matchingFeatures.length === 1 ? matchingFeatures[0] : null;
+  const submissionFeatures = capabilities?.features?.filter(({ key }) => key === 'run-submission') ?? [];
+  const submissionBlocked = submissionFeatures.length > 0 &&
+    (submissionFeatures.length !== 1 || submissionFeatures[0].status !== 'AVAILABLE');
   const canExecuteInDeployment = (isSimulation || isRealExecution) &&
+    !submissionBlocked &&
     selectedAlgorithm?.availability === 'EXECUTABLE' &&
     deploymentCapability?.status === 'AVAILABLE' &&
     review?.configuration?.algorithm === selectedAlgorithm.id &&
@@ -772,7 +780,7 @@ export function ResearchStudioPage() {
                 </span>
               ) : !review ? (
                 <span className="field__hint">
-                  Validate current inputs before run submission is enabled.
+                  Review the configuration using the API. Validation does not start numerical processing.
                 </span>
               ) : null}
             </div>
@@ -799,6 +807,14 @@ export function ResearchStudioPage() {
             )}
           </div>
 
+          {submissionBlocked ? (
+            <div className="notice-box notice-box--info stack-sm">
+              <strong>Numerical processing is not available in this version.</strong>
+              <div>Configuration review checks the requested inputs and can resolve a configuration without running calculations.</div>
+              {exampleAvailable ? <div><Link to={`/runs?${EXAMPLE_RUN_QUERY}`} className="btn btn--sm">Explore example results</Link></div> : null}
+            </div>
+          ) : null}
+
           {!review ? (
             <div className="panel panel--elevated">
               <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
@@ -815,8 +831,9 @@ export function ResearchStudioPage() {
                   <StatusBadge status={review.verdict} />
                 </dd>
                 <dt>Resolved Config ID</dt>
-                <dd className="mono">
-                  {review.configuration?.config_id || 'null (configuration not materialized)'}
+                <dd>
+                  {review.configuration ? <Identifier value={review.configuration.config_id} label="Resolved configuration ID" />
+                    : 'Not materialized'}
                 </dd>
                 <dt>Deployment</dt>
                 <dd>{environment || 'Unknown'}</dd>
@@ -856,7 +873,7 @@ export function ResearchStudioPage() {
 
               <ScientificNoticeList notices={review.warnings} title="Configuration warnings" />
 
-              <div className="panel panel--elevated stack-sm">
+              {hasValidatedPayload ? <div className="panel panel--elevated stack-sm">
                 {isSimulation && !isSynthetic && canExecuteInDeployment ? (
                   <label className="row-wrap">
                     <input type="checkbox" checked={allowHttpSimulation}
@@ -914,13 +931,8 @@ export function ResearchStudioPage() {
                       Start New Attempt (Fresh Key)
                     </button>
                   ) : null}
-                  {!canSubmitRun ? (
-                    <span className="field__hint">
-                      Requires ADMISSIBLE verdict, materialized config_id, and executable capability.
-                    </span>
-                  ) : null}
                 </div>
-              </div>
+              </div> : null}
 
               {activeAttempt.error ? (
                 <ErrorBanner
@@ -932,7 +944,7 @@ export function ResearchStudioPage() {
               {activeAttempt.receipt ? (
                 <div className="notice-box notice-box--info stack-sm" data-testid="run-submit-receipt">
                   <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-                    <strong>Run Accepted (HTTP 202)</strong>
+                    <strong>{isSimulation ? 'Synthetic simulation accepted (HTTP 202)' : 'Run accepted (HTTP 202)'}</strong>
                     <StatusBadge status={activeAttempt.receipt.status} />
                   </div>
                   <dl className="kv-list">
@@ -949,11 +961,11 @@ export function ResearchStudioPage() {
                     <button
                       type="button"
                       className="btn btn--sm btn--primary"
-                      onClick={() =>
-                        navigate(
-                          `/runs?runId=${encodeURIComponent(activeAttempt.receipt.run_id)}&poll=1`
-                        )
-                      }
+                      onClick={() => {
+                        const { to, state } = runSelectionTarget('/runs', transportScope,
+                          activeAttempt.receipt.run_id, true);
+                        navigate(to, { state });
+                      }}
                     >
                       Monitor Run in Processing-Run Explorer
                     </button>

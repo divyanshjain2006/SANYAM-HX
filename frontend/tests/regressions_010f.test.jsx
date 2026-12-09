@@ -280,7 +280,7 @@ describe('Task 010F Regression Suite (All 16 Findings)', () => {
     });
 
     expect(await screen.findByTestId('validation-review-result')).toHaveTextContent('BLOCKED');
-    expect(screen.getByRole('button', { name: /Submit Simulated Run/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Submit Simulated Run/i })).not.toBeInTheDocument();
   });
 
   // P1-02: Blank scientific parameters silently become defaults or zero

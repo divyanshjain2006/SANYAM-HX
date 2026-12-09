@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { useRunPolling } from '@/hooks/useRunPolling.js';
 import { createLatestRequestGuard } from '@/services/apiClient.js';
@@ -11,26 +11,24 @@ import { PaginationControls } from '@/components/PaginationControls.jsx';
 import { AssociationsPanel } from '@/features/explorer/AssociationsPanel.jsx';
 import { DispositionsPanel } from '@/features/explorer/DispositionsPanel.jsx';
 import { isAbortError } from '@/services/apiErrors.js';
+import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
+import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
+import { Identifier } from '@/components/Identifier.jsx';
 
 const LIFECYCLE_STATES = ['PLANNED', 'RUNNING', 'COMPLETED', 'FAILED', 'ABORTED'];
-const SYNTHETIC_RUN_ID = 'run:00000000-0000-4000-8000-000000000004';
 
 export function RunsPage() {
   const { client, isSynthetic, scenarioId, selectScenario } = useApiClient();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { search, state: historyState } = useLocation();
+  const { runId: activeRunId, draftId, blocked, poll: pollEnabled, wantsExample,
+    exampleAvailable, exampleLoading, selectRun } = useRunSelection();
+  const isReadOnlyExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID &&
+    (!isSynthetic || !pollEnabled || wantsExample);
 
-  const urlRunId = searchParams.get('runId') || '';
-  const initialRunId = urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '');
-  const initialPoll = searchParams.get('poll') === '1';
-
-  const [runIdInput, setRunIdInput] = useState(initialRunId);
-  const [activeRunId, setActiveRunId] = useState(initialRunId);
-  const [pollEnabled, setPollEnabled] = useState(initialPoll);
-
-  const { runView, loading, error, isPolling, refresh, stopPolling } = useRunPolling(
+  const { runView, loading, error, isPolling, refresh } = useRunPolling(
     client,
     activeRunId,
-    { enabled: pollEnabled, intervalMs: 900, extraScopeKey: isSynthetic ? scenarioId : '' }
+    { enabled: pollEnabled && !isReadOnlyExample, intervalMs: 900, extraScopeKey: isSynthetic ? scenarioId : '' }
   );
 
   const outputScopeKey = `${client.scopeKey}::${isSynthetic ? scenarioId : ''}::${activeRunId}::${runView?.run?.status || 'NONE'}`;
@@ -156,14 +154,13 @@ export function RunsPage() {
 
   function handleInspectRun(e) {
     e.preventDefault();
-    const trimmed = runIdInput.trim();
+    const trimmed = String(new FormData(e.currentTarget).get('runId')).trim();
     if (!trimmed) return;
-    setActiveRunId(trimmed);
-    setSearchParams({ runId: trimmed, ...(pollEnabled ? { poll: '1' } : {}) });
+    selectRun(trimmed, { poll: pollEnabled });
   }
 
   function handleScenarioQuickPick(nextScenario) {
-    let targetRun = SYNTHETIC_RUN_ID;
+    let targetRun = EXAMPLE_RUN_ID;
     let shouldPoll = false;
     if (nextScenario === FRONTEND_SCENARIO_IDS.RUN_FAILED) {
       targetRun = 'run:00000000-0000-4000-8000-000000000091';
@@ -172,11 +169,8 @@ export function RunsPage() {
     } else if (nextScenario === FRONTEND_SCENARIO_IDS.PLANNED_POLLING) {
       shouldPoll = true;
     }
-    setSearchParams({ runId: targetRun, ...(shouldPoll ? { poll: '1' } : {}) });
+    selectRun(targetRun, { poll: shouldPoll });
     selectScenario(nextScenario);
-    setRunIdInput(targetRun);
-    setActiveRunId(targetRun);
-    setPollEnabled(shouldPoll);
   }
 
   const effectiveAssoc =
@@ -221,15 +215,20 @@ export function RunsPage() {
           {isPolling ? <StatusBadge status="RUNNING" label="Polling active…" /> : null}
         </div>
 
+        {exampleAvailable && !isReadOnlyExample ? (
+          <div><Link to={`/runs?${EXAMPLE_RUN_QUERY}`} className="btn btn--sm">Explore example results</Link></div>
+        ) : null}
+
         <form onSubmit={handleInspectRun} className="row-wrap">
           <div className="field" style={{ flex: '1 1 320px' }}>
             <label htmlFor="run-id-input">Processing Run ID</label>
             <input
               id="run-id-input"
+              name="runId"
               type="text"
               className="mono"
-              value={runIdInput}
-              onChange={(e) => setRunIdInput(e.target.value)}
+              key={draftId}
+              defaultValue={draftId}
               placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx"
             />
           </div>
@@ -249,15 +248,8 @@ export function RunsPage() {
             type="button"
             className="btn"
             style={{ alignSelf: 'end' }}
-            disabled={!activeRunId}
-            onClick={() => {
-              if (pollEnabled) {
-                setPollEnabled(false);
-                stopPolling();
-              } else {
-                setPollEnabled(true);
-              }
-            }}
+            disabled={!activeRunId || isReadOnlyExample}
+            onClick={() => selectRun(activeRunId, { poll: !pollEnabled, replace: true })}
           >
             {pollEnabled ? 'Stop Polling' : 'Enable Polling'}
           </button>
@@ -280,11 +272,15 @@ export function RunsPage() {
         ) : null}
       </section>
 
-      {!activeRunId ? (
+      {exampleLoading ? <p role="status" className="field__hint">Checking example availability…</p> : null}
+      {!activeRunId && !exampleLoading ? (
         <div className="panel panel--elevated">
           <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-            No processing run selected. Enter a live run ID above or submit a configuration in Research
-            Studio.
+            {wantsExample
+              ? 'The synthetic example is unavailable on this connection.'
+              : blocked
+                ? 'Confirm the run ID for this connection by selecting Load Run.'
+                : 'No processing run selected. Enter a known run ID to inspect its results.'}
           </p>
         </div>
       ) : null}
@@ -292,6 +288,7 @@ export function RunsPage() {
       {error ? (
         <ErrorBanner error={error} onRetry={refresh} contextLabel="Failed to read processing run" />
       ) : null}
+      {loading ? <p role="status" className="field__hint">Loading processing run…</p> : null}
 
       {run ? (
         <>
@@ -304,13 +301,28 @@ export function RunsPage() {
                 <StatusBadge status={run.data_origin} />
                 <StatusBadge status={run.status} />
                 <Link
-                  to={`/evidence?runId=${encodeURIComponent(run.run_id)}`}
+                  {...(isReadOnlyExample ? { to: `/evidence?${EXAMPLE_RUN_QUERY}` }
+                    : runSelectionTarget('/evidence', client.scopeKey, activeRunId))}
                   className="btn btn--sm"
                 >
                   Open in Evidence Inspector
                 </Link>
               </div>
             </div>
+
+            {isReadOnlyExample && run.data_origin === 'SYNTHETIC' ? (
+              <p className="notice-box notice-box--info">Read-only synthetic demonstration results from a prepared fixture. Opening this run starts no calculations.</p>
+            ) : null}
+            <nav className="row-wrap" aria-label="Run results sections">
+              <Link to={{ search, hash: '#run-assoc-heading' }} state={historyState}
+                onClick={() => document.getElementById('run-assoc-heading')?.scrollIntoView?.()}>
+                Candidate associations
+              </Link>
+              <Link to={{ search, hash: '#run-disp-heading' }} state={historyState}
+                onClick={() => document.getElementById('run-disp-heading')?.scrollIntoView?.()}>
+                Observation dispositions
+              </Link>
+            </nav>
 
             <ol className="lifecycle-steps" aria-label="Approved run lifecycle states">
               {LIFECYCLE_STATES.map((st) => (
@@ -334,13 +346,13 @@ export function RunsPage() {
             <div className="grid-2">
               <dl className="kv-list">
                 <dt>Run ID</dt>
-                <dd className="mono">{run.run_id}</dd>
+                <dd><Identifier value={run.run_id} label="Run ID" /></dd>
                 <dt>Dataset ID</dt>
                 <dd className="mono">{runView.dataset_id}</dd>
                 <dt>Config ID</dt>
-                <dd className="mono">{run.config_id || 'null'}</dd>
+                <dd><Identifier value={run.config_id} label="Config ID" /></dd>
                 <dt>Recipe ID</dt>
-                <dd className="mono">{run.recipe_id}</dd>
+                <dd><Identifier value={run.recipe_id} label="Recipe ID" /></dd>
                 <dt>Algorithm</dt>
                 <dd>
                   {runView.configuration.algorithm} ({runView.configuration.algorithm_version})
@@ -474,8 +486,6 @@ export function RunsPage() {
             </section>
           </div>
         </>
-      ) : loading ? (
-        <p className="field__hint">Loading processing run…</p>
       ) : null}
     </div>
   );

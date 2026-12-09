@@ -132,15 +132,35 @@ export function ObservationMap({
     const el = containerRef.current;
     if (!el || mapRef.current) return undefined;
 
+    let map;
+    let active = true;
+    function resizeMap() {
+      if (active && mapRef.current === map) map?.invalidateSize();
+    }
+    function dispose() {
+      window.removeEventListener('resize', resizeMap);
+      mapRef.current = null;
+      layersRef.current = null;
+      map?.remove();
+      map = null;
+    }
+
     try {
-      const map = L.map(el, {
-        center: [0, 0],
-        zoom: 4,
+      map = L.map(el, {
         minZoom: 1,
         maxZoom: 16,
         attributionControl: false,
         zoomControl: true,
+        // Leaflet 1.9.4 can leave gesture timers, frames or document handlers
+        // running after remove(). Keep direct drag and non-animated zoom controls.
+        zoomAnimation: false,
+        inertia: false,
+        scrollWheelZoom: false,
+        touchZoom: false,
+        boxZoom: false,
+        trackResize: false,
       });
+      map.setView([0, 0], 4);
 
       const graticuleGroup = L.layerGroup().addTo(map);
       addOfflineGraticule(graticuleGroup);
@@ -148,18 +168,17 @@ export function ObservationMap({
       const dynamicGroup = L.layerGroup().addTo(map);
       mapRef.current = map;
       layersRef.current = dynamicGroup;
-    } catch (err) {
+      window.addEventListener('resize', resizeMap);
+    } catch {
+      dispose();
       queueMicrotask(() => {
-        setMapInitError(err?.message || 'Offline Leaflet canvas unavailable in this environment.');
+        if (active) setMapInitError('Offline Leaflet canvas unavailable in this environment.');
       });
     }
 
     return () => {
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-        layersRef.current = null;
-      }
+      active = false;
+      dispose();
     };
   }, []);
 
@@ -264,7 +283,13 @@ export function ObservationMap({
           title: `${instrument} ${shortId(obs.observation_id)}`,
         });
 
-        marker.on('click', () => {
+        marker.on('click keydown', (event) => {
+          if (mapRef.current !== map) return;
+          if (event.type === 'keydown') {
+            const key = event.originalEvent.key;
+            if (key !== 'Enter' && key !== ' ') return;
+            L.DomEvent.stop(event.originalEvent);
+          }
           onSelectObservation?.(obs.observation_id);
         });
 
@@ -281,7 +306,7 @@ export function ObservationMap({
     if (fitCoords.length > 0) {
       const bounds = L.latLngBounds(fitCoords);
       if (bounds.isValid()) {
-        map.fitBounds(bounds, { maxZoom: 6, padding: [32, 32] });
+        map.fitBounds(bounds, { maxZoom: 6, padding: [32, 32], animate: false });
       }
     }
   }, [
@@ -314,6 +339,7 @@ export function ObservationMap({
         <div className="map-overlay-notice" data-testid="no-basemap-notice">
           <strong>Offline CRS84 view:</strong> No geographic basemap tiles loaded. Coordinates are
           sensor locations, not flame perimeters or burned areas.
+          {' '}Drag to pan and use + or − to zoom.
         </div>
       </div>
 

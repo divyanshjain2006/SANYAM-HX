@@ -36,7 +36,7 @@ export function ApiClientProvider({
 
   const transportScopeKey = customClient
     ? `${customClient.scopeKey || customClient.mode}::custom`
-    : `${mode}::${mode === TRANSPORT_MODES.LIVE_HTTP ? (endpoint.valid ? endpoint.normalized : 'UNCONFIGURED') : 'SYNTHETIC'}`;
+    : `${mode}::${mode === TRANSPORT_MODES.LIVE_HTTP ? (endpoint.valid ? `${endpoint.normalized}::${endpoint.revision ?? 0}` : 'UNCONFIGURED') : 'SYNTHETIC'}`;
 
   const systemStatusScopeKey = `${transportScopeKey}::${mode === TRANSPORT_MODES.SYNTHETIC_MOCK ? scenarioId : ''}`;
 
@@ -134,9 +134,8 @@ export function ApiClientProvider({
     if (!check.valid) {
       return check;
     }
-    setEndpoint((previous) =>
-      previous.valid && previous.normalized === check.normalized ? previous : check
-    );
+    // Reapplying the same endpoint also restarts reads after a backend outage.
+    setEndpoint((previous) => ({ ...check, revision: (previous.revision ?? 0) + 1 }));
     return check;
   }, []);
 
