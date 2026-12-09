@@ -1,0 +1,4 @@
+# Runtime dependencies of the independent scientific core.
+jsonschema==4.26.0
+referencing>=0.37,<1
+rfc8785==0.1.4

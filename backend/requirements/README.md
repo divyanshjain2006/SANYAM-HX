@@ -68,3 +68,20 @@ omitting target-specific resolution. The diff may report expected changes
 generated file and test installs using `--require-hashes --only-binary=:all:`.
 Use `--no-index --find-links=<trusted wheelhouse>` if the wheels are already
 provisioned. Use `npm ci --offline` only with a populated npm cache and the lock.
+
+## Task 009 scientific runtime
+
+[`scientific-core.in`](scientific-core.in) owns the core's direct dependencies.
+The development input includes it. `jsonschema` checks the approved Draft
+2020-12 schema, `referencing` supplies a registry with disabled remote
+retrieval, and `rfc8785` implements the approved canonicalization. The
+standard library covers records, timestamps, hashing, UUIDs and the CLI.
+
+[`scientific-core.lock`](scientific-core.lock) is the exact seven-package
+Python 3.12 runtime closure from the existing two-platform development lock.
+The entries retain the verified wheel hashes. The development lock and npm
+lock retain their existing versions. When updating, resolve the scientific
+input separately with the same two-platform wheel and hash procedure, and
+verify that the common entries agree with the composed development lock.
+
+[Scientific runtime setup and verification](../scientific_core/README.md)
