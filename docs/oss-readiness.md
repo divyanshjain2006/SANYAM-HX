@@ -1,19 +1,21 @@
 # Open-source readiness and licensing review
 
-Status: proposed; owner review required. This document does not grant a license, authorize publication, or change scientific acceptance gates.
+Status: Apache-2.0 selected by the owner for project-authored software; repository readiness and third-party attribution review remain open. This document does not authorize publication or change scientific acceptance gates.
 
 ## Licensing decision
 
-Apache-2.0 is a candidate permissive software license with an explicit patent grant. MIT and BSD-3-Clause are alternative permissive choices. Before selecting any license:
+The owner selected Apache-2.0 and added the standard [LICENSE](../LICENSE) on the OSS readiness branch. The license applies to project-authored software and documentation for which the copyright holders have the necessary rights. MIT and BSD-3-Clause were alternatives; Apache-2.0 includes an explicit patent grant.
 
-- Identify copyright holders and obtain any necessary teammate or institutional approvals.
+The following checks remain necessary before release and distribution:
+
+- Retain evidence of copyright ownership and any necessary teammate or institutional permissions; the owner's selection is not an independent legal verification.
 - Inventory third-party code, copied snippets, dependency licenses, assets, research documents and data terms.
 - Review competition obligations and possible patent or publication constraints.
-- Define the exact covered files and exclusions; external data and publications retain their own terms.
-- Review attribution requirements and any necessary NOTICE or third-party notices.
-- Approve contribution terms and author attribution before accepting substantive external contributions.
+- Identify any files with separate terms. External data, publications, imagery and trademarks are not relicensed.
+- Preserve existing notices and include any required third-party attribution or NOTICE material. Apache-2.0 does not by itself require creation of a new NOTICE file where none is applicable.
+- Confirm citation attribution and contribution rights before accepting third-party material.
 
-Until this review is complete, do not represent the public repository as OSI-licensed. Do not create a license notice that implies permission not yet granted.
+Do not claim the third-party review is complete or extend the license to materials the project cannot license. The default branch will reflect the licensing changes only after the pull request is approved and merged.
 
 ## Readiness gates
 
