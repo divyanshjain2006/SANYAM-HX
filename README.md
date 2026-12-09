@@ -4,20 +4,63 @@ SANYAM-HX is a research framework for harmonizing MODIS and VIIRS active-fire
 observations with documented provenance and uncertainty. It is intended to
 support scientific analysis, independent validation, and situational awareness.
 
+## Project status
+
+Research software in active development; not an operational wildfire alert system.
+The roadmap records accepted repository, scientific-core and frontend foundations
+and scientific FIRMS qualification. The application backend foundation has been
+merged (PR #6); consult the roadmap and revision-specific evidence for remaining
+integrated and post-merge acceptance gates.
+
+Synthetic fixtures and contract checks demonstrate behavior within defined test
+scopes, not real-world fire detection accuracy. Live acquisition, native product
+readers, advanced footprint matching and independent scientific validation remain
+subject to their respective approval and evidence gates.
+
+Hotspot detections are not physical fire counts or exact flame locations. Missing
+detections do not establish safety. No NASA or NOAA endorsement is claimed.
+
+- [Development roadmap](PLANS.md)
+- [Scientific decision register](docs/decisions/scientific_decision_register.md)
+- [Testing and quality policy](docs/requirements/testing-and-quality.md)
+- [Contribution guidance](CONTRIBUTING.md)
+- [Security reporting](SECURITY.md)
+- [Citation metadata](CITATION.cff)
+
 ## Development architecture
 
 `backend/scientific_core/` owns scientific processing and can run independently
-of services and the network for local-data workflows. `backend/app/` will host
-the FastAPI application and persistence adapters. `frontend/` will contain the
+of services and the network for local-data workflows. `backend/app/` hosts
+the FastAPI application and persistence adapters. `frontend/` contains the
 React and Vite interface. Shared data and API definitions belong in
 `contracts/`. [Directory responsibilities](docs/architecture/directory-responsibilities.md)
+
+## Quick start: synthetic explorer
+
+For a local UI demonstration, use Node.js 24.x and run from the checkout root:
+
+```sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend run dev
+```
+
+Open the local URL printed by Vite. The default synthetic transport is a
+development fixture, not real satellite observations or a validated wildfire
+alert. Package installation requires approved registry access; the default
+synthetic UI requires no live satellite credentials. See the
+[frontend guide](frontend/README.md) for exact testing and preview commands.
+
+For independent Python contract validation, follow the
+[scientific core guide](backend/scientific_core/README.md), including the
+checkout-backed installation and `validate-synthetic` command. The project
+does not yet claim a standalone PyPI distribution.
 
 ## GitHub Codespaces
 
 The configured execution target is Linux x86-64 with Python **3.12.x**,
 Node.js **24.x LTS**, npm, and Git. Use the `vscode` development user and the
 repository-local `.venv` with pip. The Task 004 report records a passing Codespaces runtime check.
-Historical image provenance and OS network-isolation evidence are pending. The container selectors track compatible releases, so
+Historical Task 004 image provenance remains incomplete; subsequent hosted OS-level isolation evidence is documented in the [Task 008B record](evidence/test_reports/task-008b-hosted-ci.md). The container selectors track compatible releases, so
 record the exact versions and image digest when verifying a build.
 
 1. Once provisioning is authorized, open the GitHub branch containing the
@@ -70,14 +113,14 @@ macOS execution compatibility has not been tested.
 
 ## Dependency management and current limits
 
-The initial toolchain uses `venv` and its bundled pip, with npm reserved for
-future frontend dependencies. Task 004 introduces no third-party application,
-scientific, or development packages. Resolve and lock approved packages when
-they first enter scope. [Python dependency policy](backend/requirements/README.md)
+Use the approved Python and npm lockfiles for the relevant component.
+Task 004 introduced the initial environment; subsequent tasks added scoped
+runtime and verification dependencies. Resolve and lock approved packages when
+they enter scope. [Python dependency policy](backend/requirements/README.md)
 
-The repository is at the foundation stage. Ingestion, scientific processing,
-API and UI functionality, automated CI, and native scientific readers are
-pending later tasks. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
+The project has progressed beyond the initial repository scaffold. Real-data
+ingestion and later scientific methods remain gated; see the roadmap and
+accepted evidence rather than assuming all proposed capabilities are available. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
 
 ## Foundation verification
 
@@ -97,3 +140,16 @@ ordinary Docker daemon, `bash backend/scripts/verify_offline.sh` provisions
 a Linux image and then tests it with OS-level network isolation. See the
 [verification policy](docs/requirements/testing-and-quality.md) and
 [Task 008 execution record](evidence/test_reports/task-008.md).
+
+## Licensing and citation
+
+Original SANYAM-HX software and project-authored documentation are licensed
+under the [Apache License, Version 2.0](LICENSE) to the extent the project
+copyright holders have rights to license them. Third-party software, data,
+research publications, imagery and trademarks retain their respective terms;
+they are not relicensed by this project. Preserve existing copyright and
+attribution notices. See the [licensing and readiness review](docs/oss-readiness.md).
+
+When citing the project, identify the exact Git revision and relevant evidence;
+see [CITATION.cff](CITATION.cff). No release DOI or validated operational status
+is claimed.
