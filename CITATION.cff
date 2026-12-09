@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you refer to this research software, please cite the repository and identify the exact revision used."
 title: SANYAM-HX
 type: software
+license: Apache-2.0
 authors:
   - name: SANYAM-HX contributors
 repository-code: "https://github.com/divyanshjain2006/SANYAM-HX"
