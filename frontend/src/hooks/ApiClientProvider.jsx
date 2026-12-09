@@ -1,0 +1,191 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createApiClient, TRANSPORT_MODES } from '@/services/apiClient.js';
+import { validateAndNormalizeEndpoint } from '@/services/endpointConfig.js';
+import { createSyntheticTransport } from '@/services/syntheticTransport.js';
+import { FRONTEND_SCENARIO_IDS } from '@mocks/frontendSyntheticScenarios.js';
+import { ApiClientContext } from './useApiClient.js';
+
+export function ApiClientProvider({
+  children,
+  initialMode = TRANSPORT_MODES.SYNTHETIC_MOCK,
+  initialLiveBaseUrl = import.meta.env.VITE_API_BASE_URL || '',
+  initialScenario = FRONTEND_SCENARIO_IDS.COMPLETED_FIXTURE,
+  customClient = null,
+}) {
+  const [mode, setMode] = useState(customClient ? customClient.mode : initialMode);
+  const [endpoint, setEndpoint] = useState(() =>
+    validateAndNormalizeEndpoint(customClient?.baseUrl ?? initialLiveBaseUrl)
+  );
+  const [submissionAttempts, setSubmissionAttempts] = useState(() => new Map());
+  const [scenarioId, setScenarioId] = useState(initialScenario);
+  const [refreshEpoch, setRefreshEpoch] = useState(0);
+
+  const [syntheticTransport] = useState(() =>
+    createSyntheticTransport({ initialScenario })
+  );
+
+  const client = useMemo(() => {
+    if (customClient) return customClient;
+    if (mode === TRANSPORT_MODES.LIVE_HTTP && !endpoint.valid) return null;
+    return createApiClient({
+      mode,
+      baseUrl: endpoint.normalized,
+      syntheticTransport,
+    });
+  }, [customClient, mode, endpoint, syntheticTransport]);
+
+  const transportScopeKey = customClient
+    ? `${customClient.scopeKey || customClient.mode}::custom`
+    : `${mode}::${mode === TRANSPORT_MODES.LIVE_HTTP ? (endpoint.valid ? endpoint.normalized : 'UNCONFIGURED') : 'SYNTHETIC'}`;
+
+  const systemStatusScopeKey = `${transportScopeKey}::${mode === TRANSPORT_MODES.SYNTHETIC_MOCK ? scenarioId : ''}`;
+
+  const [systemStatusState, setSystemStatusState] = useState({
+    scopeKey: systemStatusScopeKey,
+    loading: true,
+    health: null,
+    capabilities: null,
+    error: null,
+  });
+
+  useEffect(() => {
+    if (client?.syntheticTransport) {
+      client.syntheticTransport.setScenario(scenarioId);
+    }
+  }, [client, scenarioId]);
+
+  useEffect(() => {
+    if (!client) return undefined;
+    let active = true;
+    const controller = new AbortController();
+
+    Promise.all([
+      client.getHealth({ signal: controller.signal }),
+      client.getCapabilities({ signal: controller.signal }),
+    ])
+      .then(([health, capabilities]) => {
+        if (active && !controller.signal.aborted) {
+          setSystemStatusState({
+            scopeKey: systemStatusScopeKey,
+            loading: false,
+            health,
+            capabilities,
+            error: null,
+          });
+        }
+      })
+      .catch((err) => {
+        if (active && !controller.signal.aborted) {
+          setSystemStatusState({
+            scopeKey: systemStatusScopeKey,
+            loading: false,
+            health: null,
+            capabilities: null,
+            error: err,
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, systemStatusScopeKey, refreshEpoch]);
+
+  const systemStatus = useMemo(() => {
+    if (!client) {
+      return {
+        scopeKey: systemStatusScopeKey,
+        loading: false,
+        health: null,
+        capabilities: null,
+        error: null,
+      };
+    }
+    if (systemStatusState.scopeKey !== systemStatusScopeKey) {
+      return {
+        scopeKey: systemStatusScopeKey,
+        loading: true,
+        health: null,
+        capabilities: null,
+        error: null,
+      };
+    }
+    return systemStatusState;
+  }, [client, systemStatusState, systemStatusScopeKey]);
+
+  const refreshSystemStatus = useCallback(() => {
+    setSystemStatusState({
+      scopeKey: systemStatusScopeKey,
+      loading: true,
+      health: null,
+      capabilities: null,
+      error: null,
+    });
+    setRefreshEpoch((n) => n + 1);
+  }, [systemStatusScopeKey]);
+
+  const switchMode = useCallback((nextMode) => {
+    setMode(nextMode);
+  }, []);
+
+  const applyLiveBaseUrl = useCallback((rawDraft) => {
+    const check = validateAndNormalizeEndpoint(rawDraft);
+    if (!check.valid) {
+      return check;
+    }
+    setEndpoint((previous) =>
+      previous.valid && previous.normalized === check.normalized ? previous : check
+    );
+    return check;
+  }, []);
+
+  const saveSubmissionAttempt = useCallback((signature, attempt) => {
+    setSubmissionAttempts((previous) => new Map(previous).set(signature, attempt));
+  }, []);
+
+  const selectScenario = useCallback(
+    (nextScenario) => {
+      if (client?.syntheticTransport) {
+        client.syntheticTransport.setScenario(nextScenario);
+      }
+      setScenarioId(nextScenario);
+    },
+    [client]
+  );
+
+  const value = useMemo(
+    () => ({
+      client,
+      mode,
+      isSynthetic: mode === TRANSPORT_MODES.SYNTHETIC_MOCK,
+      liveBaseUrl: endpoint.normalized,
+      endpointConfigurationError: endpoint.error,
+      applyLiveBaseUrl,
+      submissionAttempts,
+      saveSubmissionAttempt,
+      transportScopeKey,
+      switchMode,
+      scenarioId,
+      selectScenario,
+      systemStatus,
+      refreshSystemStatus,
+    }),
+    [
+      client,
+      mode,
+      endpoint,
+      applyLiveBaseUrl,
+      submissionAttempts,
+      saveSubmissionAttempt,
+      transportScopeKey,
+      switchMode,
+      scenarioId,
+      selectScenario,
+      systemStatus,
+      refreshSystemStatus,
+    ]
+  );
+
+  return <ApiClientContext.Provider value={value}>{children}</ApiClientContext.Provider>;
+}

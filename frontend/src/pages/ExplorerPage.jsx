@@ -1,0 +1,1171 @@
+import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useApiClient } from '@/hooks/useApiClient.js';
+import { createLatestRequestGuard } from '@/services/apiClient.js';
+import { isAbortError } from '@/services/apiErrors.js';
+import { parseBboxInput } from '@/maps/coordinates.js';
+import { ObservationMap } from '@/maps/ObservationMap.jsx';
+import { ObservationInspector } from '@/features/explorer/ObservationInspector.jsx';
+import { AssociationsPanel } from '@/features/explorer/AssociationsPanel.jsx';
+import { DispositionsPanel } from '@/features/explorer/DispositionsPanel.jsx';
+import { ErrorBanner } from '@/components/ErrorBanner.jsx';
+import { EmptyState } from '@/components/EmptyState.jsx';
+import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
+import { InstrumentGlyph } from '@/components/InstrumentGlyph.jsx';
+import { PaginationControls } from '@/components/PaginationControls.jsx';
+import { StatusBadge } from '@/components/StatusBadge.jsx';
+import {
+  formatAcquisitionTime,
+  formatFrpMeasurement,
+  formatNativeConfidence,
+  shortId,
+} from '@/utils/formatters.js';
+
+const SYNTHETIC_RUN_ID = 'run:00000000-0000-4000-8000-000000000004';
+const SYNTHETIC_QUERY_FORM = {
+  dataset_id: 'dataset:synthetic-006',
+  instrument: '',
+  platform: '',
+  acquired_from: '2000-01-01T00:00:00Z',
+  acquired_to: '2000-01-01T00:01:00Z',
+  bboxText: '',
+  geometry: '',
+  limit: '2',
+  nativeConfidencePreset: false,
+};
+
+const LIVE_INITIAL_FORM = {
+  dataset_id: '',
+  instrument: '',
+  platform: '',
+  acquired_from: '',
+  acquired_to: '',
+  bboxText: '',
+  geometry: '',
+  limit: '50',
+  nativeConfidencePreset: false,
+};
+
+const INSPECTOR_TABS = [
+  { id: 'observation', tabId: 'tab-observation', panelId: 'tabpanel-observation' },
+  { id: 'associations', tabId: 'tab-associations', panelId: 'tabpanel-associations' },
+  { id: 'dispositions', tabId: 'tab-dispositions', panelId: 'tabpanel-dispositions' },
+];
+
+function buildApiQueryFromForm(form) {
+  if (!form.dataset_id) {
+    return { query: null, validationError: 'Select an accessible dataset revision first.', parsedBbox: null };
+  }
+  const query = {
+    dataset_id: form.dataset_id,
+  };
+  if (form.instrument) query.instrument = form.instrument;
+  if (form.platform) query.platform = form.platform;
+  if (form.acquired_from) query.acquired_from = form.acquired_from;
+  if (form.acquired_to) query.acquired_to = form.acquired_to;
+  if (form.geometry) query.geometry = form.geometry;
+  if (form.limit) {
+    const parsedLimit = Number(form.limit);
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 200) {
+      return { query: null, validationError: 'Page limit must be an integer between 1 and 200.', parsedBbox: null };
+    }
+    query.limit = parsedLimit;
+  }
+
+  const parsedBbox = parseBboxInput(form.bboxText);
+  if (parsedBbox.error) {
+    return { query: null, validationError: parsedBbox.error, parsedBbox };
+  }
+  if (parsedBbox.bbox) {
+    query.bbox = parsedBbox.bbox;
+  }
+
+  if (form.nativeConfidencePreset) {
+    query.descriptor_id =
+      'descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10';
+    query.native_confidence = {
+      descriptor_id:
+        'descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10',
+      scheme: 'fixture-modis',
+      operator: 'AT_LEAST',
+      value: 20,
+    };
+  }
+
+  return { query, validationError: null, parsedBbox };
+}
+
+export function ExplorerPage() {
+  const { client, isSynthetic } = useApiClient();
+  const [searchParams] = useSearchParams();
+  const transportScope = client.scopeKey;
+
+  const [queryGuard] = useState(() => createLatestRequestGuard());
+  const tabRefs = useRef({});
+
+  const [metaState, setMetaState] = useState({
+    scopeKey: transportScope,
+    loading: true,
+    datasets: [],
+    productsByDescriptor: {},
+    error: null,
+  });
+
+  const [form, setForm] = useState(() =>
+    isSynthetic ? SYNTHETIC_QUERY_FORM : LIVE_INITIAL_FORM
+  );
+  const [{ query: activeApiQuery, generation }, setObservationQuery] = useState(() => ({
+    query: isSynthetic ? buildApiQueryFromForm(SYNTHETIC_QUERY_FORM).query : null,
+    generation: 0,
+  }));
+  const startFirstPage = useCallback((query) => {
+    queryGuard.abort();
+    setSelectedObsId(null);
+    setObservationQuery((previous) => ({ query, generation: previous.generation + 1 }));
+  }, [queryGuard]);
+  const [formError, setFormError] = useState(null);
+
+  const activeDatasetId = activeApiQuery?.dataset_id || '';
+  const queryScopeKey = `${transportScope}::${activeApiQuery ? JSON.stringify(activeApiQuery) : 'NONE'}`;
+  const pageScopeKey = `${queryScopeKey}::${generation}`;
+
+  const [datasetDetailState, setDatasetDetailState] = useState({
+    scopeKey: `${transportScope}::${activeDatasetId}`,
+    detail: null,
+  });
+
+  const [obsPageState, setObsPageState] = useState({
+    scopeKey: pageScopeKey,
+    items: [],
+    nextCursor: null,
+    pageNumber: 1,
+    loading: Boolean(activeApiQuery),
+    error: null,
+  });
+
+  const [selectedObsId, setSelectedObsId] = useState(null);
+  const detailScopeKey = `${transportScope}::${activeDatasetId}::${selectedObsId || ''}`;
+  const [obsDetailState, setObsDetailState] = useState({
+    scopeKey: detailScopeKey,
+    detail: null,
+    loading: false,
+    error: null,
+  });
+
+  // Key geometry cache by `${transportScope}::${datasetId}::${observationId}` (never obsId alone)
+  const [geometriesByScopedKey, setGeometriesByScopedKey] = useState({});
+
+  const urlRunId = searchParams.get('runId') || '';
+  const [overlayRunDraft, setOverlayRunDraft] = useState(
+    urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '')
+  );
+  const [activeOverlayRunId, setActiveOverlayRunId] = useState(
+    urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '')
+  );
+
+  const overlayScopeKey = `${transportScope}::${activeDatasetId}::${activeOverlayRunId}`;
+  const [overlayState, setOverlayState] = useState({
+    scopeKey: overlayScopeKey,
+    associations: [],
+    assocLoading: false,
+    assocError: null,
+    dispositions: [],
+    dispLoading: false,
+    dispError: null,
+    compatibilityError: null,
+  });
+
+  const [activeTab, setActiveTab] = useState('observation');
+  const [displayFilters, setDisplayFilters] = useState({
+    showModis: true,
+    showViirs: true,
+    observations: true,
+    geometries: true,
+    associations: true,
+  });
+
+  // Load discovery metadata scoped to current transport; in live mode, initialize dataset from discovery
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    Promise.all([
+      client.listDatasets({}, { signal: controller.signal }),
+      client.listProducts({}, { signal: controller.signal }),
+    ])
+      .then(([dsPage, prodPage]) => {
+        if (!active || controller.signal.aborted) return;
+        const datasets = dsPage.items || [];
+        const byDesc = {};
+        for (const p of prodPage.items || []) {
+          byDesc[p.descriptor_id] = p;
+        }
+        setMetaState({
+          scopeKey: transportScope,
+          loading: false,
+          datasets,
+          productsByDescriptor: byDesc,
+          error: null,
+        });
+
+        if (!isSynthetic) {
+          if (datasets.length > 0) {
+            const firstDsId = datasets[0].id;
+            const liveForm = { ...LIVE_INITIAL_FORM, dataset_id: firstDsId };
+            setForm(liveForm);
+            startFirstPage(buildApiQueryFromForm(liveForm).query);
+          } else {
+            setForm(LIVE_INITIAL_FORM);
+            startFirstPage(null);
+          }
+        }
+      })
+      .catch((err) => {
+        if (active && !isAbortError(err) && !controller.signal.aborted) {
+          setMetaState({
+            scopeKey: transportScope,
+            loading: false,
+            datasets: [],
+            productsByDescriptor: {},
+            error: err,
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, isSynthetic, transportScope, startFirstPage]);
+
+  // Load dataset detail scoped to (transportScope, activeDatasetId)
+  useEffect(() => {
+    if (!activeDatasetId) return undefined;
+    let active = true;
+    const controller = new AbortController();
+    const targetScope = `${transportScope}::${activeDatasetId}`;
+
+    client
+      .getDataset(activeDatasetId, { signal: controller.signal })
+      .then((detail) => {
+        if (active && !controller.signal.aborted) {
+          setDatasetDetailState({ scopeKey: targetScope, detail });
+        }
+      })
+      .catch(() => {
+        if (active && !controller.signal.aborted) {
+          setDatasetDetailState({ scopeKey: targetScope, detail: null });
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, activeDatasetId, transportScope]);
+
+  // Load run overlays only after verifying run/dataset compatibility
+  useEffect(() => {
+    if (!activeOverlayRunId || !activeDatasetId) return undefined;
+    let active = true;
+    const controller = new AbortController();
+    const targetScope = overlayScopeKey;
+
+    async function loadOverlays() {
+      setOverlayState({
+        scopeKey: targetScope,
+        associations: [],
+        assocLoading: true,
+        assocError: null,
+        dispositions: [],
+        dispLoading: true,
+        dispError: null,
+        compatibilityError: null,
+      });
+
+      try {
+        const runView = await client.getRun(activeOverlayRunId, { signal: controller.signal });
+        if (!active || controller.signal.aborted) return;
+
+        if (runView.dataset_id !== activeDatasetId) {
+          setOverlayState({
+            scopeKey: targetScope,
+            associations: [],
+            assocLoading: false,
+            assocError: null,
+            dispositions: [],
+            dispLoading: false,
+            dispError: null,
+            compatibilityError: `Run ${activeOverlayRunId} targets dataset "${runView.dataset_id}", which does not match active dataset "${activeDatasetId}".`,
+          });
+          return;
+        }
+      } catch (err) {
+        if (active && !isAbortError(err) && !controller.signal.aborted) {
+          setOverlayState({
+            scopeKey: targetScope,
+            associations: [],
+            assocLoading: false,
+            assocError: err,
+            dispositions: [],
+            dispLoading: false,
+            dispError: err,
+            compatibilityError: null,
+          });
+        }
+        return;
+      }
+
+      const [edgeResult, dispResult] = await Promise.allSettled([
+        client.listAssociations(activeOverlayRunId, {}, { signal: controller.signal }),
+        client.listDispositions(activeOverlayRunId, {}, { signal: controller.signal }),
+      ]);
+
+      if (!active || controller.signal.aborted) return;
+
+      const assocOk = edgeResult.status === 'fulfilled';
+      const dispOk = dispResult.status === 'fulfilled';
+
+      if (
+        (!assocOk && isAbortError(edgeResult.reason)) ||
+        (!dispOk && isAbortError(dispResult.reason))
+      ) {
+        return;
+      }
+
+      setOverlayState({
+        scopeKey: targetScope,
+        associations: assocOk ? edgeResult.value.items || [] : [],
+        associationCursor: assocOk ? edgeResult.value.next_cursor : null,
+        assocLoading: false,
+        assocError: assocOk ? null : edgeResult.reason,
+        dispositions: dispOk ? dispResult.value.items || [] : [],
+        dispositionCursor: dispOk ? dispResult.value.next_cursor : null,
+        dispLoading: false,
+        dispError: dispOk ? null : dispResult.reason,
+        compatibilityError: null,
+      });
+    }
+
+    loadOverlays();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, activeOverlayRunId, activeDatasetId, overlayScopeKey]);
+
+  // Each first-page refresh owns a new generation, including an identical query.
+  useEffect(() => {
+    if (!activeApiQuery) return undefined;
+    let active = true;
+    const { seq, signal, isCurrent } = queryGuard.next();
+    const targetScope = pageScopeKey;
+
+    client
+      .listObservations(activeApiQuery, { signal })
+      .then((page) => {
+        if (!active || !isCurrent(seq)) return;
+        setObsPageState({
+          scopeKey: targetScope,
+          items: page.items || [],
+          nextCursor: page.next_cursor ?? null,
+          pageNumber: 1,
+          loading: false,
+          error: null,
+        });
+        setSelectedObsId(page.items?.[0]?.observation_id ?? null);
+      })
+      .catch((err) => {
+        if (active && !isAbortError(err) && isCurrent(seq)) {
+          setObsPageState({
+            scopeKey: targetScope,
+            items: [],
+            nextCursor: null,
+            pageNumber: 1,
+            loading: false,
+            error: err,
+          });
+          setSelectedObsId(null);
+        }
+      });
+
+    return () => {
+      active = false;
+      queryGuard.abort();
+    };
+  }, [client, queryGuard, activeApiQuery, pageScopeKey]);
+
+  // Fetch observation detail scoped to (transportScope, activeDatasetId, selectedObsId)
+  useEffect(() => {
+    if (!selectedObsId || !activeDatasetId) return undefined;
+
+    let active = true;
+    const controller = new AbortController();
+    const targetScope = detailScopeKey;
+
+    client
+      .getObservation(selectedObsId, activeDatasetId, { signal: controller.signal })
+      .then((detail) => {
+        if (!active || controller.signal.aborted) return;
+        setObsDetailState({
+          scopeKey: targetScope,
+          detail,
+          loading: false,
+          error: null,
+        });
+        if (detail.geometry) {
+          const geomKey = `${transportScope}::${activeDatasetId}::${detail.observation.observation_id}`;
+          setGeometriesByScopedKey((prev) => ({
+            ...prev,
+            [geomKey]: detail.geometry,
+          }));
+        }
+      })
+      .catch((err) => {
+        if (!active || isAbortError(err) || controller.signal.aborted) return;
+        setObsDetailState({
+          scopeKey: targetScope,
+          detail: null,
+          loading: false,
+          error: err,
+        });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [client, selectedObsId, activeDatasetId, transportScope, detailScopeKey]);
+
+  const effectiveMeta =
+    metaState.scopeKey === transportScope
+      ? metaState
+      : {
+          scopeKey: transportScope,
+          loading: true,
+          datasets: [],
+          productsByDescriptor: {},
+          error: null,
+        };
+
+  const effectiveObsPage =
+    obsPageState.scopeKey === pageScopeKey
+      ? obsPageState
+      : {
+          scopeKey: pageScopeKey,
+          items: [],
+          nextCursor: null,
+          pageNumber: 1,
+          loading: Boolean(activeApiQuery),
+          error: null,
+        };
+
+  const effectiveDatasetDetail =
+    datasetDetailState.scopeKey === `${transportScope}::${activeDatasetId}`
+      ? datasetDetailState.detail
+      : null;
+
+  const effectiveObsDetail =
+    obsDetailState.scopeKey === detailScopeKey
+      ? obsDetailState
+      : {
+          scopeKey: detailScopeKey,
+          detail: null,
+          loading: Boolean(selectedObsId && activeDatasetId),
+          error: null,
+        };
+
+  const effectiveOverlay =
+    activeOverlayRunId && activeDatasetId && overlayState.scopeKey === overlayScopeKey
+      ? overlayState
+      : {
+          scopeKey: overlayScopeKey,
+          associations: [],
+          assocLoading: false,
+          assocError: null,
+          dispositions: [],
+          dispLoading: false,
+          dispError: null,
+          compatibilityError: null,
+        };
+
+  const activeGeometriesByObsId = useMemo(() => {
+    if (!activeDatasetId) return {};
+    const prefix = `${transportScope}::${activeDatasetId}::`;
+    const result = {};
+    for (const [k, geom] of Object.entries(geometriesByScopedKey)) {
+      if (k.startsWith(prefix)) {
+        result[k.slice(prefix.length)] = geom;
+      }
+    }
+    return result;
+  }, [geometriesByScopedKey, transportScope, activeDatasetId]);
+
+  function handleApplyQuery(e) {
+    e.preventDefault();
+    const { query, validationError } = buildApiQueryFromForm(form);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+    setFormError(null);
+    startFirstPage(query);
+  }
+
+  function applyFixturePreset(presetName) {
+    if (!isSynthetic) return;
+    let nextForm;
+    if (presetName === 'default_paginated') {
+      nextForm = { ...SYNTHETIC_QUERY_FORM };
+    } else if (presetName === 'empty_antimeridian_bbox') {
+      nextForm = {
+        ...SYNTHETIC_QUERY_FORM,
+        acquired_from: '',
+        acquired_to: '',
+        limit: '',
+        bboxText: '179,-1,-179,1',
+      };
+    } else if (presetName === 'unsupported_confidence') {
+      nextForm = {
+        ...SYNTHETIC_QUERY_FORM,
+        acquired_from: '',
+        acquired_to: '',
+        limit: '',
+        bboxText: '',
+        nativeConfidencePreset: true,
+      };
+    } else {
+      return;
+    }
+    setForm(nextForm);
+    setFormError(null);
+    startFirstPage(buildApiQueryFromForm(nextForm).query);
+  }
+
+  const handleNextPage = useCallback(async () => {
+    if (!activeApiQuery || !effectiveObsPage.nextCursor || effectiveObsPage.loading) return;
+    const cursorToUse = effectiveObsPage.nextCursor;
+    const targetScope = pageScopeKey;
+    const nextPageNumber = effectiveObsPage.pageNumber + 1;
+    const { seq, signal, isCurrent } = queryGuard.next();
+
+    setObsPageState((prev) => ({
+      ...prev,
+      scopeKey: targetScope,
+      loading: true,
+      error: null,
+    }));
+
+    try {
+      const page = await client.listObservations(
+        { ...activeApiQuery, cursor: cursorToUse },
+        { signal }
+      );
+      if (!isCurrent(seq)) return;
+      setObsPageState((prev) => {
+        if (prev.scopeKey !== targetScope) return prev;
+        return {
+          scopeKey: targetScope,
+          items: [...prev.items, ...(page.items || [])],
+          nextCursor: page.next_cursor ?? null,
+          pageNumber: nextPageNumber,
+          loading: false,
+          error: null,
+        };
+      });
+    } catch (err) {
+      if (!isAbortError(err) && isCurrent(seq)) {
+        setObsPageState((prev) =>
+          prev.scopeKey === targetScope ? { ...prev, loading: false, error: err } : prev
+        );
+      }
+    }
+  }, [activeApiQuery, effectiveObsPage.nextCursor, effectiveObsPage.loading, effectiveObsPage.pageNumber, pageScopeKey, queryGuard, client]);
+
+  function handleResetPages() {
+    if (activeApiQuery) startFirstPage(activeApiQuery);
+  }
+
+  function handleTabKeyDown(e, currentIndex) {
+    let nextIndex = null;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % INSPECTOR_TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + INSPECTOR_TABS.length) % INSPECTOR_TABS.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = INSPECTOR_TABS.length - 1;
+    }
+    if (nextIndex !== null) {
+      e.preventDefault();
+      const nextTab = INSPECTOR_TABS[nextIndex];
+      setActiveTab(nextTab.id);
+      tabRefs.current[nextTab.id]?.focus();
+    }
+  }
+
+  const visibleObservations = useMemo(() => {
+    return effectiveObsPage.items.filter((obs) => {
+      const inst = effectiveMeta.productsByDescriptor[obs.descriptor_id]?.instrument;
+      if (inst === 'MODIS' && !displayFilters.showModis) return false;
+      if (inst === 'VIIRS' && !displayFilters.showViirs) return false;
+      return true;
+    });
+  }, [
+    effectiveObsPage.items,
+    effectiveMeta.productsByDescriptor,
+    displayFilters.showModis,
+    displayFilters.showViirs,
+  ]);
+
+  const selectedObservation = useMemo(
+    () => effectiveObsPage.items.find((o) => o.observation_id === selectedObsId) || null,
+    [effectiveObsPage.items, selectedObsId]
+  );
+
+  const selectedProduct = selectedObservation
+    ? effectiveMeta.productsByDescriptor[selectedObservation.descriptor_id] || null
+    : null;
+
+  return (
+    <div className="stack-md">
+      <div className="page-header">
+        <h2>Baseline Explorer</h2>
+        <p>
+          Inspect immutable MODIS and VIIRS observations, spatial support, candidate association edges,
+          and observation dispositions.
+        </p>
+      </div>
+
+      {effectiveMeta.error ? (
+        <ErrorBanner
+          error={effectiveMeta.error}
+          contextLabel="Failed to discover datasets and products"
+        />
+      ) : null}
+
+      {/* API query controls */}
+      <section className="panel stack-sm" aria-labelledby="query-controls-heading">
+        <div className="panel__header">
+          <h3 id="query-controls-heading" className="panel__title">
+            API Observation Query Filters
+          </h3>
+          {isSynthetic ? (
+            <div className="row-wrap">
+              <span className="field__hint">Fixture scenarios:</span>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => applyFixturePreset('default_paginated')}
+              >
+                Default 00:00–00:01Z (limit 2)
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => applyFixturePreset('empty_antimeridian_bbox')}
+              >
+                Empty antimeridian bbox
+              </button>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={() => applyFixturePreset('unsupported_confidence')}
+              >
+                Unsupported confidence filter (422)
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <form onSubmit={handleApplyQuery} className="stack-sm">
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="explorer-dataset">Dataset Revision</label>
+              <select
+                id="explorer-dataset"
+                value={form.dataset_id}
+                onChange={(e) => setForm((f) => ({ ...f, dataset_id: e.target.value }))}
+                disabled={effectiveMeta.datasets.length === 0}
+              >
+                {effectiveMeta.datasets.length > 0 ? (
+                  effectiveMeta.datasets.map((ds) => (
+                    <option key={ds.id} value={ds.id}>
+                      {ds.label} ({ds.id})
+                    </option>
+                  ))
+                ) : (
+                  <option value="">
+                    {effectiveMeta.loading ? 'Discovering datasets…' : 'No accessible datasets'}
+                  </option>
+                )}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-instrument">Instrument (API query)</label>
+              <select
+                id="explorer-instrument"
+                value={form.instrument}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, instrument: e.target.value, nativeConfidencePreset: false }))
+                }
+              >
+                <option value="">Any instrument</option>
+                <option value="MODIS">MODIS</option>
+                <option value="VIIRS">VIIRS</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-platform">Platform (API query)</label>
+              <select
+                id="explorer-platform"
+                value={form.platform}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, platform: e.target.value, nativeConfidencePreset: false }))
+                }
+              >
+                <option value="">Any platform</option>
+                <option value="TERRA">TERRA</option>
+                <option value="AQUA">AQUA</option>
+                <option value="SUOMI_NPP">SUOMI_NPP</option>
+                <option value="NOAA_20">NOAA_20</option>
+                <option value="NOAA_21">NOAA_21</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-acquired-from">Acquired From (UTC inclusive)</label>
+              <input
+                id="explorer-acquired-from"
+                type="text"
+                value={form.acquired_from}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, acquired_from: e.target.value, nativeConfidencePreset: false }))
+                }
+                placeholder="2000-01-01T00:00:00Z"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-acquired-to">Acquired To (UTC exclusive)</label>
+              <input
+                id="explorer-acquired-to"
+                type="text"
+                value={form.acquired_to}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, acquired_to: e.target.value, nativeConfidencePreset: false }))
+                }
+                placeholder="2000-01-01T00:01:00Z"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-bbox">CRS84 BBox (west,south,east,north)</label>
+              <input
+                id="explorer-bbox"
+                type="text"
+                value={form.bboxText}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, bboxText: e.target.value, nativeConfidencePreset: false }))
+                }
+                placeholder="e.g. 179,-1,-179,1"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-geometry">Geometry Support (API query)</label>
+              <select
+                id="explorer-geometry"
+                value={form.geometry}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, geometry: e.target.value, nativeConfidencePreset: false }))
+                }
+              >
+                <option value="">Any geometry</option>
+                <option value="POINT_ONLY">POINT_ONLY</option>
+                <option value="FOOTPRINT_AVAILABLE">FOOTPRINT_AVAILABLE</option>
+                <option value="NONE">NONE</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="explorer-limit">Page Limit (1–200)</label>
+              <input
+                id="explorer-limit"
+                type="number"
+                min="1"
+                max="200"
+                value={form.limit}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, limit: e.target.value, nativeConfidencePreset: false }))
+                }
+              />
+            </div>
+          </div>
+
+          <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+            <div className="field__hint">
+              Display toggles filter only the loaded view and never alter scientific run configurations.
+            </div>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={!form.dataset_id}
+            >
+              Execute Observation Query
+            </button>
+          </div>
+        </form>
+
+        {/* Overlay Run selection (required in live mode because OpenAPI v1 has no listRuns operation) */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setActiveOverlayRunId(overlayRunDraft.trim());
+          }}
+          className="row-wrap"
+          style={{ paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}
+        >
+          <div className="field" style={{ flex: '1 1 300px' }}>
+            <label htmlFor="explorer-overlay-run">Association Overlay Run ID</label>
+            <input
+              id="explorer-overlay-run"
+              type="text"
+              className="mono"
+              value={overlayRunDraft}
+              onChange={(e) => setOverlayRunDraft(e.target.value)}
+              placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx (leave blank for none)"
+            />
+          </div>
+          <button type="submit" className="btn btn--sm" style={{ alignSelf: 'end' }}>
+            Apply Overlay Run
+          </button>
+          {activeOverlayRunId ? (
+            <button
+              type="button"
+              className="btn btn--sm"
+              style={{ alignSelf: 'end' }}
+              onClick={() => {
+                setOverlayRunDraft('');
+                setActiveOverlayRunId('');
+              }}
+            >
+              Clear Overlay
+            </button>
+          ) : null}
+        </form>
+
+        {formError ? (
+          <div role="alert" className="notice-box notice-box--error">
+            <strong>Invalid query parameter:</strong> {formError}
+          </div>
+        ) : null}
+      </section>
+
+      {effectiveOverlay.compatibilityError ? (
+        <div role="alert" className="notice-box notice-box--warn" data-testid="overlay-mismatch-notice">
+          <strong>Overlay run mismatch:</strong> {effectiveOverlay.compatibilityError}
+        </div>
+      ) : null}
+
+      {effectiveDatasetDetail?.warnings?.length > 0 ? (
+        <ScientificNoticeList
+          notices={effectiveDatasetDetail.warnings}
+          title={`Dataset warnings (${effectiveDatasetDetail.item.id})`}
+        />
+      ) : null}
+
+      {effectiveObsPage.error ? (
+        <ErrorBanner
+          error={effectiveObsPage.error}
+          onRetry={handleResetPages}
+          contextLabel="Observation query failed"
+        />
+      ) : null}
+
+      {/* Main map + inspector grid */}
+      <div className="explorer-layout">
+        <div className="stack-md">
+          <section className="panel stack-sm" aria-labelledby="map-section-heading">
+            <div className="panel__header">
+              <h3 id="map-section-heading" className="panel__title">
+                Spatial View (CRS84)
+              </h3>
+              <div className="row-wrap" role="group" aria-label="Display layer toggles">
+                <label className="row-wrap" style={{ gap: '4px', fontSize: '0.82rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={displayFilters.showModis}
+                    onChange={(e) =>
+                      setDisplayFilters((d) => ({ ...d, showModis: e.target.checked }))
+                    }
+                  />
+                  MODIS
+                </label>
+                <label className="row-wrap" style={{ gap: '4px', fontSize: '0.82rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={displayFilters.showViirs}
+                    onChange={(e) =>
+                      setDisplayFilters((d) => ({ ...d, showViirs: e.target.checked }))
+                    }
+                  />
+                  VIIRS
+                </label>
+                <label className="row-wrap" style={{ gap: '4px', fontSize: '0.82rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={displayFilters.geometries}
+                    onChange={(e) =>
+                      setDisplayFilters((d) => ({ ...d, geometries: e.target.checked }))
+                    }
+                  />
+                  Geometries
+                </label>
+                <label className="row-wrap" style={{ gap: '4px', fontSize: '0.82rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={displayFilters.associations}
+                    onChange={(e) =>
+                      setDisplayFilters((d) => ({ ...d, associations: e.target.checked }))
+                    }
+                  />
+                  Candidate Edges
+                </label>
+              </div>
+            </div>
+
+            {effectiveMeta.datasets.find((dataset) => dataset.id === activeDatasetId)?.data_origin === 'SYNTHETIC' ? (
+              <p className="field__hint">Synthetic dataset · Simulated observation positions.</p>
+            ) : null}
+            {displayFilters.associations ? (
+              <PartialPageNotice cursor={effectiveOverlay.associationCursor} collection="Candidate associations" />
+            ) : null}
+            <ObservationMap
+              observations={visibleObservations}
+              productsByDescriptor={effectiveMeta.productsByDescriptor}
+              geometriesByObsId={activeGeometriesByObsId}
+              associations={effectiveOverlay.associations}
+              selectedObservationId={selectedObsId}
+              onSelectObservation={(id) => {
+                setSelectedObsId(id);
+                setActiveTab('observation');
+              }}
+              bboxFilter={activeApiQuery?.bbox || null}
+              layerVisibility={displayFilters}
+            />
+
+            <PaginationControls
+              pageNumber={effectiveObsPage.pageNumber}
+              nextCursor={effectiveObsPage.nextCursor}
+              loading={effectiveObsPage.loading}
+              onNextPage={handleNextPage}
+              onReset={handleResetPages}
+            />
+          </section>
+
+          <section className="panel stack-sm" aria-labelledby="obs-table-heading">
+            <div className="panel__header">
+              <h3 id="obs-table-heading" className="panel__title">
+                Accessible Observation List ({visibleObservations.length} loaded)
+              </h3>
+              {effectiveObsPage.loading ? <StatusBadge status="RUNNING" label="Loading…" /> : null}
+            </div>
+
+            {!activeApiQuery && !effectiveMeta.loading ? (
+              <EmptyState
+                title="No dataset query active"
+                description="Select an accessible dataset revision above to query observations."
+              />
+            ) : !effectiveObsPage.loading &&
+              visibleObservations.length === 0 &&
+              !effectiveObsPage.error ? (
+              <EmptyState
+                title="Zero observations matched the current query"
+                description="This valid query returned an empty observation page (items: [], next_cursor: null)."
+              />
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Sensor</th>
+                      <th>Observation ID</th>
+                      <th>Acquisition UTC</th>
+                      <th>CRS84 Position</th>
+                      <th>Native FRP</th>
+                      <th>Native Confidence</th>
+                      <th>Select</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleObservations.map((obs) => {
+                      const prod = effectiveMeta.productsByDescriptor[obs.descriptor_id];
+                      const acq = formatAcquisitionTime(obs.acquisition);
+                      const frp = formatFrpMeasurement(obs.native_measurements);
+                      const conf = formatNativeConfidence(obs.native_confidence);
+                      const isSelected = obs.observation_id === selectedObsId;
+
+                      return (
+                        <tr
+                          key={obs.observation_id}
+                          className={isSelected ? 'row-selected' : ''}
+                        >
+                          <td>
+                            <InstrumentGlyph
+                              instrument={prod?.instrument}
+                              platform={prod?.platform}
+                            />
+                            {!isSynthetic && obs.data_origin === 'SYNTHETIC' ? (
+                              <StatusBadge status="SYNTHETIC" />
+                            ) : null}
+                          </td>
+                          <td className="mono">{shortId(obs.observation_id)}</td>
+                          <td>
+                            <div className="mono">{acq.utcDisplay}</div>
+                            <div className="field__hint">{acq.precision}</div>
+                          </td>
+                          <td className="mono">
+                            {Array.isArray(obs.position)
+                              ? `[${obs.position[0]}, ${obs.position[1]}]`
+                              : `null (${obs.missing_reasons?.['/position'] || 'MISSING'})`}
+                          </td>
+                          <td>{frp.display}</td>
+                          <td>{conf.display}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className={`btn btn--sm ${isSelected ? 'btn--primary' : ''}`}
+                              onClick={() => {
+                                setSelectedObsId(obs.observation_id);
+                                setActiveTab('observation');
+                              }}
+                              aria-pressed={isSelected}
+                            >
+                              {isSelected ? 'Selected' : 'Inspect'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right Inspector Tabs (WAI-ARIA compliant roving tabIndex + arrow navigation) */}
+        <aside className="panel stack-sm" aria-label="Scientific inspection panel">
+          <div role="tablist" aria-label="Inspection views" className="tabs">
+            {INSPECTOR_TABS.map((tab, index) => {
+              const isSelected = activeTab === tab.id;
+              const label =
+                tab.id === 'observation'
+                  ? 'Observation Inspector'
+                  : tab.id === 'associations'
+                    ? `Associations (${effectiveOverlay.associations.length})`
+                    : `Dispositions (${effectiveOverlay.dispositions.length})`;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={tab.tabId}
+                  tabIndex={isSelected ? 0 : -1}
+                  aria-selected={isSelected}
+                  aria-controls={tab.panelId}
+                  className="tab-btn"
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {activeTab === 'observation' ? (
+            <div
+              role="tabpanel"
+              id="tabpanel-observation"
+              aria-labelledby="tab-observation"
+              tabIndex={0}
+            >
+              <ObservationInspector
+                observation={selectedObservation}
+                product={selectedProduct}
+                detail={selectedObsId ? effectiveObsDetail.detail : null}
+                detailLoading={selectedObsId ? effectiveObsDetail.loading : false}
+                detailError={selectedObsId ? effectiveObsDetail.error : null}
+              />
+            </div>
+          ) : null}
+
+          {activeTab === 'associations' ? (
+            <div
+              role="tabpanel"
+              id="tabpanel-associations"
+              aria-labelledby="tab-associations"
+              tabIndex={0}
+            >
+              <PartialPageNotice cursor={effectiveOverlay.associationCursor} collection="Candidate associations" />
+              {!activeOverlayRunId ? (
+                <p className="field__hint">
+                  No overlay run selected. Enter an Association Overlay Run ID above to inspect
+                  candidate edges.
+                </p>
+              ) : (
+                <AssociationsPanel
+                  associations={effectiveOverlay.associations}
+                  loading={effectiveOverlay.assocLoading}
+                  error={effectiveOverlay.assocError}
+                  selectedObservationId={selectedObsId}
+                  onSelectObservation={(id) => {
+                    setSelectedObsId(id);
+                    setActiveTab('observation');
+                  }}
+                />
+              )}
+            </div>
+          ) : null}
+
+          {activeTab === 'dispositions' ? (
+            <div
+              role="tabpanel"
+              id="tabpanel-dispositions"
+              aria-labelledby="tab-dispositions"
+              tabIndex={0}
+            >
+              <PartialPageNotice cursor={effectiveOverlay.dispositionCursor} collection="Observation dispositions" />
+              {!activeOverlayRunId ? (
+                <p className="field__hint">
+                  No overlay run selected. Enter an Association Overlay Run ID above to inspect
+                  dispositions.
+                </p>
+              ) : (
+                <DispositionsPanel
+                  dispositions={effectiveOverlay.dispositions}
+                  loading={effectiveOverlay.dispLoading}
+                  error={effectiveOverlay.dispError}
+                  selectedObservationId={selectedObsId}
+                  onSelectObservation={(id) => {
+                    setSelectedObsId(id);
+                    setActiveTab('observation');
+                  }}
+                />
+              )}
+            </div>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
