@@ -35,12 +35,32 @@ the FastAPI application and persistence adapters. `frontend/` contains the
 React and Vite interface. Shared data and API definitions belong in
 `contracts/`. [Directory responsibilities](docs/architecture/directory-responsibilities.md)
 
+## Quick start: synthetic explorer
+
+For a local UI demonstration, use Node.js 24.x and run from the checkout root:
+
+```sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
+npm --prefix frontend run dev
+```
+
+Open the local URL printed by Vite. The default synthetic transport is a
+development fixture, not real satellite observations or a validated wildfire
+alert. Package installation requires approved registry access; the default
+synthetic UI requires no live satellite credentials. See the
+[frontend guide](frontend/README.md) for exact testing and preview commands.
+
+For independent Python contract validation, follow the
+[scientific core guide](backend/scientific_core/README.md), including the
+checkout-backed installation and `validate-synthetic` command. The project
+does not yet claim a standalone PyPI distribution.
+
 ## GitHub Codespaces
 
 The configured execution target is Linux x86-64 with Python **3.12.x**,
 Node.js **24.x LTS**, npm, and Git. Use the `vscode` development user and the
 repository-local `.venv` with pip. The Task 004 report records a passing Codespaces runtime check.
-Historical image provenance and OS network-isolation evidence are pending. The container selectors track compatible releases, so
+Historical Task 004 image provenance remains incomplete; subsequent hosted OS-level isolation evidence is documented in the [Task 008B record](evidence/test_reports/task-008b-hosted-ci.md). The container selectors track compatible releases, so
 record the exact versions and image digest when verifying a build.
 
 1. Once provisioning is authorized, open the GitHub branch containing the
