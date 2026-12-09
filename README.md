@@ -123,10 +123,12 @@ a Linux image and then tests it with OS-level network isolation. See the
 
 ## Licensing and citation
 
-The repository is public, but an open-source software license has not yet been
-approved. Public availability does not grant permission to redistribute or
-reuse the code. Third-party data, software and research materials retain their
-own terms. See the [licensing review](docs/oss-readiness.md).
+Original SANYAM-HX software and project-authored documentation are licensed
+under the [Apache License, Version 2.0](LICENSE) to the extent the project
+copyright holders have rights to license them. Third-party software, data,
+research publications, imagery and trademarks retain their respective terms;
+they are not relicensed by this project. Preserve existing copyright and
+attribution notices. See the [licensing and readiness review](docs/oss-readiness.md).
 
 When citing the project, identify the exact Git revision and relevant evidence;
 see [CITATION.cff](CITATION.cff). No release DOI or validated operational status
