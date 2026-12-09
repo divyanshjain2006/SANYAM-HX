@@ -3,15 +3,8 @@ name: Frontend verification
 on:
   push:
     branches: [main, "feature/**", "fix/**", "docs/**"]
-    paths:
-      - "frontend/**"
-      - "contracts/**"
-      - ".github/workflows/frontend-verification.yml"
   pull_request:
-    paths:
-      - "frontend/**"
-      - "contracts/**"
-      - ".github/workflows/frontend-verification.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
