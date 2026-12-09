@@ -5,7 +5,7 @@ Thank you for your interest in reproducible satellite active-fire research. Star
 ## Before contributing
 
 - Discuss substantial changes in a GitHub issue before implementation. Include the problem, affected contracts, scientific rationale, proposed validation and limitations.
-- Licensing is pending owner and copyright-holder approval. Public visibility is not a grant of an open-source license. Please do not submit third-party code or material, or substantive code contributions, until the licensing and contribution terms are clarified.
+- Project-authored contributions are submitted under the [Apache License 2.0](LICENSE), consistent with Section 5 of that license unless explicitly stated otherwise. Submit only material you have the right to contribute. Identify third-party material and its license, preserve required notices, and discuss compatibility with the maintainer before inclusion.
 - Work on a separate branch from the relevant reviewed revision; coordinate with active maintainers and avoid changing unrelated files.
 - Keep the scientific core independent of application services. Preserve shared contracts, immutable inputs, provenance, uncertainty, unmatched observations and missing-data semantics.
 - Do not include credentials, personal information, restricted datasets or unreviewed generated artifacts. Default tests must use local synthetic data; live acquisition requires explicit authorization.
