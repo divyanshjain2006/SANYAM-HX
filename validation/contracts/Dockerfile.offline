@@ -21,5 +21,6 @@ RUN python -m venv .venv \
     && npm --prefix validation/contracts ci --include=dev --registry=https://registry.npmjs.org \
        --ignore-scripts --no-audit --no-fund
 COPY --chown=verifier:verifier . /work/
+RUN .venv/bin/python -B backend/scripts/install_scientific_core.py
 ENV COVERAGE_FILE=/tmp/.coverage NPM_CONFIG_CACHE=/tmp/npm-cache
 CMD ["bash", "backend/scripts/verify.sh", "--snapshot"]

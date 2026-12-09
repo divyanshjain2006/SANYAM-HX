@@ -27,3 +27,17 @@ The [execution record](../../evidence/test_reports/task-006b.md) documents a Dra
 ## Owner acceptance — 2026-12-08
 
 The owner approved v0.1.0, immutable source observations, source-aware identities and canonical serialization in the tested domain, uncertain-duplicate preservation and counting safeguards, UTC/source precision, native confidence and measurement preservation, missing values, and CRS84 geometry quality and provenance. Scientific product qualification and numerical validation remain separate. [Verification evidence](../../evidence/test_reports/task-008b-hosted-ci.md)
+
+## Owner clarification — 2026-12-09
+
+**ACCEPTED for identity version 1.** Compare categorical strings in
+`native_confidence_filters[*].value` for `IN_SET` by successive Unicode
+code points. This gives independent clients one reproducible hash preimage
+for the same set. UTF-16 code-unit ordering can reverse two valid values.
+The owner's compatibility condition was checked against available project
+history, fixtures, identity artifacts and experiment records. Both existing
+fixture IDs are preserved. No affected published configuration or unresolved
+indication of external publication was found in that scope. External holdings
+were outside the audit. If a previously published divergent ID surfaces,
+preserve its provenance and obtain a versioned compatibility decision before
+deriving replacement IDs. [Authoritative rule](../architecture/common-observation-schema.md#identity-and-deduplication) · [Compatibility and conformance evidence](../../evidence/test_reports/task-009f-scientific-core-corrections.md#task-009f2-closure)

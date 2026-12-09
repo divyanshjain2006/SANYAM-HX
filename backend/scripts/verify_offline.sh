@@ -17,7 +17,7 @@ python3 -B backend/scripts/check_repository.py --head
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/sanyam-offline.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir "$scratch/source"
-git archive "$revision" -- pyproject.toml backend/scripts backend/tests backend/requirements \
+git archive "$revision" -- pyproject.toml backend/scientific_core backend/scripts backend/tests backend/requirements \
     contracts validation/contracts docs/api docs/requirements |
     tar -xf - -C "$scratch/source"
 docker build --platform linux/amd64 --progress plain --pull \
