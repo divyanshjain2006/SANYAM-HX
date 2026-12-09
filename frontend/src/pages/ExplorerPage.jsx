@@ -1,6 +1,6 @@
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useRunSelection } from '@/hooks/useRunSelection.js';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { createLatestRequestGuard } from '@/services/apiClient.js';
 import { isAbortError } from '@/services/apiErrors.js';
@@ -22,7 +22,6 @@ import {
   shortId,
 } from '@/utils/formatters.js';
 
-const SYNTHETIC_RUN_ID = 'run:00000000-0000-4000-8000-000000000004';
 const SYNTHETIC_QUERY_FORM = {
   dataset_id: 'dataset:synthetic-006',
   instrument: '',
@@ -98,7 +97,8 @@ function buildApiQueryFromForm(form) {
 
 export function ExplorerPage() {
   const { client, isSynthetic } = useApiClient();
-  const [searchParams] = useSearchParams();
+  const { runId: activeOverlayRunId, draftId: overlayRunDraft, blocked: overlayBlocked,
+    selectRun: selectOverlay } = useRunSelection();
   const transportScope = client.scopeKey;
 
   const [queryGuard] = useState(() => createLatestRequestGuard());
@@ -155,14 +155,6 @@ export function ExplorerPage() {
 
   // Key geometry cache by `${transportScope}::${datasetId}::${observationId}` (never obsId alone)
   const [geometriesByScopedKey, setGeometriesByScopedKey] = useState({});
-
-  const urlRunId = searchParams.get('runId') || '';
-  const [overlayRunDraft, setOverlayRunDraft] = useState(
-    urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '')
-  );
-  const [activeOverlayRunId, setActiveOverlayRunId] = useState(
-    urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '')
-  );
 
   const overlayScopeKey = `${transportScope}::${activeDatasetId}::${activeOverlayRunId}`;
   const [overlayState, setOverlayState] = useState({
@@ -825,7 +817,7 @@ export function ExplorerPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setActiveOverlayRunId(overlayRunDraft.trim());
+            selectOverlay(String(new FormData(e.currentTarget).get('runId')).trim());
           }}
           className="row-wrap"
           style={{ paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}
@@ -834,10 +826,11 @@ export function ExplorerPage() {
             <label htmlFor="explorer-overlay-run">Association Overlay Run ID</label>
             <input
               id="explorer-overlay-run"
+              name="runId"
               type="text"
               className="mono"
-              value={overlayRunDraft}
-              onChange={(e) => setOverlayRunDraft(e.target.value)}
+              key={overlayRunDraft}
+              defaultValue={overlayRunDraft}
               placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx (leave blank for none)"
             />
           </div>
@@ -849,15 +842,13 @@ export function ExplorerPage() {
               type="button"
               className="btn btn--sm"
               style={{ alignSelf: 'end' }}
-              onClick={() => {
-                setOverlayRunDraft('');
-                setActiveOverlayRunId('');
-              }}
+              onClick={() => selectOverlay('')}
             >
               Clear Overlay
             </button>
           ) : null}
         </form>
+        {overlayBlocked ? <p className="field__hint">Confirm the run ID for this connection by selecting Apply Overlay Run.</p> : null}
 
         {formError ? (
           <div role="alert" className="notice-box notice-box--error">

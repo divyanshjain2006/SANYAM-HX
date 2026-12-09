@@ -1,27 +1,26 @@
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { isAbortError } from '@/services/apiErrors.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
 import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 
-const SYNTHETIC_RUN_ID = 'run:00000000-0000-4000-8000-000000000004';
+import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
+import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
+import { Identifier } from '@/components/Identifier.jsx';
 
 export function EvidencePage() {
-  const { client, isSynthetic } = useApiClient();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const urlRunId = searchParams.get('runId') || '';
-  const initialRunId = urlRunId || (isSynthetic ? SYNTHETIC_RUN_ID : '');
-
-  const [runIdInput, setRunIdInput] = useState(initialRunId);
-  const [activeRunId, setActiveRunId] = useState(initialRunId);
+  const { client } = useApiClient();
+  const { runId: activeRunId, draftId, blocked, wantsExample, exampleLoading,
+    exampleAvailable, selectRun } = useRunSelection();
+  const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
 
   const scopeKey = `${client.scopeKey}::${activeRunId}`;
   const [state, setState] = useState({
     scopeKey,
-    loading: Boolean(initialRunId),
+    loading: Boolean(activeRunId),
     error: null,
     runView: null,
     evidenceItems: [],
@@ -73,10 +72,9 @@ export function EvidencePage() {
 
   function handleSubmit(e) {
     e.preventDefault();
-    const trimmed = runIdInput.trim();
+    const trimmed = String(new FormData(e.currentTarget).get('runId')).trim();
     if (!trimmed) return;
-    setActiveRunId(trimmed);
-    setSearchParams({ runId: trimmed });
+    selectRun(trimmed);
   }
 
   const effective =
@@ -110,10 +108,11 @@ export function EvidencePage() {
             <label htmlFor="evidence-run-id">Processing Run ID</label>
             <input
               id="evidence-run-id"
+              name="runId"
               type="text"
               className="mono"
-              value={runIdInput}
-              onChange={(e) => setRunIdInput(e.target.value)}
+              key={draftId}
+              defaultValue={draftId}
               placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx"
             />
           </div>
@@ -123,11 +122,14 @@ export function EvidencePage() {
         </form>
       </section>
 
-      {!activeRunId ? (
+      {exampleLoading ? <p role="status" className="field__hint">Checking example availability…</p> : null}
+      {!activeRunId && !exampleLoading ? (
         <div className="panel panel--elevated">
           <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-            Enter a processing run ID above (or navigate from Processing Runs) to inspect provenance,
-            evidence references, and export metadata.
+            {wantsExample ? 'The synthetic example is unavailable on this connection.'
+              : blocked
+                ? 'Confirm the run ID for this connection by selecting Load Evidence & Exports.'
+                : 'Enter a known run ID, or follow the evidence link from Processing Runs.'}
           </p>
         </div>
       ) : null}
@@ -142,6 +144,13 @@ export function EvidencePage() {
 
       {effective.runView ? (
         <>
+          <div className="row-wrap">
+            <Link {...(isExample ? { to: `/runs?${EXAMPLE_RUN_QUERY}` }
+              : runSelectionTarget('/runs', client.scopeKey, activeRunId))} className="btn btn--sm">Back to run results</Link>
+            {isExample && effective.runView.run.data_origin === 'SYNTHETIC' ? (
+              <span className="field__hint">Read-only evidence and export metadata for the synthetic demonstration.</span>
+            ) : null}
+          </div>
           <ScientificNoticeList notices={effective.runView.warnings} title="Run provenance warnings" />
 
           <div className="grid-2">
@@ -155,11 +164,11 @@ export function EvidencePage() {
 
               <dl className="kv-list">
                 <dt>Run ID</dt>
-                <dd className="mono">{effective.runView.run.run_id}</dd>
+                <dd><Identifier value={effective.runView.run.run_id} label="Run ID" /></dd>
                 <dt>Recipe ID</dt>
-                <dd className="mono">{effective.runView.run.recipe_id}</dd>
+                <dd><Identifier value={effective.runView.run.recipe_id} label="Recipe ID" /></dd>
                 <dt>Config ID</dt>
-                <dd className="mono">{effective.runView.run.config_id || 'null'}</dd>
+                <dd><Identifier value={effective.runView.run.config_id} label="Config ID" /></dd>
                 <dt>Schema Version</dt>
                 <dd className="mono">{effective.runView.run.schema_version}</dd>
                 <dt>Manifest</dt>

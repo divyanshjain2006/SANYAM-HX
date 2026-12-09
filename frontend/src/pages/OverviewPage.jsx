@@ -5,11 +5,12 @@ import { isAbortError } from '@/services/apiErrors.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
 import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { InstrumentGlyph } from '@/components/InstrumentGlyph.jsx';
-
-const SYNTHETIC_RUN_ID = 'run:00000000-0000-4000-8000-000000000004';
+import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
+import { Identifier } from '@/components/Identifier.jsx';
 
 export function OverviewPage() {
   const { client, isSynthetic, systemStatus, refreshSystemStatus } = useApiClient();
+  const exampleAvailable = useExampleRun();
   const scopeKey = client.scopeKey;
 
   const [state, setState] = useState({
@@ -37,7 +38,7 @@ export function OverviewPage() {
         let runError = null;
         if (isSynthetic) {
           try {
-            runView = await client.getRun(SYNTHETIC_RUN_ID, {
+            runView = await client.getRun(EXAMPLE_RUN_ID, {
               signal: controller.signal,
             });
           } catch (err) {
@@ -242,11 +243,22 @@ export function OverviewPage() {
               API-Reported Processing Run Status
             </h3>
           </div>
-          {!isSynthetic ? (
+          {exampleAvailable ? (
+            <div className="notice-box notice-box--info stack-sm">
+              <strong>Read-only synthetic demonstration</strong>
+              <p className="field__hint">Inspect a prepared example with candidate associations, observation dispositions, evidence and export metadata.</p>
+              <div className="row-wrap">
+                <Link to={`/runs?${EXAMPLE_RUN_QUERY}`} className="btn btn--sm btn--primary">
+                  Explore example results
+                </Link>
+                <Link to={`/evidence?${EXAMPLE_RUN_QUERY}`} className="btn btn--sm">Inspect example evidence</Link>
+              </div>
+            </div>
+          ) : null}
+          {!isSynthetic && !exampleAvailable ? (
             <div className="panel panel--elevated stack-sm">
               <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-                Live HTTP mode does not pre-select a synthetic run ID. Submit a run in Research
-                Studio or enter a live run ID in Processing Runs.
+                This API does not list processing runs. If you have a run ID, enter it in Processing Runs.
               </p>
               <div className="row-wrap">
                 <Link to="/studio" className="btn btn--sm btn--primary">
@@ -257,12 +269,13 @@ export function OverviewPage() {
                 </Link>
               </div>
             </div>
-          ) : effectiveState.runError ? (
+          ) : null}
+          {effectiveState.runError ? (
             <ErrorBanner error={effectiveState.runError} contextLabel="Run lookup status" />
           ) : effectiveState.runView ? (
             <div className="panel panel--elevated stack-sm">
               <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-                <span className="mono">{effectiveState.runView.run.run_id}</span>
+                <Identifier value={effectiveState.runView.run.run_id} label="Run ID" />
                 <StatusBadge status={effectiveState.runView.run.status} />
               </div>
               <dl className="kv-list">
@@ -296,9 +309,9 @@ export function OverviewPage() {
                 </Link>
               </div>
             </div>
-          ) : (
+          ) : isSynthetic ? (
             <p className="field__hint">Loading processing run snapshot…</p>
-          )}
+          ) : null}
         </section>
       </div>
 

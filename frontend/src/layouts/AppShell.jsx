@@ -30,11 +30,11 @@ export function AppShell({ children }) {
   const [endpointDraft, setEndpointDraft] = useState(liveBaseUrl);
   const [endpointError, setEndpointError] = useState(null);
 
-  const healthStatus = systemStatus.loading
-    ? 'Checking…'
-    : systemStatus.error
-      ? 'Unreachable'
-      : systemStatus.health?.status || 'unknown';
+  const healthStatus = isSynthetic ? 'Offline demo'
+    : endpointConfigurationError ? 'Backend endpoint needs configuration'
+    : systemStatus.loading ? 'Checking backend…'
+    : systemStatus.error ? 'Backend unreachable'
+    : systemStatus.health?.status === 'ok' ? 'Backend connected' : 'Backend status unknown';
 
   const deploymentEnvironment = systemStatus.capabilities?.environment;
   const syntheticHttp = !isSynthetic && deploymentEnvironment === 'SYNTHETIC_MOCK';
@@ -84,7 +84,7 @@ export function AppShell({ children }) {
                 <span>— Querying <span className="mono">{liveBaseUrl || 'same-origin /'}</span>.</span>
               )}
               {syntheticHttp ? (
-                <div><strong>SYNTHETIC DEPLOYMENT OVER HTTP</strong> · Simulated fixtures and execution.</div>
+                <div><strong>SYNTHETIC DEPLOYMENT OVER HTTP</strong> · Synthetic demonstration data.</div>
               ) : null}
             </>
           )}
@@ -201,7 +201,7 @@ export function AppShell({ children }) {
           <div className="row-wrap" aria-label="Service status">
             <StatusBadge
               status={systemStatus.health?.status === 'ok' ? 'ok' : 'MISSING'}
-              label={`API: ${healthStatus}`}
+              label={healthStatus}
             />
             <StatusBadge status={envLabel} label={`Env: ${envLabel}`} />
           </div>

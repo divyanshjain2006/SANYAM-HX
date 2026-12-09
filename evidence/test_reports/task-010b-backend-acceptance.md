@@ -1,10 +1,11 @@
 # Task 010B application backend acceptance
 
+**Accepted, merged and post-merge verified.** [Post-merge evidence](#post-merge-verification)
+
 On **2026-12-09**, the project owner accepted the independently reviewed
 backend implementation within its documented local synthetic application scope.
-Final integrated release acceptance remains conditional on hosted verification
-of the integrated revision and explicit merge approval. Post-merge verification
-must cover the resulting main revision.
+At the time of initial acceptance, final integrated release acceptance still
+required hosted verification and explicit merge approval.
 
 ## Accepted scope
 
@@ -96,8 +97,20 @@ core loaded all six approved observations and verified both configuration IDs
 with HTTP imports blocked. The local Docker verifier exited because no daemon
 was available.
 
-The final integrated branch still requires its own hosted Linux verification,
-followed by owner merge approval and post-merge verification.
+At that stage, hosted integration and post-merge verification were still open.
+
+## Post-merge verification
+
+[PR #6](https://github.com/divyanshjain2006/SANYAM-HX/pull/6) merged Task 010B
+into main at `1dbd400d108d2a466801cbd27a11e329873239ad`. Both job logs
+confirmed this exact checkout SHA and successful Linux amd64 execution as
+the non-root `verifier` user with Docker `network=none`, `pull=never` and a
+read-only root. Each policy scan audited 285 committed paths with zero violations.
+
+| Workflow | Actual results | Verification image |
+| --- | --- | --- |
+| [Foundation run 48347479690, job 148458480921](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48347479690/job/148458480921) | 398 Python tests in 16.42 seconds. Coverage was 94% application, 91% scientific core and 84% verification code. | `sha256:9c1d7234a34207c8c151d2c7e80a7ebe239ae8e94a916cdb84a04a31e7320210` |
+| [Frontend run 48347479742, job 148458480888](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48347479742/job/148458480888) | 72 tests across eight files in 5.85 seconds. Coverage was 86.24% statements, 80.86% branches, 83.51% functions and 89.34% lines. Production build passed. | `sha256:8256c2b0d42a34d34e4b096e84fb57364880dd8914edc7ba1114144393209e84` |
 
 ## Task 010UX handoff
 

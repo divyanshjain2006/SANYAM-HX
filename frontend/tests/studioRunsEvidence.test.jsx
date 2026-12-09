@@ -64,7 +64,7 @@ describe('Navigation, Research Studio, Processing Runs, and Evidence Inspector',
     await user.click(screen.getByRole('button', { name: /Validate Configuration/i }));
     const blockedCustom = await screen.findByTestId('validation-review-result');
     expect(blockedCustom).toHaveTextContent('BLOCKED');
-    expect(screen.getByRole('button', { name: /Submit Simulated Run/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Submit Simulated Run/i })).not.toBeInTheDocument();
 
     // 3. Test incompatible parameter (spatial_relation on Haversine) -> INCOMPATIBLE
     await user.clear(centroidInput);
