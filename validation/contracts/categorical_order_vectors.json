@@ -1,0 +1,106 @@
+{
+  "status": "ACCEPTED_IDENTITY_V1",
+  "base": {
+    "schema_version": "0.1.0",
+    "identity_version": "1",
+    "algorithm": "HAVERSINE_BASELINE",
+    "algorithm_version": "draft-1",
+    "maturity": "EXPERIMENTAL",
+    "max_acquisition_delta_s": 1800,
+    "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+    "parameters": {
+      "max_centroid_distance_m": 2000,
+      "earth_radius_m": 6371000
+    }
+  },
+  "numeric_filter": {
+    "descriptor_id": "descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10",
+    "scheme": "fixture-modis",
+    "operator": "AT_LEAST",
+    "value": 25
+  },
+  "categorical_filter": {
+    "descriptor_id": "descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86",
+    "scheme": "fixture-viirs",
+    "operator": "IN_SET"
+  },
+  "cases": [
+    {
+      "name": "ascii",
+      "values": [
+        "z",
+        "aa",
+        "a",
+        "A"
+      ],
+      "reverse_filters": false,
+      "canonical": "[\"config\",\"1\",{\"algorithm\":\"HAVERSINE_BASELINE\",\"algorithm_version\":\"draft-1\",\"identity_version\":\"1\",\"maturity\":\"EXPERIMENTAL\",\"max_acquisition_delta_s\":1800,\"native_confidence_filters\":[{\"descriptor_id\":\"descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10\",\"operator\":\"AT_LEAST\",\"scheme\":\"fixture-modis\",\"value\":25},{\"descriptor_id\":\"descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86\",\"operator\":\"IN_SET\",\"scheme\":\"fixture-viirs\",\"value\":[\"A\",\"a\",\"aa\",\"z\"]}],\"parameters\":{\"earth_radius_m\":6371000,\"max_centroid_distance_m\":2000},\"schema_version\":\"0.1.0\",\"time_policy\":\"REPORTED_UTC_MINUTE_OR_FINER\"}]",
+      "sha256": "71f12055fafc0e1cd4bd98f7aeea26db1e7d35196d90fdf8f5c55e5aeb044256"
+    },
+    {
+      "name": "accents-and-distinct-encodings",
+      "values": [
+        "\u00e9",
+        "e\u0301",
+        "\u00c9",
+        "a",
+        "\u00c5"
+      ],
+      "reverse_filters": false,
+      "canonical": "[\"config\",\"1\",{\"algorithm\":\"HAVERSINE_BASELINE\",\"algorithm_version\":\"draft-1\",\"identity_version\":\"1\",\"maturity\":\"EXPERIMENTAL\",\"max_acquisition_delta_s\":1800,\"native_confidence_filters\":[{\"descriptor_id\":\"descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10\",\"operator\":\"AT_LEAST\",\"scheme\":\"fixture-modis\",\"value\":25},{\"descriptor_id\":\"descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86\",\"operator\":\"IN_SET\",\"scheme\":\"fixture-viirs\",\"value\":[\"a\",\"e\u0301\",\"\u00c5\",\"\u00c9\",\"\u00e9\"]}],\"parameters\":{\"earth_radius_m\":6371000,\"max_centroid_distance_m\":2000},\"schema_version\":\"0.1.0\",\"time_policy\":\"REPORTED_UTC_MINUTE_OR_FINER\"}]",
+      "sha256": "d6eea7595a55f38ab19f8f042cbc37664c3ad565553fc5dfe8f5edfd078af41f"
+    },
+    {
+      "name": "non-latin",
+      "values": [
+        "\u65e5",
+        "\u0416",
+        "\u03b1"
+      ],
+      "reverse_filters": false,
+      "canonical": "[\"config\",\"1\",{\"algorithm\":\"HAVERSINE_BASELINE\",\"algorithm_version\":\"draft-1\",\"identity_version\":\"1\",\"maturity\":\"EXPERIMENTAL\",\"max_acquisition_delta_s\":1800,\"native_confidence_filters\":[{\"descriptor_id\":\"descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10\",\"operator\":\"AT_LEAST\",\"scheme\":\"fixture-modis\",\"value\":25},{\"descriptor_id\":\"descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86\",\"operator\":\"IN_SET\",\"scheme\":\"fixture-viirs\",\"value\":[\"\u03b1\",\"\u0416\",\"\u65e5\"]}],\"parameters\":{\"earth_radius_m\":6371000,\"max_centroid_distance_m\":2000},\"schema_version\":\"0.1.0\",\"time_policy\":\"REPORTED_UTC_MINUTE_OR_FINER\"}]",
+      "sha256": "9be2f4a30f15c2a1d0b752e7988d064fd71d3a224ee348cffef3fec956ef6c94"
+    },
+    {
+      "name": "supplementary-and-private-use",
+      "values": [
+        "\ud800\udc00",
+        "\ue000",
+        "\ud83d\ude00",
+        "\ud801\udc37",
+        "\u03a9"
+      ],
+      "reverse_filters": false,
+      "canonical": "[\"config\",\"1\",{\"algorithm\":\"HAVERSINE_BASELINE\",\"algorithm_version\":\"draft-1\",\"identity_version\":\"1\",\"maturity\":\"EXPERIMENTAL\",\"max_acquisition_delta_s\":1800,\"native_confidence_filters\":[{\"descriptor_id\":\"descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10\",\"operator\":\"AT_LEAST\",\"scheme\":\"fixture-modis\",\"value\":25},{\"descriptor_id\":\"descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86\",\"operator\":\"IN_SET\",\"scheme\":\"fixture-viirs\",\"value\":[\"\u03a9\",\"\ue000\",\"\ud800\udc00\",\"\ud801\udc37\",\"\ud83d\ude00\"]}],\"parameters\":{\"earth_radius_m\":6371000,\"max_centroid_distance_m\":2000},\"schema_version\":\"0.1.0\",\"time_policy\":\"REPORTED_UTC_MINUTE_OR_FINER\"}]",
+      "sha256": "ebce6a9f25091b34f888c299e3b2bf79402f8262220dea1211b17b27309b486c"
+    },
+    {
+      "name": "same-set-and-reversed-filter-inputs",
+      "values": [
+        "\u03a9",
+        "\ud801\udc37",
+        "\ud83d\ude00",
+        "\ue000",
+        "\ud800\udc00"
+      ],
+      "reverse_filters": true,
+      "canonical": "[\"config\",\"1\",{\"algorithm\":\"HAVERSINE_BASELINE\",\"algorithm_version\":\"draft-1\",\"identity_version\":\"1\",\"maturity\":\"EXPERIMENTAL\",\"max_acquisition_delta_s\":1800,\"native_confidence_filters\":[{\"descriptor_id\":\"descriptor:3257d997e40cefb08f26cabc7c0d18ac8910389fd8079c0eb1db1f8c1b8def10\",\"operator\":\"AT_LEAST\",\"scheme\":\"fixture-modis\",\"value\":25},{\"descriptor_id\":\"descriptor:ff65d611f0590569b88a7c4aa075a08ffef684a797032991554ff02c073e2d86\",\"operator\":\"IN_SET\",\"scheme\":\"fixture-viirs\",\"value\":[\"\u03a9\",\"\ue000\",\"\ud800\udc00\",\"\ud801\udc37\",\"\ud83d\ude00\"]}],\"parameters\":{\"earth_radius_m\":6371000,\"max_centroid_distance_m\":2000},\"schema_version\":\"0.1.0\",\"time_policy\":\"REPORTED_UTC_MINUTE_OR_FINER\"}]",
+      "sha256": "ebce6a9f25091b34f888c299e3b2bf79402f8262220dea1211b17b27309b486c"
+    },
+    {
+      "name": "duplicate-category",
+      "values": [
+        "a",
+        "a"
+      ],
+      "expected_failure": "duplicate-category"
+    },
+    {
+      "name": "unpaired-surrogate",
+      "values": [
+        "\ud800"
+      ],
+      "expected_failure": "invalid-unicode"
+    }
+  ]
+}

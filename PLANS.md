@@ -51,7 +51,7 @@ Scientific maturity and open research gates remain in the
 
 ## Phase 1 — Baseline Explorer
 
-- [ ] Scientific core foundation
+- [x] Task 009 · Scientific core foundation (accepted 2026-12-09, merge pending). [Acceptance evidence](evidence/test_reports/task-009-hosted-acceptance.md)
 - [ ] Application backend foundation
 - [ ] Frontend foundation
 - [ ] FIRMS MODIS ingestion
