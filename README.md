@@ -4,11 +4,34 @@ SANYAM-HX is a research framework for harmonizing MODIS and VIIRS active-fire
 observations with documented provenance and uncertainty. It is intended to
 support scientific analysis, independent validation, and situational awareness.
 
+## Project status
+
+Research software in active development; not an operational wildfire alert system.
+The roadmap records accepted repository, scientific-core and frontend foundations
+and scientific FIRMS qualification. The application backend foundation has been
+merged (PR #6); consult the roadmap and revision-specific evidence for remaining
+integrated and post-merge acceptance gates.
+
+Synthetic fixtures and contract checks demonstrate behavior within defined test
+scopes, not real-world fire detection accuracy. Live acquisition, native product
+readers, advanced footprint matching and independent scientific validation remain
+subject to their respective approval and evidence gates.
+
+Hotspot detections are not physical fire counts or exact flame locations. Missing
+detections do not establish safety. No NASA or NOAA endorsement is claimed.
+
+- [Development roadmap](PLANS.md)
+- [Scientific decision register](docs/decisions/scientific_decision_register.md)
+- [Testing and quality policy](docs/requirements/testing-and-quality.md)
+- [Contribution guidance](CONTRIBUTING.md)
+- [Security reporting](SECURITY.md)
+- [Citation metadata](CITATION.cff)
+
 ## Development architecture
 
 `backend/scientific_core/` owns scientific processing and can run independently
-of services and the network for local-data workflows. `backend/app/` will host
-the FastAPI application and persistence adapters. `frontend/` will contain the
+of services and the network for local-data workflows. `backend/app/` hosts
+the FastAPI application and persistence adapters. `frontend/` contains the
 React and Vite interface. Shared data and API definitions belong in
 `contracts/`. [Directory responsibilities](docs/architecture/directory-responsibilities.md)
 
@@ -70,14 +93,14 @@ macOS execution compatibility has not been tested.
 
 ## Dependency management and current limits
 
-The initial toolchain uses `venv` and its bundled pip, with npm reserved for
-future frontend dependencies. Task 004 introduces no third-party application,
-scientific, or development packages. Resolve and lock approved packages when
-they first enter scope. [Python dependency policy](backend/requirements/README.md)
+Use the approved Python and npm lockfiles for the relevant component.
+Task 004 introduced the initial environment; subsequent tasks added scoped
+runtime and verification dependencies. Resolve and lock approved packages when
+they enter scope. [Python dependency policy](backend/requirements/README.md)
 
-The repository is at the foundation stage. Ingestion, scientific processing,
-API and UI functionality, automated CI, and native scientific readers are
-pending later tasks. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
+The project has progressed beyond the initial repository scaffold. Real-data
+ingestion and later scientific methods remain gated; see the roadmap and
+accepted evidence rather than assuming all proposed capabilities are available. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
 
 ## Foundation verification
 
@@ -97,3 +120,14 @@ ordinary Docker daemon, `bash backend/scripts/verify_offline.sh` provisions
 a Linux image and then tests it with OS-level network isolation. See the
 [verification policy](docs/requirements/testing-and-quality.md) and
 [Task 008 execution record](evidence/test_reports/task-008.md).
+
+## Licensing and citation
+
+The repository is public, but an open-source software license has not yet been
+approved. Public availability does not grant permission to redistribute or
+reuse the code. Third-party data, software and research materials retain their
+own terms. See the [licensing review](docs/oss-readiness.md).
+
+When citing the project, identify the exact Git revision and relevant evidence;
+see [CITATION.cff](CITATION.cff). No release DOI or validated operational status
+is claimed.
