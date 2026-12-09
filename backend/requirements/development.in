@@ -1,5 +1,6 @@
-# Direct dependencies for test and contract verification only.
--r scientific-core.in
+# Composed application, scientific and verification environment.
+-r application.in
+httpx>=0.28,<1
 pytest==9.0.3
 pytest-cov==7.1.0
 hypothesis>=6,<7

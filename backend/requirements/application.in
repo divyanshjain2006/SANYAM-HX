@@ -1,0 +1,5 @@
+# Runtime for the local HTTP application, including the scientific core it calls.
+-r scientific-core.in
+fastapi==0.166.0
+h11==0.16.0
+uvicorn==0.56.0

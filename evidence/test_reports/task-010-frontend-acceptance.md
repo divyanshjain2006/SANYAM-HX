@@ -1,8 +1,9 @@
 # Task 010 frontend acceptance evidence
 
-**2026-12-09 · Accepted by the owner. Merge pending.** Independent review
-resolved all 16 findings, and both hosted verification suites passed on
-the same integrated revision after the CI trigger correction.
+**2026-12-09 · Accepted, merged and post-merge verified.** Independent
+review resolved all 16 findings. Both hosted verification suites passed on
+the integrated revision and again on post-merge main revision
+`a0354426f55c5e0964176fd4103edc5953df43b3`.
 
 ## Scope and ancestry
 
@@ -75,7 +76,8 @@ endpoint, transport and deployment environment. [Retry regression](../../fronten
 | Integrated hosted frontend | Passed on `4c215c8d50c7dc66ddee860a00b41317fe006f5e`. Run `48263182392`, job `148161912747`. 68 tests across eight files passed in 5.90 seconds. Statement, branch, function and line coverage were 86.24%, 80.86%, 83.51% and 89.34%, respectively. The production build passed in 212 ms. The policy check audited 255 committed paths with zero violations. [Run](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48263182392) · [Job](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48263182392/job/148161912747) |
 | Integrated hosted Python | Passed on `4c215c8d50c7dc66ddee860a00b41317fe006f5e`. Run `48263182497`, job `148161913291`. 178 tests passed in 17.55 seconds with 91% production and 84% verification-code coverage. Categorical identity verification passed. The policy check audited 255 committed paths with zero violations. [Run](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48263182497) · [Job](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48263182497/job/148161913291) |
 | Owner acceptance | Accepted on 2026-12-09. The owner explicitly accepted the independently reviewed frontend, backend integration and corrected CI triggers. |
-| Merge | Pending. Requires successful hosted verification of the final documentation revision, pull-request verification and explicit owner merge approval. |
+| Merge and post-merge foundation | PR #4 merged at `a0354426f55c5e0964176fd4103edc5953df43b3`. Network-isolated Linux verification passed 178 Python tests in 11.81 seconds, with 91% scientific production coverage and 84% verification-code coverage. [Run 48264456031](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48264456031) |
+| Post-merge frontend | On the same main revision, a separate network-isolated Linux suite passed all 68 frontend tests. [Run 48264455974](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48264455974) |
 
 ### Integrated workflow trigger correction
 

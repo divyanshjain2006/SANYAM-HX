@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import identity
+from .configuration import footprint_meets_config, has_modis_viirs_pair
 from .errors import Diagnostic, ScientificError, require
 from .models import Record, RecordType, freeze, reconcile_observation, thaw
 from .parsing import snapshot_json
@@ -131,7 +132,7 @@ def _check_config(config: Mapping[str, Any], links: _Links) -> None:
     ]
     if products:
         require(
-            {row["instrument"] for row in products} == {"MODIS", "VIIRS"},
+            has_modis_viirs_pair(row["instrument"] for row in products),
             "INCOMPATIBLE_PRODUCT_PAIRING",
             "An explicit product scope must permit both instruments.",
         )
@@ -188,13 +189,6 @@ def _passes_confidence(observation: Mapping[str, Any], config: Mapping[str, Any]
             if value is None or value < rule["value"]:
                 return False
     return True
-
-
-def _geometry_eligible(geometry: Mapping[str, Any], config: Mapping[str, Any]) -> bool:
-    return geometry["quality"] in config["parameters"]["allowed_geometry_qualities"] and (
-        config.get("uncertainty_policy") != "REQUIRE_GEOMETRY_UNCERTAINTY"
-        or geometry.get("position_uncertainty_m") is not None
-    )
 
 
 def _check_footprint_metrics(edge: Mapping[str, Any], config: Mapping[str, Any]) -> None:
@@ -295,7 +289,7 @@ def _check_edge(edge: Mapping[str, Any], links: _Links) -> tuple[str, str]:
         else:
             require(
                 len(geometries) == 2
-                and all(_geometry_eligible(item, config) for item in geometries),
+                and all(footprint_meets_config(item, config) for item in geometries),
                 "FOOTPRINT_SUPPORT",
                 "Eligible footprint edge lacks compatible geometry support.",
             )
@@ -331,7 +325,7 @@ def _check_disposition(
             observation["position"] is not None
             if config["algorithm"] == "HAVERSINE_BASELINE"
             else any(
-                _geometry_eligible(g, config) for g in footprint_support.get(observation_id, ())
+                footprint_meets_config(g, config) for g in footprint_support.get(observation_id, ())
             )
         )
         require(

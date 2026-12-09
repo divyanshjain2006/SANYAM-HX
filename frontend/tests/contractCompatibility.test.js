@@ -11,6 +11,7 @@ import {
 } from '@mocks/frontendSyntheticScenarios.js';
 import { buildPath, buildQueryString, OPERATIONS } from '@/services/operations.js';
 import { createApiClient, TRANSPORT_MODES } from '@/services/apiClient.js';
+import { matchesProblemResponse, matchesRequestBody } from '@/services/contractValidator.js';
 import { createSyntheticTransport } from '@/services/syntheticTransport.js';
 
 const OPENAPI_URI = 'https://sanyam.local/contracts/api/v1/openapi.json';
@@ -130,6 +131,53 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
       expect(clientOp.requiredHeaders || []).toEqual(specReqHeaders);
     }
   });
+
+  it.each([[400, 'INVALID_REQUEST'], [413, 'REQUEST_TOO_LARGE']])(
+    'accepts declared health Problem status %i',
+    async (status, code) => {
+      const problem = { status, code, message: 'Invalid liveness request.', request_id: 'test-id', issues: [] };
+      expect(matchesProblemResponse('getHealth', status, problem)).toBe(true);
+      expect(matchesProblemResponse('getHealth', status, { ...problem, status: 503 })).toBe(false);
+      const client = createApiClient({
+        mode: TRANSPORT_MODES.LIVE_HTTP,
+        fetchImpl: async () => new Response(JSON.stringify(problem), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      });
+      await expect(client.getHealth()).rejects.toMatchObject({ status, code });
+    }
+  );
+
+  it.each(['validateConfiguration', 'submitRun'])(
+    'validates exact body identifiers for %s',
+    (operationId) => {
+      const submission = syntheticApiV1.cases.find(({ name }) => name === 'synthetic_run_accepted');
+      const { dataset_id: datasetId, configuration } = submission.request.body;
+      const discovery = syntheticApiV1.cases.find(({ operation_id: id }) => id === 'getDataset');
+      const [descriptorId] = discovery.response.body.item.product_descriptor_ids;
+      const body = (dataset_id, config) => operationId === 'validateConfiguration'
+        ? { dataset_id, selection: { configuration: config } }
+        : { dataset_id, configuration: config };
+
+      expect(matchesRequestBody(operationId, body(datasetId, configuration))).toBe(true);
+      expect(matchesRequestBody(operationId, body('dataset:unknown', configuration))).toBe(true);
+      const invalidIdentifiers = (value) => [
+        value + '\n', value + '\r', value + '\r\n', value + '\u2028', value + '\u2029',
+        value.slice(0, 8) + '\n' + value.slice(8), 'bad-' + value, value + '!',
+      ];
+      for (const value of invalidIdentifiers(datasetId)) {
+        expect(matchesRequestBody(operationId, body(value, configuration))).toBe(false);
+      }
+      for (const value of invalidIdentifiers(configuration.config_id)) {
+        expect(matchesRequestBody(operationId, body(datasetId, { ...configuration, config_id: value }))).toBe(false);
+      }
+      expect(matchesRequestBody(operationId, body(datasetId, { ...configuration, product_descriptor_ids: [descriptorId] }))).toBe(true);
+      for (const value of invalidIdentifiers(descriptorId)) {
+        expect(matchesRequestBody(operationId, body(datasetId, { ...configuration, product_descriptor_ids: [value] }))).toBe(false);
+      }
+    }
+  );
 
   it('validates all 26 synthetic_api_v1.json requests and responses via Ajv Draft 2020-12 and client transport', async () => {
     expect(syntheticApiV1.cases).toHaveLength(26);

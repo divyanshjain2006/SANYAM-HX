@@ -1,5 +1,6 @@
 """Scientific configuration validation independent of execution availability."""
 
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from .identity import IDENTITY_VERSION, config_id
@@ -41,4 +42,17 @@ def haversine_configuration(
                 "max_centroid_distance_m": max_centroid_distance_m,
             },
         }
+    )
+
+
+def has_modis_viirs_pair(instruments: Iterable[str]) -> bool:
+    """Check that a descriptor selection can supply both instruments."""
+    return set(instruments) == {"MODIS", "VIIRS"}
+
+
+def footprint_meets_config(geometry: Mapping[str, Any], config: Mapping[str, Any]) -> bool:
+    """Check configured quality and uncertainty for a structurally validated footprint."""
+    return geometry["quality"] in config["parameters"]["allowed_geometry_qualities"] and (
+        config.get("uncertainty_policy") != "REQUIRE_GEOMETRY_UNCERTAINTY"
+        or geometry.get("position_uncertainty_m") is not None
     )

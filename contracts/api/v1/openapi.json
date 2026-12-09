@@ -37,6 +37,12 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
           "503": {
             "$ref": "#/components/responses/Problem503"
           }

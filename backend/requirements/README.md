@@ -8,7 +8,7 @@ because they are candidates for development and CI tooling.
 | Group | Scope |
 | --- | --- |
 | Scientific core | Dependencies needed by approved scientific methods or shared domain types. Local processing must work without application services or network access. |
-| Application backend | Future FastAPI, request validation, and persistence packages. The scientific core must be installable independently. |
+| Application backend | Local FastAPI runtime and Uvicorn. The scientific core remains independently installable. |
 | Development and testing | Test, lint, and other developer tools. Add a tool when an approved workflow needs it. |
 | Native scientific readers | Optional reader environments for approved HDF4, NetCDF, and other product support. Record the native runtime, enabled drivers, and verification fixtures. |
 | Optional advanced research | Experiment-specific dependencies added after methodology and evaluation requirements are approved. |
@@ -28,7 +28,7 @@ Frontend dependencies will use npm once the frontend task introduces
 from that lock. Keep live-data credentials and data downloads out of the
 default setup and test workflow.
 
-## Task 008 development and validation lock
+## Task 008 development and validation lock (historical)
 
 [development.in](development.in) declares direct verification dependencies.
 [development.lock](development.lock) is the generated deployment input for
@@ -85,3 +85,36 @@ input separately with the same two-platform wheel and hash procedure, and
 verify that the common entries agree with the composed development lock.
 
 [Scientific runtime setup and verification](../scientific_core/README.md)
+
+
+## Task 010B application and composed verification locks
+
+[application.in](application.in) composes the scientific core and adds
+FastAPI, the base Uvicorn HTTP server and its h11 parser. The request-target
+adapter pins the existing Uvicorn 0.56.0 and h11 0.16.0 versions in the input.
+[application.lock](application.lock)
+contains that full runtime closure. FastAPI owns the ASGI routing and CORS
+adapter. Uvicorn provides the local TCP listener. There are no framework
+extras, database drivers, ORM, or exporter dependencies. The composed
+[development.in](development.in) includes the application input plus HTTPX
+for in-process ASGI HTTP verification and the existing verification tools.
+Use [development.lock](development.lock) for verification environments.
+The existing scientific lock and all of its versions and hashes are preserved.
+
+Resolve with CPython 3.12.16 and pip 26.2.2 on Intel macOS, using binary-only
+wheels from PyPI and the documented Linux x86-64 tags above. For this refresh,
+an exact-version constraint list was extracted from the baseline development
+lock with `awk '/^[a-z]/ { print $1 }'` to retain all existing versions.
+For each input (`application.in` and `development.in`), resolve the native
+wheelhouse with `pip download -r <input> -c <baseline-constraints>`, emit a
+version-only list with `lock_development.py <mac-wheelhouse>`, and resolve
+Linux with the same version list and platform tags used above. Generate each
+hash lock with `lock_development.py --input <input-name> <mac-wheelhouse>
+<linux-wheelhouse>`. Compare overlapping entries across all three locks and
+verify the selected wheel hashes before provisioning.
+
+Keep dependency provisioning separate from test execution. A provisioned
+wheelhouse supports installation with `--no-index --find-links <wheelhouse>
+--only-binary=:all: --require-hashes`. The hosted Docker image installs only
+the composed lock during its build. Its verification container still runs
+with networking disabled, a read-only root, no host mounts, and no image pull.

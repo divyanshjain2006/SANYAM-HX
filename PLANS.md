@@ -52,8 +52,9 @@ Scientific maturity and open research gates remain in the
 ## Phase 1 — Baseline Explorer
 
 - [x] Task 009 · Scientific core foundation (accepted and merged 2026-12-09). Post-merge verification on `22d8da5189060888f2944ce3efdb6b01719ba57b` passed 178 tests in 12.14 seconds with 91% production and 84% verification-code coverage. [Acceptance evidence](evidence/test_reports/task-009-hosted-acceptance.md) · [Post-merge workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48259878802)
-- [ ] Application backend foundation
-- [x] Task 010 · Frontend foundation (accepted 2026-12-09, merge pending). [Acceptance evidence](evidence/test_reports/task-010-frontend-acceptance.md)
+- [x] Task 010 · Frontend foundation (accepted, merged and post-merge verified 2026-12-09 at `a0354426f55c5e0964176fd4103edc5953df43b3`). [Acceptance evidence](evidence/test_reports/task-010-frontend-acceptance.md) · [Foundation workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48264456031) · [Frontend workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48264455974)
+- [ ] Task 010B · Application backend foundation (independently accepted for the local synthetic scope). Hosted verification passed on implementation revision `775f71c98d21dcd885b395a7e4a9c39bca7f1cd3`. Integrated verification, final merge approval and post-merge verification are pending. [Acceptance evidence](evidence/test_reports/task-010b-backend-acceptance.md) · [Foundation workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48344359174) · [Frontend workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48344358960)
+- [x] Task 011A · Scientific FIRMS qualification (accepted, merged and post-merge verified at `9ea314d1a1e0b2a39ae9d6fb72a45f96a261da20`). Sample acquisition remains separately gated. [Acceptance evidence](evidence/test_reports/task-011a-firms-acceptance.md) · [Foundation workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48341618131) · [Frontend workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48341618257)
 - [ ] FIRMS MODIS ingestion
 - [ ] FIRMS VIIRS ingestion
 - [ ] Raw-data preservation
@@ -65,6 +66,18 @@ Scientific maturity and open research gates remain in the
 - [ ] Interactive hotspot explorer
 - [ ] Scientific exports
 - [ ] Baseline validation
+
+### Upcoming Phase 1 tasks
+
+- [ ] 010UX-A · Leaflet lifecycle and functional presentation corrections.
+- [ ] 010UX-B onward · Frontend visual and usability redesign.
+- [ ] 011B1-A · Bounded acquisition mechanism.
+- [ ] 011B1-R · Independent offline acquisition verification.
+- [ ] 011B1-B · NASA sample acquisition after separate owner authorization.
+- [ ] 011B2 · Scientific sample qualification.
+- [ ] 011B3 · Production ingestion.
+- [ ] 011C · Standardization and product-aware QC.
+- [ ] 012 · Baseline numerical matching and independent validation.
 
 ## Phase 2 — Native scientific data
 

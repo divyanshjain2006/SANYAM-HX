@@ -29,6 +29,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mac_wheels", type=Path)
     parser.add_argument("linux_wheels", type=Path, nargs="?")
+    parser.add_argument(
+        "--input", choices=("development.in", "application.in"), default="development.in"
+    )
     args = parser.parse_args()
     mac = wheel_pins(args.mac_wheels)
     if args.linux_wheels is None:
@@ -38,7 +41,7 @@ def main():
     linux = wheel_pins(args.linux_wheels)
     if {name: pin[0] for name, pin in mac.items()} != {name: pin[0] for name, pin in linux.items()}:
         raise ValueError("Wheelhouses do not have the same resolved names and versions")
-    print("# Generated from development.in by the documented two-platform wheel resolution.")
+    print(f"# Generated from {args.input} by the documented two-platform wheel resolution.")
     print("# CPython 3.12, x86-64 Linux (glibc 2.28+) and Intel macOS (10.15+).")
     for name, (ver, sha) in sorted(mac.items()):
         hashes = " ".join(f"--hash=sha256:{h}" for h in sorted({sha, linux[name][1]}))
