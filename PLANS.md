@@ -51,9 +51,9 @@ Scientific maturity and open research gates remain in the
 
 ## Phase 1 — Baseline Explorer
 
-- [x] Task 009 · Scientific core foundation (accepted 2026-12-09, merge pending). [Acceptance evidence](evidence/test_reports/task-009-hosted-acceptance.md)
+- [x] Task 009 · Scientific core foundation (accepted and merged 2026-12-09). Post-merge verification on `22d8da5189060888f2944ce3efdb6b01719ba57b` passed 178 tests in 12.14 seconds with 91% production and 84% verification-code coverage. [Acceptance evidence](evidence/test_reports/task-009-hosted-acceptance.md) · [Post-merge workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/48259878802)
 - [ ] Application backend foundation
-- [ ] Frontend foundation
+- [x] Task 010 · Frontend foundation (accepted 2026-12-09, merge pending). [Acceptance evidence](evidence/test_reports/task-010-frontend-acceptance.md)
 - [ ] FIRMS MODIS ingestion
 - [ ] FIRMS VIIRS ingestion
 - [ ] Raw-data preservation
