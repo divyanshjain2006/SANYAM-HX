@@ -2,6 +2,7 @@ export function PaginationControls({
   pageNumber = 1,
   nextCursor = null,
   loading = false,
+  pendingFirstPage = false,
   onNextPage,
   onReset,
 }) {
@@ -9,7 +10,7 @@ export function PaginationControls({
     <div className="row-wrap" style={{ justifyContent: 'space-between', paddingTop: '8px' }}>
       <span className="field__hint">
         Page {pageNumber} ·{' '}
-        {nextCursor ? (
+        {pendingFirstPage ? 'Waiting for the first API page' : nextCursor ? (
           <>
             Next cursor: <span className="mono">{nextCursor}</span>
           </>

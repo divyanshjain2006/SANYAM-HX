@@ -9,6 +9,7 @@ import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 import { parseRequiredFiniteNumber } from '@/utils/formatters.js';
 import { EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget } from '@/hooks/useRunSelection.js';
+import { SensitivityDraft } from '@/components/SensitivityDraft.jsx';
 import { Identifier } from '@/components/Identifier.jsx';
 
 const FUTURE_PHASES_UNAVAILABLE = [
@@ -296,7 +297,7 @@ export function ResearchStudioPage() {
     }
 
     const paramsModified =
-      injectIncompatibleParam ||
+      (isSynthetic && injectIncompatibleParam) ||
       numCentroid !== baseCfg.parameters?.max_centroid_distance_m ||
       numRadius !== baseCfg.parameters?.earth_radius_m;
 
@@ -304,7 +305,7 @@ export function ResearchStudioPage() {
       const paramObj = {
         max_centroid_distance_m: numCentroid,
       };
-      if (injectIncompatibleParam) {
+      if (isSynthetic && injectIncompatibleParam) {
         paramObj.spatial_relation = 'POSITIVE_AREA_INTERSECTION';
       } else {
         paramObj.earth_radius_m = numRadius;
@@ -479,6 +480,8 @@ export function ResearchStudioPage() {
     });
   }
 
+  const requestPreview = buildValidateRequest();
+
   return (
     <div className="stack-md">
       <div className="page-header">
@@ -495,72 +498,6 @@ export function ResearchStudioPage() {
           contextLabel="Failed to load algorithm capabilities"
         />
       ) : null}
-
-      {/* Algorithm Discovery Table */}
-      <section className="panel stack-sm" aria-labelledby="algo-discovery-heading">
-        <div className="panel__header">
-          <h3 id="algo-discovery-heading" className="panel__title">
-            Discovered Association Algorithms ({effectiveDiscovery.algorithms.length})
-          </h3>
-        </div>
-        {effectiveDiscovery.loading ? (
-          <p className="field__hint">Loading algorithms…</p>
-        ) : effectiveDiscovery.algorithms.length === 0 ? (
-          <p className="field__hint">No algorithms returned under current transport.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Algorithm</th>
-                  <th>Version</th>
-                  <th>Availability</th>
-                  <th>Scientific Maturity</th>
-                  <th>Verification &amp; Scope</th>
-                  <th>Required Geometry</th>
-                  <th>Incompatibilities</th>
-                </tr>
-              </thead>
-              <tbody>
-                {effectiveDiscovery.algorithms.map((algo) => (
-                  <tr key={`${algo.id}-${algo.version}`}>
-                    <td>
-                      <strong>{algo.name}</strong>
-                      <div className="field__hint mono">{algo.id}</div>
-                      <div className="field__hint">{algo.description}</div>
-                    </td>
-                    <td className="mono">{algo.version}</td>
-                    <td>
-                      <StatusBadge status={algo.availability} />
-                    </td>
-                    <td>
-                      <StatusBadge status={algo.scientific_maturity} />
-                    </td>
-                    <td>
-                      <StatusBadge status={algo.verification} />
-                      <div className="field__hint">
-                        Scope: {algo.validation_scope || 'Unvalidated (null)'}
-                      </div>
-                    </td>
-                    <td className="mono">{algo.required_geometry}</td>
-                    <td>
-                      {algo.incompatibilities?.length ? (
-                        <ul style={{ margin: 0, paddingLeft: '16px' }}>
-                          {algo.incompatibilities.map((inc, idx) => (
-                            <li key={idx}>{inc}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
 
       <div className="grid-2">
         {/* Configuration Editor & Validation */}
@@ -651,7 +588,7 @@ export function ResearchStudioPage() {
                       }}
                     />
                     {fieldChecks.delta.error ? (
-                      <span role="alert" className="field__hint" style={{ color: '#ff9c98' }}>
+                      <span role="alert" className="field__hint field__error">
                         {fieldChecks.delta.error}
                       </span>
                     ) : (
@@ -675,7 +612,7 @@ export function ResearchStudioPage() {
                       }}
                     />
                     {fieldChecks.centroid.error ? (
-                      <span role="alert" className="field__hint" style={{ color: '#ff9c98' }}>
+                      <span role="alert" className="field__hint field__error">
                         {fieldChecks.centroid.error}
                       </span>
                     ) : (
@@ -700,7 +637,7 @@ export function ResearchStudioPage() {
                       }}
                     />
                     {fieldChecks.radius.error ? (
-                      <span role="alert" className="field__hint" style={{ color: '#ff9c98' }}>
+                      <span role="alert" className="field__hint field__error">
                         {fieldChecks.radius.error}
                       </span>
                     ) : (
@@ -713,7 +650,7 @@ export function ResearchStudioPage() {
                   </div>
                 </div>
 
-                <label className="row-wrap" style={{ gap: '8px', fontSize: '0.84rem' }}>
+                {isSynthetic && <label className="row-wrap" style={{ gap: '8px', fontSize: '0.84rem' }}>
                   <input
                     type="checkbox"
                     checked={injectIncompatibleParam}
@@ -724,7 +661,7 @@ export function ResearchStudioPage() {
                   />
                   Include incompatible <span className="mono">spatial_relation</span> parameter (tests
                   API validation rejection)
-                </label>
+                </label>}
               </div>
             ) : selectedPreset ? (
               <div className="notice-box notice-box--warn stack-sm">
@@ -766,6 +703,12 @@ export function ResearchStudioPage() {
               </details>
             ) : null}
 
+            <details className="technical-details">
+              <summary>Review request preview</summary>
+              {requestPreview ? <pre className="request-preview" tabIndex={0}>{JSON.stringify(requestPreview, null, 2)}</pre>
+                : <p className="field__hint">Choose a dataset and preset and complete the required fields.</p>}
+            </details>
+
             <div className="row-wrap">
               <button
                 type="submit"
@@ -775,7 +718,7 @@ export function ResearchStudioPage() {
                 {effectiveValidation.validating ? 'Validating…' : 'Validate Configuration'}
               </button>
               {!fieldChecks.valid && selectedPreset ? (
-                <span className="field__hint" style={{ color: '#ff9c98' }}>
+                <span className="field__hint field__error">
                   Fix invalid parameter inputs before validating.
                 </span>
               ) : !review ? (
@@ -976,6 +919,74 @@ export function ResearchStudioPage() {
           )}
         </section>
       </div>
+
+      {isHaversine && <SensitivityDraft />}
+
+      {/* Algorithm Discovery Table */}
+      <section className="panel stack-sm" aria-labelledby="algo-discovery-heading">
+        <div className="panel__header">
+          <h3 id="algo-discovery-heading" className="panel__title">
+            Discovered Association Algorithms ({effectiveDiscovery.algorithms.length})
+          </h3>
+        </div>
+        {effectiveDiscovery.loading ? (
+          <p className="field__hint">Loading algorithms…</p>
+        ) : effectiveDiscovery.algorithms.length === 0 ? (
+          <p className="field__hint">No algorithms returned under current transport.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Algorithm</th>
+                  <th>Version</th>
+                  <th>Availability</th>
+                  <th>Scientific Maturity</th>
+                  <th>Verification &amp; Scope</th>
+                  <th>Required Geometry</th>
+                  <th>Incompatibilities</th>
+                </tr>
+              </thead>
+              <tbody>
+                {effectiveDiscovery.algorithms.map((algo) => (
+                  <tr key={`${algo.id}-${algo.version}`}>
+                    <td>
+                      <strong>{algo.name}</strong>
+                      <div className="field__hint mono">{algo.id}</div>
+                      <div className="field__hint">{algo.description}</div>
+                    </td>
+                    <td className="mono">{algo.version}</td>
+                    <td>
+                      <StatusBadge status={algo.availability} />
+                    </td>
+                    <td>
+                      <StatusBadge status={algo.scientific_maturity} />
+                    </td>
+                    <td>
+                      <StatusBadge status={algo.verification} />
+                      <div className="field__hint">
+                        Scope: {algo.validation_scope || 'Unvalidated (null)'}
+                      </div>
+                    </td>
+                    <td className="mono">{algo.required_geometry}</td>
+                    <td>
+                      {algo.incompatibilities?.length ? (
+                        <ul style={{ margin: 0, paddingLeft: '16px' }}>
+                          {algo.incompatibilities.map((inc, idx) => (
+                            <li key={idx}>{inc}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Clearly Unavailable Future Research Capabilities */}
       <section className="panel stack-sm" aria-labelledby="unavailable-future-heading">

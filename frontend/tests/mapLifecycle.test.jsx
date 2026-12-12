@@ -95,3 +95,29 @@ it('allows page scrolling and resize without delayed Leaflet work after teardown
   expect(() => act(() => vi.runOnlyPendingTimers())).not.toThrow();
   expect(allowedPageScroll).toBe(true);
 });
+
+it.each(['Enter', ' '])('restores the same marker focus after %j activation and leaves external focus alone', (key) => {
+  const select = vi.fn();
+  const view = (selectedObservationId) => (
+    <>
+      <button type="button">Query filters</button>
+      <ObservationMap observations={[west, nearby]} productsByDescriptor={products}
+        selectedObservationId={selectedObservationId} onSelectObservation={select} />
+    </>
+  );
+  const app = render(view(null));
+  const marker = screen.getByRole('button', { name: 'VIIRS nearby' });
+  marker.focus();
+  fireEvent.keyDown(marker, { key });
+  expect(select).toHaveBeenCalledExactlyOnceWith('nearby');
+  app.rerender(view('nearby'));
+  expect(marker).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'VIIRS nearby' })).toHaveFocus();
+
+  const filters = screen.getByRole('button', { name: 'Query filters' });
+  filters.focus();
+  fireEvent.click(screen.getByRole('button', { name: 'MODIS west' }));
+  expect(select).toHaveBeenLastCalledWith('west');
+  app.rerender(view('west'));
+  expect(filters).toHaveFocus();
+});

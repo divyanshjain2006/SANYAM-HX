@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { URL as FileURL } from 'node:url';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import exchanges from '@contracts/examples/synthetic_api_v1.json';
 import { AppRoutes } from '@/App.jsx';
@@ -265,4 +268,237 @@ it('renders a single accessible loading status during the first run lookup', asy
   release();
   expect(await screen.findByTestId('run-summary')).toBeVisible();
   expect(screen.queryByText('Loading processing run…')).toBeNull();
+});
+
+it('shows scoped catalog and fixture counts and retains the chosen theme across routes', async () => {
+  renderRoutes('/');
+  expect(await screen.findByText('Published synthetic run summary')).toBeVisible();
+  expect(screen.getByText('Published synthetic run summary').closest('dd')).toHaveTextContent('6');
+  expect(screen.getByRole('link', { name: 'View example results' })).toHaveAttribute('href', '/runs?example=1');
+  fireEvent.click(button('Light theme'));
+  expect(button('Light theme')).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(button('Menu'));
+  expect(button('Close menu')).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(link('Historical Activity'));
+  expect(await screen.findByRole('heading', { name: 'Historical Fire Activity' })).toBeVisible();
+  expect(screen.getByRole('main')).toHaveFocus();
+  expect(button('Light theme').closest('[data-theme]')).toHaveAttribute('data-theme', 'light');
+});
+
+it('renders a UTC leap-month calendar with missing activity instead of zero and makes no aggregate requests', async () => {
+  const fetch = installFixtureBackend();
+  renderRoutes('/historical', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  await screen.findByText('Backend connected');
+  fireEvent.change(screen.getByLabelText('Month (UTC)'), { target: { value: '2024-02' } });
+  fireEvent.change(screen.getByLabelText('Study region (draft)'), { target: { value: 'Central Australia' } });
+  fireEvent.change(screen.getByLabelText('Sensor (draft)'), { target: { value: 'VIIRS' } });
+  const calendar = screen.getByRole('table', { name: 'February 2024 · UTC' });
+  expect(within(calendar).getAllByText('Activity data unavailable')).toHaveLength(29);
+  expect(within(calendar).getByText('29')).toBeVisible();
+  expect(within(calendar).queryByText('0', { exact: true })).toBeNull();
+  expect(fetch.mock.calls.map(([url]) => new URL(url).pathname).sort()).toEqual(['/api/v1/capabilities', '/health']);
+});
+
+it('stages a rectangular region bound before executing the existing observation query', async () => {
+  const fetch = installFixtureBackend();
+  renderRoutes('/explorer', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  await screen.findByRole('heading', { name: /Accessible Observation List \(2 loaded\)/ });
+  const observationQueries = () => fetch.mock.calls.map(([url]) => new URL(url))
+    .filter((url) => url.pathname === '/api/v1/observations');
+  const before = observationQueries().length;
+  const region = screen.getByLabelText('Study region bounds');
+  const bounds = region.options[1].value;
+  fireEvent.change(region, { target: { value: bounds } });
+  expect(screen.getByLabelText(/^CRS84 BBox/)).toHaveValue(bounds);
+  expect(observationQueries()).toHaveLength(before);
+  fireEvent.click(button('Execute Observation Query'));
+  await waitFor(() => expect(observationQueries().at(-1).searchParams.get('bbox')).toBe(bounds));
+});
+
+it('previews the exact live review body and keeps sensitivity values local', async () => {
+  const fetch = installFixtureBackend();
+  renderRoutes('/studio', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  const centroid = await screen.findByLabelText(/max_centroid_distance_m/);
+  fireEvent.change(centroid, { target: { value: '1250' } });
+  expect(screen.queryByLabelText(/Include incompatible/)).toBeNull();
+  fireEvent.click(screen.getByText('Review request preview'));
+  const preview = JSON.parse(screen.getByText(/"\/parameters"/).textContent);
+  expect(preview.selection.overrides['/parameters'].max_centroid_distance_m).toBe(1250);
+  fireEvent.click(screen.getByText('Sensitivity grid draft'));
+  fireEvent.change(screen.getByLabelText('Centroid thresholds (m)'), { target: { value: '1000, 2000, 2000' } });
+  fireEvent.change(screen.getByLabelText('Acquisition thresholds (s)'), { target: { value: '900, 1800' } });
+  expect(screen.getByText('4 unique threshold combinations in this draft.')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Acquisition thresholds (s)'), { target: { value: '900,' } });
+  expect(screen.getByLabelText('Acquisition thresholds (s)')).toHaveAttribute('aria-invalid', 'true');
+  fireEvent.click(button('Validate Configuration'));
+  expect(await screen.findByTestId('validation-review-result')).toHaveTextContent('BLOCKED');
+  const [, request] = fetch.mock.calls.find(([url]) => url.endsWith('/configurations/validate'));
+  expect(JSON.parse(request.body)).toEqual(preview);
+});
+
+it('loads a comparison only on explicit request and aborts it when switching endpoints', async () => {
+  const fetch = installFixtureBackend();
+  renderRoutes('/runs?example=1', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  await screen.findByTestId('run-summary');
+  const serve = fetch.getMockImplementation();
+  const previous = runRequests(fetch, localEndpoint).filter((url) => decodeURIComponent(url.pathname).endsWith(exampleId)).length;
+  const comparison = screen.getByLabelText('Comparison run ID');
+  fireEvent.change(comparison, { target: { value: exampleId } });
+  expect(runRequests(fetch, localEndpoint).filter((url) => decodeURIComponent(url.pathname).endsWith(exampleId))).toHaveLength(previous);
+  fireEvent.click(button('Load comparison'));
+  const table = await screen.findByRole('region', { name: 'Run comparison table' });
+  expect(within(table).getByRole('row', { name: 'Candidate edges 6 6' })).toBeVisible();
+
+  let pendingSignal;
+  let release;
+  const delayed = new Promise((resolve) => { release = resolve; });
+  fetch.mockImplementation((url, init) => {
+    if (url.startsWith(localEndpoint) && decodeURIComponent(url).endsWith(exampleId)) {
+      pendingSignal = init.signal;
+      return delayed.then(() => serve(url, init));
+    }
+    return serve(url, init);
+  });
+  fireEvent.click(button('Load comparison'));
+  await screen.findByText('Loading comparison run…');
+  const unrelated = 'http://127.0.0.1:9999';
+  fireEvent.change(screen.getByLabelText('API Base URL:'), { target: { value: unrelated } });
+  fireEvent.click(button('Apply Endpoint'));
+  await screen.findByText('Backend connected');
+  expect(pendingSignal.aborted).toBe(true);
+  await act(async () => { release(); await delayed; });
+  expect(screen.queryByRole('region', { name: 'Run comparison table' })).toBeNull();
+  expect(runRequests(fetch, unrelated)).toEqual([]);
+});
+
+it('separates loaded and visible observations through empty continuation pages', async () => {
+  const fetch = installFixtureBackend();
+  const serve = fetch.getMockImplementation();
+  const firstPage = fixtures.synthetic_observations_first_page;
+  const queries = [];
+  fetch.mockImplementation((url, init) => {
+    const target = new URL(url);
+    if (target.pathname !== '/api/v1/observations') return serve(url, init);
+    const cursor = target.searchParams.get('cursor');
+    queries.push(cursor);
+    const page = cursor === null ? firstPage : {
+      items: [], next_cursor: cursor === firstPage.next_cursor ? 'still_more' : null,
+    };
+    return new Response(JSON.stringify(page), { headers: { 'content-type': 'application/json' } });
+  });
+  renderRoutes('/explorer', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  await screen.findByRole('heading', { name: 'Accessible Observation List (2 loaded)' });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'MODIS', exact: true }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'VIIRS', exact: true }));
+  expect(screen.getByText('Display filters hide all loaded observations')).toBeVisible();
+  expect(screen.getByText(/Showing 0 after display filters. API page 1 returned 2/)).toBeVisible();
+  expect(screen.queryByText(/Zero observations matched/)).toBeNull();
+  expect(queries).toEqual([null]);
+
+  fireEvent.click(button('Load next page'));
+  expect(await screen.findByText(/API page 2 returned 0/)).toBeVisible();
+  expect(button('Load next page')).toBeEnabled();
+  fireEvent.click(button('Load next page'));
+  expect(await screen.findByText(/API page 3 returned 0/)).toBeVisible();
+  expect(button('No more pages')).toBeDisabled();
+  expect(screen.getByRole('heading', { name: 'Accessible Observation List (2 loaded)' })).toBeVisible();
+  expect(screen.queryByText(/Zero observations matched/)).toBeNull();
+  expect(queries).toEqual([null, firstPage.next_cursor, 'still_more']);
+});
+
+it('distinguishes a pending first page and an empty page with a cursor from an exhausted empty query', async () => {
+  const fetch = installFixtureBackend();
+  const serve = fetch.getMockImplementation();
+  let releaseFirst;
+  const pendingFirst = new Promise((resolve) => { releaseFirst = resolve; });
+  const emptyPage = (cursor) => new Response(JSON.stringify({ items: [], next_cursor: cursor }), {
+    headers: { 'content-type': 'application/json' },
+  });
+  fetch.mockImplementation((url, init) => {
+    const target = new URL(url);
+    if (target.pathname !== '/api/v1/observations') return serve(url, init);
+    return target.searchParams.has('cursor') ? emptyPage(null) : pendingFirst;
+  });
+  renderRoutes('/explorer', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
+  expect(await screen.findByText(/Waiting for the first API page/)).toBeVisible();
+  expect(screen.queryByText(/End of cursor stream|Zero observations matched/)).toBeNull();
+  releaseFirst(emptyPage('empty_then_more'));
+  expect(await screen.findByText('No observations returned so far')).toBeVisible();
+  expect(screen.queryByText(/Zero observations matched/)).toBeNull();
+  fireEvent.click(button('Load next page'));
+  expect(await screen.findByText('Zero observations matched the current query')).toBeVisible();
+  expect(screen.getByText(/End of cursor stream/)).toBeVisible();
+});
+
+it('moves keyboard focus to main without losing a scoped comparison or dispatching a request', async () => {
+  const fetch = installFixtureBackend();
+  const serve = fetch.getMockImplementation();
+  const secondary = 'run:00000000-0000-4000-8000-000000000021';
+  fetch.mockImplementation((url, init) => {
+    if (!decodeURIComponent(url).endsWith(secondary)) return serve(url, init);
+    const fixture = fixtures.synthetic_run_completed;
+    return new Response(JSON.stringify({ ...fixture, run: { ...fixture.run, run_id: secondary } }), {
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+  const initialUrl = window.location.href;
+  const initialHistoryState = window.history.state;
+  window.history.replaceState(null, '', '/runs');
+  const app = render(
+    <ApiClientProvider initialMode="LIVE_HTTP" initialLiveBaseUrl={localEndpoint}>
+      <BrowserRouter><AppRoutes /></BrowserRouter>
+    </ApiClientProvider>
+  );
+  try {
+    fireEvent.change(screen.getByLabelText('Processing Run ID'), { target: { value: exampleId } });
+    fireEvent.click(button('Load Run'));
+    await screen.findByTestId('run-summary');
+    fireEvent.change(screen.getByLabelText('Comparison run ID'), { target: { value: secondary } });
+    fireEvent.click(button('Load comparison'));
+    await screen.findByRole('region', { name: 'Run comparison table' });
+    await screen.findByRole('heading', { name: /Observation Dispositions \(6 of 6 loaded\)/ });
+    const state = window.history.state;
+    const href = window.location.href;
+    const requestCount = fetch.mock.calls.length;
+    expect(state.usr.runSelection).toEqual({ scope: `LIVE_HTTP::${localEndpoint}`, runId: exampleId });
+    link('Skip to main content').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(window.location.href).toBe(href);
+    expect(window.history.state).toEqual(state);
+    expect(screen.getByRole('region', { name: 'Run comparison table' })).toBeVisible();
+    expect(screen.getByLabelText('Comparison run ID')).toHaveValue(secondary);
+    expect(fetch).toHaveBeenCalledTimes(requestCount);
+  } finally {
+    app.unmount();
+    window.history.replaceState(initialHistoryState, '', initialUrl);
+  }
+});
+
+it('keeps skip-link text contrast at or above 4.5:1 in both themes', async () => {
+  function luminance(rgb) {
+    const [red, green, blue] = rgb.match(/\d+/g).map((channel) => {
+      const value = Number(channel) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  }
+
+  const style = document.createElement('style');
+  style.textContent = readFileSync(new FileURL('../src/index.css', import.meta.url), 'utf8');
+  document.head.append(style);
+  try {
+    renderRoutes('/historical');
+    const skip = await screen.findByRole('link', { name: 'Skip to main content' });
+    function skipContrast() {
+      const { color, backgroundColor } = getComputedStyle(skip);
+      const contrast = [luminance(color), luminance(backgroundColor)];
+      return (Math.max(...contrast) + 0.05) / (Math.min(...contrast) + 0.05);
+    }
+    expect(skipContrast()).toBeGreaterThanOrEqual(4.5);
+    fireEvent.click(button('Light theme'));
+    expect(skipContrast()).toBeGreaterThanOrEqual(4.5);
+  } finally {
+    style.remove();
+  }
 });
