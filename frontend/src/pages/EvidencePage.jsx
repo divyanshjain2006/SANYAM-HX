@@ -147,6 +147,9 @@ export function EvidencePage() {
           <div className="row-wrap">
             <Link {...(isExample ? { to: `/runs?${EXAMPLE_RUN_QUERY}` }
               : runSelectionTarget('/runs', client.scopeKey, activeRunId))} className="btn btn--sm">Back to run results</Link>
+            <Link {...runSelectionTarget('/explorer', client.scopeKey, activeRunId)} className="btn btn--sm">
+              Inspect observations and geometry
+            </Link>
             {isExample && effective.runView.run.data_origin === 'SYNTHETIC' ? (
               <span className="field__hint">Read-only evidence and export metadata for the synthetic demonstration.</span>
             ) : null}
