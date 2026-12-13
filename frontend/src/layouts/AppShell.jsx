@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { TRANSPORT_MODES } from '@/services/apiClient.js';
@@ -7,9 +7,10 @@ import { StatusBadge } from '@/components/StatusBadge.jsx';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/explorer', label: 'Baseline Explorer' },
+  { to: '/explorer', label: 'Fire Explorer' },
   { to: '/studio', label: 'Research Studio' },
   { to: '/runs', label: 'Processing Runs' },
+  { to: '/historical', label: 'Historical Activity' },
   { to: '/evidence', label: 'Evidence & Exports' },
 ];
 
@@ -26,7 +27,9 @@ export function AppShell({ children }) {
     systemStatus,
   } = useApiClient();
 
+  const [lightTheme, setLightTheme] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const mainRef = useRef(null);
   const [endpointDraft, setEndpointDraft] = useState(liveBaseUrl);
   const [endpointError, setEndpointError] = useState(null);
 
@@ -57,18 +60,80 @@ export function AppShell({ children }) {
     setEndpointDraft(check.normalized);
   }
 
+  function handleNavigation(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (navOpen) mainRef.current?.focus();
+    setNavOpen(false);
+  }
+
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
+    <div className="app-shell" data-theme={lightTheme ? 'light' : 'dark'}>
+      <a className="skip-link" href="#main-content" onClick={(event) => {
+        event.preventDefault();
+        // Fragment navigation would replace the router-managed run selection state.
+        mainRef.current?.focus();
+      }}>
         Skip to main content
       </a>
+
+      <header className="app-header">
+        <div className="app-header__inner">
+          <div className="brand">
+            <div className="brand__mark" aria-hidden="true">HX</div>
+            <div>
+              <h1 className="brand__title">SANYAM-HX</h1>
+              <div className="brand__subtitle">
+                Fire observation research
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn--sm nav-toggle"
+            aria-expanded={navOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {navOpen ? 'Close menu' : 'Menu'}
+          </button>
+
+          <nav
+            id="primary-navigation"
+            aria-label="Primary navigation"
+            className={`primary-nav ${navOpen ? 'primary-nav--open' : ''}`}
+          >
+            {NAV_ITEMS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={handleNavigation}
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? 'nav-link--active' : ''}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="app-header__settings">
+            <button type="button" className="btn btn--sm theme-toggle" aria-pressed={lightTheme}
+              onClick={() => setLightTheme((value) => !value)}>
+              Light theme
+            </button>
+          </div>
+        </div>
+      </header>
+
 
       <section
         aria-label="Data origin and transport mode"
         className={`mode-banner ${isSynthetic || syntheticHttp ? 'mode-banner--synthetic' : 'mode-banner--live'}`}
         data-testid="transport-mode-banner"
       >
-        <div>
+        <div className="mode-banner__origin">
           {isSynthetic ? (
             <>
               <strong>SYNTHETIC FIXTURE MODE</strong> — Displaying simulated contract fixtures only (
@@ -90,6 +155,13 @@ export function AppShell({ children }) {
           )}
         </div>
 
+        <div className="row-wrap mode-banner__status" aria-label="Service status" aria-live="polite">
+            <StatusBadge
+              status={systemStatus.health?.status === 'ok' ? 'ok' : 'MISSING'}
+              label={healthStatus}
+            />
+            <StatusBadge status={envLabel} label={`Env: ${envLabel}`} />
+        </div>
         <div className="mode-banner__controls">
           <label htmlFor="transport-mode-select" style={{ fontWeight: 600 }}>
             Transport:
@@ -150,63 +222,12 @@ export function AppShell({ children }) {
           <div
             role="alert"
             data-testid="endpoint-error"
-            style={{ width: '100%', color: '#ffb4b0', fontWeight: 600 }}
+            className="connection-error"
           >
             Invalid API endpoint: {visibleEndpointError}
           </div>
         ) : null}
       </section>
-
-      <header className="app-header">
-        <div className="app-header__inner">
-          <div className="brand">
-            <div>
-              <h1 className="brand__title">SANYAM-HX</h1>
-              <div className="brand__subtitle">
-                MODIS &amp; VIIRS Harmonization Research Platform · Experimental Baseline Explorer
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn--sm nav-toggle"
-            aria-expanded={navOpen}
-            aria-controls="primary-navigation"
-            onClick={() => setNavOpen((v) => !v)}
-          >
-            {navOpen ? 'Close menu' : 'Menu'}
-          </button>
-
-          <nav
-            id="primary-navigation"
-            aria-label="Primary navigation"
-            className={`primary-nav ${navOpen ? 'primary-nav--open' : ''}`}
-          >
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setNavOpen(false)}
-                className={({ isActive }) =>
-                  `nav-link ${isActive ? 'nav-link--active' : ''}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="row-wrap" aria-label="Service status">
-            <StatusBadge
-              status={systemStatus.health?.status === 'ok' ? 'ok' : 'MISSING'}
-              label={healthStatus}
-            />
-            <StatusBadge status={envLabel} label={`Env: ${envLabel}`} />
-          </div>
-        </div>
-      </header>
 
       <div className="safety-strip" role="note" aria-label="Scientific interpretation notice">
         <div className="safety-strip__inner">
@@ -222,7 +243,7 @@ export function AppShell({ children }) {
         </div>
       </div>
 
-      <main id="main-content" className="app-main" tabIndex={-1}>
+      <main ref={mainRef} id="main-content" className="app-main" tabIndex={-1}>
         {children}
       </main>
 

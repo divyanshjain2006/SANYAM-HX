@@ -187,8 +187,13 @@ export function ObservationMap({
     const layerGroup = layersRef.current;
     if (!map || !layerGroup) return;
 
+    const activeElement = document.activeElement;
+    const focusedObservationId = containerRef.current.contains(activeElement)
+      ? activeElement.dataset.observationId
+      : undefined;
     layerGroup.clearLayers();
     const fitCoords = [];
+    let markerToRefocus;
 
     if (Array.isArray(bboxFilter) && bboxFilter.length === 4) {
       for (const rect of bboxToLeafletRectangles(bboxFilter)) {
@@ -299,6 +304,11 @@ export function ObservationMap({
           )
         );
         marker.addTo(layerGroup);
+        const element = marker.getElement();
+        if (element) {
+          element.dataset.observationId = obs.observation_id;
+          if (obs.observation_id === focusedObservationId) markerToRefocus = element;
+        }
         fitCoords.push(latLng);
       }
     }
@@ -309,6 +319,8 @@ export function ObservationMap({
         map.fitBounds(bounds, { maxZoom: 6, padding: [32, 32], animate: false });
       }
     }
+    // Restore the same observation only when reconstruction removed its focused marker.
+    markerToRefocus?.focus({ preventScroll: true });
   }, [
     observations,
     positionedObservations,

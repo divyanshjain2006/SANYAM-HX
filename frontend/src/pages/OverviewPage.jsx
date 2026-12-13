@@ -95,16 +95,48 @@ export function OverviewPage() {
         };
 
   const capabilities = systemStatus.capabilities;
+  const catalogAvailable = !effectiveState.loading && !effectiveState.error;
+  const catalogNames = catalogAvailable ? effectiveState.datasets.map(({ label }) => label) : [];
+  const sources = [...new Set(effectiveState.products.map(({ instrument, platform }) => `${instrument} · ${platform}`))];
+  const fixtureSummary = effectiveState.runView?.summary;
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>SANYAM-HX Overview &amp; System Readiness</h2>
-        <p>
-          Scientifically rigorous, reproducible, and uncertainty-aware harmonization of MODIS and VIIRS
-          active-fire observations.
-        </p>
-      </div>
+      <section className="dashboard-hero" aria-labelledby="overview-heading">
+        <div className="page-header">
+          <p className="section-label">MODIS + VIIRS · Active-fire observations</p>
+          <h2 id="overview-heading">SANYAM-HX Overview &amp; System Readiness</h2>
+          <p>Explore satellite detections, review association methods, and trace results to their source observations.</p>
+          <div className="row-wrap dashboard-actions">
+            <Link to="/explorer" className="btn btn--primary">Open Fire Explorer</Link>
+            <Link to="/studio" className="btn">Configure an experiment</Link>
+            {exampleAvailable && <Link to={`/runs?${EXAMPLE_RUN_QUERY}`} className="dashboard-text-link">View example results</Link>}
+          </div>
+        </div>
+        <div className="dashboard-sources">
+          <h3>Observation sources</h3>
+          {sources.length ? <ul>{sources.map((source) => <li key={source}>{source}</li>)}</ul>
+            : <p>{effectiveState.loading ? 'Discovering products…' : 'No product descriptors available.'}</p>}
+        </div>
+      </section>
+
+      <dl className="metric-grid" aria-label="Loaded catalog and fixture counts">
+        <div className="metric-card"><dt>Dataset revisions loaded</dt>
+          <dd>{catalogAvailable ? effectiveState.datasets.length : '—'}
+            <span className="metric-note">{catalogNames.join(' · ') || (effectiveState.loading ? 'Discovering datasets…' : 'No available dataset labels')}</span>
+          </dd>
+        </div>
+        <div className="metric-card"><dt>Product descriptors loaded</dt>
+          <dd>{catalogAvailable ? effectiveState.products.length : '—'}
+            <span className="metric-note">Records returned by product discovery</span>
+          </dd>
+        </div>
+        <div className="metric-card"><dt>Example candidate associations</dt>
+          <dd>{fixtureSummary?.association_count ?? '—'}
+            <span className="metric-note">{fixtureSummary ? 'Published synthetic run summary' : 'No example summary loaded here'}</span>
+          </dd>
+        </div>
+      </dl>
 
       {systemStatus.error ? (
         <ErrorBanner
@@ -125,7 +157,7 @@ export function OverviewPage() {
         <section className="panel stack-sm" aria-labelledby="purpose-heading">
           <div className="panel__header">
             <h3 id="purpose-heading" className="panel__title">
-              Project Purpose &amp; Current Phase
+              Sensor resolution and study scope
             </h3>
             <StatusBadge status="EXPERIMENTAL" label="Phase 1 · Baseline Explorer" />
           </div>
@@ -134,17 +166,6 @@ export function OverviewPage() {
             detections relate across space, time, geometry quality, and native confidence schemes while
             preserving immutable source observations and explicit missing-data semantics.
           </p>
-          <div className="row-wrap" style={{ paddingTop: '6px' }}>
-            <Link to="/explorer" className="btn btn--primary">
-              Open Baseline Explorer
-            </Link>
-            <Link to="/studio" className="btn">
-              Open Research Studio
-            </Link>
-            <Link to="/runs" className="btn">
-              Inspect Processing Runs
-            </Link>
-          </div>
         </section>
 
         <section className="panel stack-sm" aria-labelledby="capabilities-heading">

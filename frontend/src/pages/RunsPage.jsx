@@ -14,6 +14,7 @@ import { isAbortError } from '@/services/apiErrors.js';
 import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
+import { RunComparison } from '@/components/RunComparison.jsx';
 
 const LIFECYCLE_STATES = ['PLANNED', 'RUNNING', 'COMPLETED', 'FAILED', 'ABORTED'];
 
@@ -391,6 +392,8 @@ export function RunsPage() {
               </div>
             </div>
           </section>
+
+          <RunComparison key={`${client.scopeKey}::${activeRunId}`} client={client} primary={runView} />
 
           <div className="grid-2">
             <section className="panel stack-sm" aria-labelledby="run-assoc-heading">
