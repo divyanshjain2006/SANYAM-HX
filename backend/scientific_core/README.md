@@ -2,9 +2,9 @@
 
 The core admits and preserves records defined by Common Observation Schema
 v0.1.0. It runs in Python 3.12 without application services. These interfaces
-implement record and evidence rules for the approved contract. Numerical
-geometry, satellite product qualification and scientific algorithm validation
-are separate gates.
+implement record and evidence rules for the approved contract and execute
+the experimental ALG-01 centroid comparator. Footprint geometry, product
+qualification and real-data validation have separate gates.
 
 ## Setup and execution
 
@@ -58,7 +58,7 @@ explicitly supplied artifact bytes.
 | `ScientificBundle(payload, artifacts)` | Verify referenced records, origin, source relationships, identities, supplied bytes, provenance, run and configuration compatibility, and association results. Artifact keys resolve only from the caller’s byte mapping, which the bundle retains as an immutable snapshot. |
 | `load_synthetic_bundle()` | Check the approved synthetic graph, source ordinals and original fixture tokens, input manifests, output projections and replay evidence. |
 | `validate_configuration(payload)` | Validate the selected parameter branch and verify or compute its canonical identifier. Preserve the supplied list order in the exchange projection. The identity recipe normalizes declared sets. |
-| `haversine_configuration(...)` | Materialize the experimental inclusive 2,000 m and 1,800 s gates with reported UTC representatives. The caller supplies the method version and radius in metres. |
+| `haversine_configuration(...)` | Materialize the experimental inclusive 2,000 m and 1,800 s gates with reported UTC representatives. The caller supplies the method version, radius in metres and optional exact product descriptor IDs. |
 | `identity`, `sha256_file` | Generate version 1 identities and hash exact source bytes. Identity helpers taking individual fields or mappings expect documented identity preimages. `new_run_id()` generates an independent UUIDv4 attempt identity. |
 | `timestamps.parse_utc`, `timestamps.has_reported_time` | Parse Gregorian UTC Z labels through microsecond precision and check minute-or-finer representative availability. |
 
@@ -79,6 +79,38 @@ config = validate_configuration(bundle.to_dict()["configs"][0])
 print(published.identifier, config.identifier)
 ```
 
+## ALG-01 centroid candidates
+
+```python
+from scientific_core import haversine_configuration, identity, load_synthetic_bundle
+from scientific_core.matching.baseline import ALGORITHM_VERSION, REFERENCE_RADIUS_M, run_baseline
+
+bundle = load_synthetic_bundle()
+config = haversine_configuration(
+    earth_radius_m=REFERENCE_RADIUS_M,
+    algorithm_version=ALGORITHM_VERSION,
+)
+result = run_baseline(bundle, config, run_id=identity.new_run_id())
+print(result.to_dict()["candidate_associations"])
+```
+
+Pass an admitted `ScientificBundle` and a validated `AssociationConfig`.
+`run_baseline` returns an immutable `AssociationResult` containing eligible
+many-to-many edges, one disposition for every supplied observation, and
+an input provenance envelope. `sensitivity_grid` accepts 16 unused attempt
+IDs in distance-major order and yields one result per gate combination.
+For a standard-only study, pass the exact qualified STANDARD descriptor
+IDs as `product_descriptor_ids`. Omission selects the unrestricted baseline
+scope. The configuration helper does not infer processing mode from an
+observation timestamp, sensor or product label. Track D owns canonical
+`ProcessingRun` publication and output artifacts. Effective result
+configurations use identity-v1 set ordering. Hash the whole envelope
+with `sha256(identity.canonical_bytes(result.to_dict()))` for exact
+attempt replay checks. See the [BE-01 canonical publication handoff](../../docs/algorithm/alg01-f-handoff.md#track-d-be-01-canonical-result-publication), the
+[Track A compatibility assessment](../../docs/algorithm/alg01-track-a-compatibility.md),
+[mathematical specification](../../research/mathematical_models/alg01-harmonization.md)
+and [review handoff](../../docs/algorithm/alg01-review.md).
+
 ## Scientific scope and remaining gates
 
 - RFC 8785 preserves code-point distinctions and canonicalizes decoded
@@ -98,10 +130,10 @@ print(published.identifier, config.identifier)
   anchors convey minute precision. A coarse or unresolved time can make
   an association unevaluable. The core performs no interval-aware matching.
 - Configuration validation and checks on supplied result evidence establish
-  contract consistency. Neither association method is executable here.
-  Product-specific confidence schemes, source units, product eligibility,
-  viewing geometry, spherical radius conventions and numerical tolerances
-  require separate qualification.
+  contract consistency. ALG-01 executes only `HAVERSINE_BASELINE` at
+  version `alg-01-v1`. Geometry-based methods require separate numerical
+  validation. Product-specific confidence schemes, source units and viewing
+  geometry require qualified inputs.
 - Geometry checks cover CRS84 exchange constraints, provenance, linked
   support and ring closure. Topology, winding, antimeridian and polar
   geometry, distances and areas need the future geometry implementation.

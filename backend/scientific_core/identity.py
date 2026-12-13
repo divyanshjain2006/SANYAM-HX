@@ -123,8 +123,8 @@ def _ordered_set(values: list[str]) -> list[str]:
     return sorted(values)
 
 
-def config_id(config: Mapping[str, Any]) -> str:
-    """Hash a structurally valid configuration, normalizing only declared sets."""
+def config_identity_payload(config: Mapping[str, Any]) -> dict[str, Any]:
+    """Return the identity-v1 configuration projection with declared sets ordered."""
     payload = deepcopy(_without(config, "config_id"))
     if "product_descriptor_ids" in payload:
         payload["product_descriptor_ids"] = _ordered_set(payload["product_descriptor_ids"])
@@ -148,7 +148,12 @@ def config_id(config: Mapping[str, Any]) -> str:
                 # The independent JS verifier implements this v1 category order explicitly.
                 rule["value"] = _ordered_set(rule["value"])
         payload["native_confidence_filters"] = sorted(filters, key=canonical_bytes)
-    return _hash("config", payload)
+    return payload
+
+
+def config_id(config: Mapping[str, Any]) -> str:
+    """Hash a structurally valid configuration, normalizing only declared sets."""
+    return _hash("config", config_identity_payload(config))
 
 
 def recipe_id(run: Mapping[str, Any]) -> str:

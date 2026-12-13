@@ -1,0 +1,190 @@
+{
+  "data_origin": "SYNTHETIC",
+  "whole_result_encoding": "RFC8785",
+  "publications": [
+    {
+      "scope": "STANDARD",
+      "input_allowlist_permutations": [
+        [
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8"
+        ],
+        [
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe"
+        ]
+      ],
+      "attempt_id": "run:00000000-0000-4000-8000-000000001c21",
+      "effective_configuration": {
+        "schema_version": "0.1.0",
+        "identity_version": "1",
+        "algorithm": "HAVERSINE_BASELINE",
+        "algorithm_version": "alg-01-v1",
+        "maturity": "EXPERIMENTAL",
+        "max_acquisition_delta_s": 1800,
+        "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+        "parameters": {
+          "earth_radius_m": 6371000,
+          "max_centroid_distance_m": 2000
+        },
+        "product_descriptor_ids": [
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8"
+        ],
+        "config_id": "config:51a04a1cb4949094f9bb38351a5364ef425d10eb4782f9c936ab04b86a8fd49f"
+      },
+      "input_records_sha256": "ebbeaaca1d2047e22f446f8ed457bcdb4973b66d7353962707456bec12dcd4ff",
+      "whole_result_sha256": [
+        "45ce52720aabf439bac49cbec1dd9084840342a6bbba2cecdb9154e01a7c2de6",
+        "45ce52720aabf439bac49cbec1dd9084840342a6bbba2cecdb9154e01a7c2de6"
+      ],
+      "different_descriptor_set_sha256": "c3793206235fa2415ecf198c69d2d7547f75af99d63956e67e2b128025e860fa",
+      "different_descriptor_set_config_id": "config:7981f28f072877f9e4abace77820656b5972ba0f7050030817677656a8a87c5d",
+      "different_attempt_sha256": "380b0ba2f9a36fc12e85461a8ec14c2d1223ff7f5a6b4c75209374dac2e57330",
+      "different_attempt_config_id": "config:51a04a1cb4949094f9bb38351a5364ef425d10eb4782f9c936ab04b86a8fd49f",
+      "candidate_edges_sha256": "4a413b0f6db85a9edd14b3ef3a466d8adb38c54863fdcf0f1f39ac917ba2942a",
+      "dispositions_sha256": "59fb3f8e198adabb7986292dc39b63378fbbf90970911fc80db0115a2c82b257",
+      "grid_attempt_ids": [
+        "run:00000000-0000-4000-8000-000000000050",
+        "run:00000000-0000-4000-8000-000000000051",
+        "run:00000000-0000-4000-8000-000000000052",
+        "run:00000000-0000-4000-8000-000000000053",
+        "run:00000000-0000-4000-8000-000000000054",
+        "run:00000000-0000-4000-8000-000000000055",
+        "run:00000000-0000-4000-8000-000000000056",
+        "run:00000000-0000-4000-8000-000000000057",
+        "run:00000000-0000-4000-8000-000000000058",
+        "run:00000000-0000-4000-8000-000000000059",
+        "run:00000000-0000-4000-8000-00000000005a",
+        "run:00000000-0000-4000-8000-00000000005b",
+        "run:00000000-0000-4000-8000-00000000005c",
+        "run:00000000-0000-4000-8000-00000000005d",
+        "run:00000000-0000-4000-8000-00000000005e",
+        "run:00000000-0000-4000-8000-00000000005f"
+      ],
+      "ordered_grid_sha256": [
+        "a061cee70e188f8043665b1c6360641c06c5282c92fdfebfb353578cd5472589",
+        "a061cee70e188f8043665b1c6360641c06c5282c92fdfebfb353578cd5472589"
+      ],
+      "grid_edge_counts": [
+        2,
+        3,
+        3,
+        3,
+        2,
+        4,
+        4,
+        4,
+        2,
+        4,
+        4,
+        4,
+        2,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "scope": "MIXED",
+      "input_allowlist_permutations": [
+        [
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8",
+          "descriptor:9155c1235a301bc1a7b20ba8ce9b0f4d916abd4e11d837347c8eaac329d6e8ef",
+          "descriptor:fa349c5524a58086c14f366d2853c741d7dd0fc1e23130ff7e7a045be35b0851"
+        ],
+        [
+          "descriptor:fa349c5524a58086c14f366d2853c741d7dd0fc1e23130ff7e7a045be35b0851",
+          "descriptor:9155c1235a301bc1a7b20ba8ce9b0f4d916abd4e11d837347c8eaac329d6e8ef",
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe"
+        ]
+      ],
+      "attempt_id": "run:00000000-0000-4000-8000-000000001c21",
+      "effective_configuration": {
+        "schema_version": "0.1.0",
+        "identity_version": "1",
+        "algorithm": "HAVERSINE_BASELINE",
+        "algorithm_version": "alg-01-v1",
+        "maturity": "EXPERIMENTAL",
+        "max_acquisition_delta_s": 1800,
+        "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+        "parameters": {
+          "earth_radius_m": 6371000,
+          "max_centroid_distance_m": 2000
+        },
+        "product_descriptor_ids": [
+          "descriptor:139b5b4aba5a4e5316d2021c30db4977928a174451818fadf21e89e7ddf5a2fe",
+          "descriptor:1ae28328b447eb2d774937ee5faee8317e454322da016fa4f4c18bad15334b1e",
+          "descriptor:4cb03e225c4fbd442cb415963b52e42f8ec3445568cdc90788c370ddfb968248",
+          "descriptor:6101176e13408db20cfce6e6812f2576113e3b8dd19eef77b59004230fefa6d8",
+          "descriptor:9155c1235a301bc1a7b20ba8ce9b0f4d916abd4e11d837347c8eaac329d6e8ef",
+          "descriptor:fa349c5524a58086c14f366d2853c741d7dd0fc1e23130ff7e7a045be35b0851"
+        ],
+        "config_id": "config:137bd8915828ff282fe6dc6f946102ce047c8ae536b4a596b33baefd002d1609"
+      },
+      "input_records_sha256": "ebbeaaca1d2047e22f446f8ed457bcdb4973b66d7353962707456bec12dcd4ff",
+      "whole_result_sha256": [
+        "da7cb2fbe8d94052a297542b02fcc2954915db0fa79582fad77f71285883ab51",
+        "da7cb2fbe8d94052a297542b02fcc2954915db0fa79582fad77f71285883ab51"
+      ],
+      "different_descriptor_set_sha256": "de02523bfb3179a4de7b3c6b53e875cf2c353234fb615e85eae4362e93b461e5",
+      "different_descriptor_set_config_id": "config:87a50d3ffa588921b9921c34cec678b42f2ce38c1634996f7d8c113f4662bd1a",
+      "different_attempt_sha256": "2692d70020c840aa1d353fe0642c26e5bb5037adf3ce57b8e3f00af1846f05cc",
+      "different_attempt_config_id": "config:137bd8915828ff282fe6dc6f946102ce047c8ae536b4a596b33baefd002d1609",
+      "candidate_edges_sha256": "dd5e8a72a0eb983bb5f59bc04d7dd729960ea1c3c3f177378e6d93b0de58b1a1",
+      "dispositions_sha256": "b0bf409f7d1543d80ec19b24dbd9ea7655844f71d84f29ade63a9d26fb8993cf",
+      "grid_attempt_ids": [
+        "run:00000000-0000-4000-8000-000000000050",
+        "run:00000000-0000-4000-8000-000000000051",
+        "run:00000000-0000-4000-8000-000000000052",
+        "run:00000000-0000-4000-8000-000000000053",
+        "run:00000000-0000-4000-8000-000000000054",
+        "run:00000000-0000-4000-8000-000000000055",
+        "run:00000000-0000-4000-8000-000000000056",
+        "run:00000000-0000-4000-8000-000000000057",
+        "run:00000000-0000-4000-8000-000000000058",
+        "run:00000000-0000-4000-8000-000000000059",
+        "run:00000000-0000-4000-8000-00000000005a",
+        "run:00000000-0000-4000-8000-00000000005b",
+        "run:00000000-0000-4000-8000-00000000005c",
+        "run:00000000-0000-4000-8000-00000000005d",
+        "run:00000000-0000-4000-8000-00000000005e",
+        "run:00000000-0000-4000-8000-00000000005f"
+      ],
+      "ordered_grid_sha256": [
+        "e77a74566df218d5aa9ff0abe8f209b1f088f2e5afda4adb037625a7ea582181",
+        "e77a74566df218d5aa9ff0abe8f209b1f088f2e5afda4adb037625a7ea582181"
+      ],
+      "grid_edge_counts": [
+        6,
+        7,
+        7,
+        7,
+        6,
+        9,
+        9,
+        9,
+        6,
+        9,
+        9,
+        9,
+        6,
+        9,
+        9,
+        9
+      ]
+    }
+  ]
+}
