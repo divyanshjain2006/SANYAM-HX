@@ -1,0 +1,191 @@
+{
+  "scope": "SYNTHETIC local Earth Engine API emulation",
+  "hosted_execution": false,
+  "comparator_sha256": "90aedf092247db0ff1dbb8e1626725eb9596241704dd4e417aee89fff34f159b",
+  "observation_geojson_sha256": "8a2ffed41ec0350faac83541378dedaee920d8bb1c9dd34dfd793a5b437b1ed2",
+  "expected_inventory_sha256": "a1f659c99ba4056f588d9197c7de403933bdb3dcffa145e8eebbcd5e448806c7",
+  "analytical_cases": [
+    {
+      "name": "coincident",
+      "left": [
+        30,
+        25
+      ],
+      "right": [
+        30,
+        25
+      ],
+      "expected_rad": 0,
+      "actual_rad": 0,
+      "absolute_tolerance_rad": 0
+    },
+    {
+      "name": "small angle",
+      "left": [
+        0,
+        0
+      ],
+      "right": [
+        0.000001,
+        0
+      ],
+      "expected_rad": 1.7453292519943295e-8,
+      "actual_rad": 1.7453292519943295e-8,
+      "absolute_tolerance_rad": 1e-20
+    },
+    {
+      "name": "opposite hemispheres",
+      "left": [
+        30,
+        -60
+      ],
+      "right": [
+        30,
+        60
+      ],
+      "expected_rad": 2.0943951023931953,
+      "actual_rad": 2.0943951023931953,
+      "absolute_tolerance_rad": 2e-15
+    },
+    {
+      "name": "antipodal",
+      "left": [
+        0,
+        0
+      ],
+      "right": [
+        180,
+        0
+      ],
+      "expected_rad": 3.141592653589793,
+      "actual_rad": 3.141592653589793,
+      "absolute_tolerance_rad": 2e-15
+    },
+    {
+      "name": "near antipodal",
+      "left": [
+        0,
+        0
+      ],
+      "right": [
+        179.999999,
+        0
+      ],
+      "expected_rad": 3.1415926361365005,
+      "actual_rad": 3.1415926361365005,
+      "absolute_tolerance_rad": 2e-15
+    },
+    {
+      "name": "antimeridian",
+      "left": [
+        179.99,
+        0
+      ],
+      "right": [
+        -179.99,
+        0
+      ],
+      "expected_rad": 0.00034906585039886593,
+      "actual_rad": 0.0003490658503990891,
+      "absolute_tolerance_rad": 2e-15
+    }
+  ],
+  "grid": [
+    {
+      "distance_m": 500,
+      "time_s": 300,
+      "edge_count": 1,
+      "pair_list_sha256": "f61e70945f6f5839bcf8f3d4a803ed38d2e9b773562422e68eb14e4320106678"
+    },
+    {
+      "distance_m": 500,
+      "time_s": 900,
+      "edge_count": 2,
+      "pair_list_sha256": "efb03a722d3c72a252819151ab88e750bc34aa4ce7e551710fafc8ced49dd73b"
+    },
+    {
+      "distance_m": 500,
+      "time_s": 1800,
+      "edge_count": 3,
+      "pair_list_sha256": "7406b6e05c6406865c45a5a9519714cd6c465d2391dc0a30766961ebc91d1229"
+    },
+    {
+      "distance_m": 500,
+      "time_s": 3600,
+      "edge_count": 4,
+      "pair_list_sha256": "fc5436051f1e409f6f3bbaf90103a01541fb6ae24655f17d9ad70746b34bb1b2"
+    },
+    {
+      "distance_m": 1000,
+      "time_s": 300,
+      "edge_count": 2,
+      "pair_list_sha256": "f9b083ff06d4f15d25a4d5f7ea277def4550ca77ed2831ee10687aba7b66625c"
+    },
+    {
+      "distance_m": 1000,
+      "time_s": 900,
+      "edge_count": 4,
+      "pair_list_sha256": "cf548178cc187f92b3f1d40fa5105ea760beef839de3d1a12c57d98d180ad3aa"
+    },
+    {
+      "distance_m": 1000,
+      "time_s": 1800,
+      "edge_count": 6,
+      "pair_list_sha256": "4c3d32c681dc1ba49e90185de350229dc3ac21dbf07fa832e891d984e7bcdb9a"
+    },
+    {
+      "distance_m": 1000,
+      "time_s": 3600,
+      "edge_count": 8,
+      "pair_list_sha256": "963ceec8978f33de25cf970a5857988f4ba5328f659afb21f8f9cb7f8433c3cd"
+    },
+    {
+      "distance_m": 2000,
+      "time_s": 300,
+      "edge_count": 3,
+      "pair_list_sha256": "bd382468b0d1fb82c9c5bc9b27fed2b0aa02219accdeee05101b95ed08d5ce38"
+    },
+    {
+      "distance_m": 2000,
+      "time_s": 900,
+      "edge_count": 6,
+      "pair_list_sha256": "6338d37bc6c54cf83ff88bb51f988c6c50b1008a4eae5bcabcd3382d50ec7cab"
+    },
+    {
+      "distance_m": 2000,
+      "time_s": 1800,
+      "edge_count": 9,
+      "pair_list_sha256": "4960b3efa7a1dfb18a154def12dd104ae3a5fd608a0bb9191f2f7c6ddbfbdfbe"
+    },
+    {
+      "distance_m": 2000,
+      "time_s": 3600,
+      "edge_count": 12,
+      "pair_list_sha256": "6d8eaff307335c37d7a02659afc5d8f28cd6b4211d3a584ec984b4154b1ec0fe"
+    },
+    {
+      "distance_m": 5000,
+      "time_s": 300,
+      "edge_count": 4,
+      "pair_list_sha256": "501450c1b8a3d43f472a2c61f91a56a88a443bafb50212ffe9013dbb954e2f87"
+    },
+    {
+      "distance_m": 5000,
+      "time_s": 900,
+      "edge_count": 8,
+      "pair_list_sha256": "0c16bb3e90d041559e3c92d53cac004a915d2518c16c820b7da2171d8e406e8b"
+    },
+    {
+      "distance_m": 5000,
+      "time_s": 1800,
+      "edge_count": 12,
+      "pair_list_sha256": "1877cfb31ef4956010dbdf453162d61a01c542491f70f52c9b6ac55be9e59a4b"
+    },
+    {
+      "distance_m": 5000,
+      "time_s": 3600,
+      "edge_count": 16,
+      "pair_list_sha256": "3c37dd78d523fe14dc5a5726271f5b3fe579d2c872dcab801fb33b7af3ff8ca1"
+    }
+  ]
+}
