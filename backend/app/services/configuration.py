@@ -1,12 +1,12 @@
 """Resolve and validate scientific configuration, including the execution gate."""
 
-from typing import NoReturn
+from collections.abc import Callable
 
 from backend.app.repositories import DatasetSnapshot, ReadRepository
 from backend.scientific_core import ScientificError, validate_configuration
 from backend.scientific_core.configuration import footprint_meets_config, has_modis_viirs_pair
 
-from .catalog import Catalog
+from .catalog import resolve_dataset
 from .errors import ProblemError, issue, not_found
 
 _EXPERIMENTAL = {
@@ -76,8 +76,13 @@ def _dataset_issue(
 
 
 class Configurations:
-    def __init__(self, repository: ReadRepository, catalog: Catalog) -> None:
-        self._catalog = catalog
+    def __init__(
+        self,
+        repository: ReadRepository,
+        can_execute: Callable[[str, dict], bool] | None = None,
+    ) -> None:
+        self._repository = repository
+        self._can_execute = can_execute
         self._algorithms = tuple(repository.catalog("listAlgorithms"))
         self._presets = {
             row["id"]: row["configuration"] for row in repository.catalog("listPresets")
@@ -95,6 +100,17 @@ class Configurations:
             }
 
         constraint = _dataset_issue(resolved, dataset, self._algorithms, field)
+        if (
+            constraint is None
+            and self._can_execute is not None
+            and self._can_execute(dataset.detail["item"]["id"], resolved)
+        ):
+            return {
+                "configuration": resolved,
+                "verdict": "ADMISSIBLE",
+                "issues": [],
+                "warnings": [_EXPERIMENTAL],
+            }
         return {
             "configuration": resolved,
             "verdict": "BLOCKED" if constraint is None else "INCOMPATIBLE",
@@ -103,7 +119,7 @@ class Configurations:
         }
 
     def review(self, body: dict) -> dict:
-        dataset = self._catalog.dataset(body["dataset_id"])
+        dataset = resolve_dataset(self._repository, body["dataset_id"])
         selection = body["selection"]
         if "configuration" in selection:
             return self._review(dataset, selection["configuration"], "/selection/configuration")
@@ -115,8 +131,11 @@ class Configurations:
         candidate.update({pointer[1:]: value for pointer, value in selection["overrides"].items()})
         return self._review(dataset, candidate, "/selection/overrides")
 
-    def reject_submission(self, body: dict) -> NoReturn:
-        dataset = self._catalog.dataset(body["dataset_id"])
-        result = self._review(dataset, body["configuration"], "/configuration")
+    def submission(
+        self, dataset: DatasetSnapshot, configuration: dict, *, allow_replay: bool = False
+    ) -> dict:
+        result = self._review(dataset, configuration, "/configuration")
+        if result["verdict"] == "ADMISSIBLE" or (allow_replay and result["verdict"] == "BLOCKED"):
+            return result["configuration"]
         problem = result["issues"][0]
         raise ProblemError(problem["code"], problem["message"], issues=(problem,))
