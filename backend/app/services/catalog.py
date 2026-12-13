@@ -107,25 +107,34 @@ def _filter_observations(dataset: DatasetSnapshot, filters: dict) -> Iterable[di
         yield row
 
 
+def resolve_dataset(repository: ReadRepository, dataset_id: str) -> DatasetSnapshot:
+    value = repository.dataset(dataset_id)
+    if value is None:
+        raise not_found()
+    return value
+
+
 class Catalog:
     def __init__(self, repository: ReadRepository, pages: Pages) -> None:
         self._repository = repository
         self._pages = pages
 
     def dataset(self, dataset_id: str) -> DatasetSnapshot:
-        value = self._repository.dataset(dataset_id)
-        if value is None:
-            raise not_found()
-        return value
+        return resolve_dataset(self._repository, dataset_id)
 
     def catalog_page(self, operation: str, *, limit: int, cursor: str | None) -> dict:
         columns = CATALOG_KEYS[operation]
         return self._pages.page(
-            self._repository.catalog(operation),
+            lambda: self._repository.catalog(operation),
             key=lambda row: tuple(row[column] for column in columns),
-            scope=(operation, self._repository.snapshot, list(columns)),
+            scope=(
+                operation,
+                self._repository.snapshot,
+                list(columns),
+            ),
             limit=limit,
             cursor=cursor,
+            retain_snapshot=True,
         )
 
     def observation_page(
@@ -181,9 +190,16 @@ class Catalog:
             raise ProblemError("RESULTS_NOT_READY", "Published results are unavailable.")
         columns = RESULT_KEYS[operation]
         return self._pages.page(
-            self._repository.results(operation, run_id),
+            lambda: self._repository.results(operation, run_id),
             key=lambda row: tuple(row[column] for column in columns),
-            scope=(operation, self._repository.snapshot, list(columns), view["dataset_id"], run_id),
+            scope=(
+                operation,
+                self._repository.snapshot,
+                list(columns),
+                view["dataset_id"],
+                run_id,
+            ),
             limit=limit,
             cursor=cursor,
+            retain_snapshot=operation == "listEvidence",
         )
