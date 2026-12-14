@@ -42,6 +42,7 @@ STOP_REASONS = {
     "QUOTA_FAILURE": "BATCH_STOPPED_QUOTA",
     "AUTH_OR_QUOTA_UNRESOLVED": "BATCH_STOPPED_AUTH_OR_QUOTA_UNRESOLVED",
     "CREDENTIAL_EXPOSURE": "BATCH_STOPPED_CREDENTIAL_EXPOSURE",
+    "CANCELLED": "BATCH_STOPPED_CANCELLED",
 }
 _RESPONSE_REASONS = frozenset(STOP_REASONS) | {
     "MALFORMED_RESPONSE",
@@ -74,6 +75,10 @@ class BodyReader(Protocol):
         ...
 
 
+class Cancelled(Exception):
+    """The caller cancelled the supervised exchange."""
+
+
 class IncompleteBody(Exception):
     """The adapter could not verify end-of-body framing."""
 
@@ -83,6 +88,8 @@ class Response:
     status: int
     headers: tuple[tuple[str, str], ...]
     read: BodyReader
+    headers_complete: bool = True
+    header_failure: Exception | None = None
 
 
 class SyntheticExchange(Protocol):
@@ -375,7 +382,14 @@ def receive(
             # Failure receipts can carry partial metadata, so they share this boundary.
             snapshot = replace(pending)
             _require_credential_free_fields(snapshot, token, reflections)
-            checked = snapshot
+            if response.headers_complete is True and response.header_failure is None:
+                checked = snapshot
+        if checked is None:
+            # A lost declaration in a truncated wire block could have made an
+            # otherwise allowlisted value sensitive. Withhold the whole block.
+            if response.header_failure is not None:
+                raise response.header_failure
+            raise ResponseFailure("MALFORMED_RESPONSE")
         if stop is None:
             check_deadline(clock, deadline)
             if 300 <= status < 400:
@@ -434,18 +448,22 @@ def receive(
             checked = None
             metadata.diagnostic = stop
             raise ResponseFailure("CREDENTIAL_EXPOSURE") from None
+        if isinstance(error, Cancelled):
+            reason = "CANCELLED"
+        elif isinstance(error, IncompleteBody):
+            reason = "TRUNCATED_RESPONSE"
+        elif isinstance(error, TimeoutError):
+            metadata.diagnostic = "DEADLINE_EXCEEDED"
+        elif isinstance(error, ssl.SSLError):
+            metadata.diagnostic = "TLS_FAILURE"
+        elif stop and isinstance(error, (OSError, EOFError)):
+            metadata.diagnostic = "TRANSPORT_FAILURE"
         if stop:
-            if stop != reason:
+            if stop != reason and metadata.diagnostic is None:
                 metadata.diagnostic = reason or "MALFORMED_RESPONSE"
             raise ResponseFailure(stop) from None
         if reason:
             raise ResponseFailure(reason) from None
-        if isinstance(error, IncompleteBody):
-            raise ResponseFailure("TRUNCATED_RESPONSE") from None
-        if isinstance(error, TimeoutError):
-            metadata.diagnostic = "DEADLINE_EXCEEDED"
-        elif isinstance(error, ssl.SSLError):
-            metadata.diagnostic = "TLS_FAILURE"
         raise ResponseFailure("TRANSPORT_FAILURE") from None
     finally:
         metadata.response_fields = checked

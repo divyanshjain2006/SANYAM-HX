@@ -24,6 +24,7 @@ from .transport import (
     STOP_REASONS,
     AdmittedBody,
     CredentialProvider,
+    Response,
     ResponseFailure,
     ResponseMetadata,
     SyntheticCredential,
@@ -38,22 +39,23 @@ def _utc_now() -> str:
 
 def _start_attempt(
     request: Request,
-    transport: SyntheticTransport,
+    exchange: Callable[[float], Response],
     credential: SyntheticCredential,
     clock: Callable[[], float],
-    deadline_seconds: int,
+    deadline_seconds: float,
     byte_cap: int,
+    hard_deadline: float = float("inf"),
 ) -> tuple[Receipt, AdmittedBody | None]:
     started_at = _utc_now()
     started = clock()
-    deadline = started + deadline_seconds
+    deadline = min(started + deadline_seconds, hard_deadline)
     metadata = ResponseMetadata()
     receipt = Receipt(
         request, "FAILED", "TRANSPORT_FAILURE", started_at=started_at, response=metadata
     )
     try:
         body = receive(
-            lambda: transport.get(request, credential, deadline),
+            lambda: exchange(deadline),
             credential,
             metadata,
             deadline=deadline,
@@ -99,6 +101,37 @@ def run_pilot(
     except Exception:
         raise PermissionError("Synthetic credential provision failed.") from None
 
+    def attempt(request: Request, cap: int) -> tuple[Receipt, AdmittedBody | None]:
+        return _start_attempt(
+            request,
+            lambda deadline: transport.get(request, credential, deadline),
+            credential,
+            clock,
+            scope.deadline_seconds,
+            cap,
+        )
+
+    return _run_authorized(
+        attempt,
+        store,
+        scope=scope,
+        notices=notices,
+        source_revision=source_revision,
+    )
+
+
+def _run_authorized(
+    attempt: Callable[[Request, int], tuple[Receipt, AdmittedBody | None]],
+    store: SyntheticAssetStore,
+    *,
+    scope: Scope,
+    notices: tuple[CoverageNotice, ...],
+    source_revision: str | None,
+    stop_requested: Callable[[], str | None] | None = None,
+    record: Callable[[Receipt], None] | None = None,
+    run_id: str | None = None,
+    require_media_type: bool = False,
+) -> dict[str, Any]:
     receipts = []
     eligible: dict[str, Eligibility] = {}
     stop = None
@@ -106,21 +139,19 @@ def run_pilot(
     remaining_rows = scope.max_logical_rows
     for request in scope.requests:
         eligibility = eligible.get(request.source)
-        skip = stop or (
-            eligibility.reason if eligibility and eligibility.reason != "ELIGIBLE" else None
+        skip = (
+            stop
+            or (stop_requested() if stop_requested is not None else None)
+            or (eligibility.reason if eligibility and eligibility.reason != "ELIGIBLE" else None)
         )
         if skip:
-            receipts.append(Receipt(request, "UNATTEMPTED", skip, eligibility=eligibility))
+            skipped = Receipt(request, "UNATTEMPTED", skip, eligibility=eligibility)
+            receipts.append(skipped)
+            if record is not None:
+                record(skipped)
             continue
 
-        receipt, body = _start_attempt(
-            request,
-            transport,
-            credential,
-            clock,
-            scope.deadline_seconds,
-            min(request.byte_limit, remaining_bytes),
-        )
+        receipt, body = attempt(request, min(request.byte_limit, remaining_bytes))
         receipts.append(receipt)
         receipt.eligibility = eligibility
         metadata = receipt.response
@@ -132,7 +163,9 @@ def run_pilot(
             row_cap = min(remaining_rows, request.row_limit)
             records = None
             try:
-                if response_fields.media_type == "unsupported":
+                if response_fields.media_type == "unsupported" or (
+                    require_media_type and response_fields.media_type is None
+                ):
                     raise CsvFailure("MALFORMED_RESPONSE")
                 records = parse_csv(
                     body.data,
@@ -168,6 +201,8 @@ def run_pilot(
                     receipt.reason = "VALIDATED_AVAILABILITY"
             metadata.rejected_bytes = metadata.received_bytes - metadata.admitted_bytes
 
+        if record is not None:
+            record(receipt)
         stop = STOP_REASONS.get(receipt.reason)
         if not request.platforms and receipt.disposition != "SUCCEEDED" and not stop:
             stop = "AVAILABILITY_GATE_FAILED"
@@ -175,7 +210,7 @@ def run_pilot(
     return build_manifest(
         receipts,
         notices,
-        run_id=str(uuid4()),
+        run_id=run_id or str(uuid4()),
         source_revision=source_revision,
         python_version=python_version(),
         logical_rows_charged=scope.max_logical_rows - remaining_rows,
