@@ -1,17 +1,28 @@
 """Orchestrate accepted scientific adapters without implementing scientific methods."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 
+from backend.app.persistence.attempt_inputs import (
+    ALG01_METHOD,
+    AttemptPin,
+    checked_qc_ids,
+    effective_configuration,
+)
+from backend.app.persistence.execution_origin import (
+    ORIGIN_FIELD,
+    execution_origin,
+    validate_execution_origin,
+)
 from backend.app.persistence.repository import DurableRepository
 from backend.app.persistence.results import AssociationOutput as AssociationOutput
-from backend.app.persistence.results import FingerprintVerifier
+from backend.app.persistence.results import FingerprintVerifier, ScopedFingerprintVerifier
 from backend.app.persistence.sqlite import SQLiteStore, StateConflict, checksum
-from backend.scientific_core import SCHEMA_VERSION, Record, ScientificBundle
+from backend.scientific_core import SCHEMA_VERSION, Record, ScientificBundle, ScientificError
 from backend.scientific_core.identity import canonical_bytes, new_run_id, recipe_id
-from backend.scientific_core.provenance import artifact_bytes, verify_bytes
+from backend.scientific_core.matching.baseline import prepare_input_fingerprint, run_baseline
 from backend.scientific_core.timestamps import parse_utc
 
 from .catalog import resolve_dataset
@@ -60,11 +71,29 @@ class ScientificAssociationMethod(Protocol):
     ) -> ScientificAssociationResult: ...
 
 
+class ScientificFingerprintPreparation(Protocol):
+    def __call__(
+        self,
+        bundle: ScientificBundle,
+        config: Record,
+        *,
+        qc_exclusion_ids: Iterable[str] = (),
+    ) -> tuple[str, str]: ...
+
+
 @dataclass(frozen=True, slots=True)
 class ScientificCoreAdapter:
-    """Bridge a reviewed core callable; an explicit QC policy is a future integration gate."""
+    """Bridge a reviewed core callable with an optional scoped verification interface."""
 
     method: ScientificAssociationMethod
+    prepare_fingerprint: ScientificFingerprintPreparation | None = None
+
+    def verify_selected_fingerprint(
+        self, inputs: ScientificBundle, configuration: Record, qc_ids: tuple[str, ...]
+    ) -> tuple[str, str]:
+        if self.prepare_fingerprint is None:
+            raise ValueError("The scientific adapter has no preparation interface.")
+        return self.prepare_fingerprint(inputs, configuration, qc_exclusion_ids=qc_ids)
 
     def execute(
         self,
@@ -73,10 +102,21 @@ class ScientificCoreAdapter:
         run_id: str,
         selected_observation_ids: tuple[str, ...],
     ) -> AssociationOutput:
-        # The scientific callable receives the whole admitted universe so it can explain exclusions.
-        result = self.method(inputs, configuration, run_id=run_id, qc_exclusion_ids=()).to_dict()
+        return self.execute_pinned(inputs, configuration, run_id, ())
+
+    def execute_pinned(
+        self,
+        inputs: ScientificBundle,
+        configuration: Record,
+        run_id: str,
+        qc_ids: tuple[str, ...],
+    ) -> AssociationOutput:
+        # Give the engine the full admitted universe, including observations it may exclude.
+        result = self.method(
+            inputs, configuration, run_id=run_id, qc_exclusion_ids=qc_ids
+        ).to_dict()
         provenance = result["provenance"]
-        if provenance["selected_qc_exclusion_ids"] != []:
+        if provenance["selected_qc_exclusion_ids"] != list(qc_ids):
             raise ValueError("The method used an unpinned QC exclusion policy.")
         return AssociationOutput(
             result["candidate_associations"], result["dispositions"], provenance
@@ -91,16 +131,36 @@ class Method:
     dependency_versions: tuple[tuple[str, str], ...]
     adapter: AssociationAdapter
     verify_fingerprint: FingerprintVerifier | None = None
+    qc_exclusion_ids: tuple[str, ...] | None = None
+
+    @property
+    def scoped_verifier(self) -> ScopedFingerprintVerifier | None:
+        if (
+            isinstance(self.adapter, ScientificCoreAdapter)
+            and self.adapter.prepare_fingerprint is not None
+        ):
+            return self.adapter.verify_selected_fingerprint
+        return None
 
     @property
     def ready(self) -> bool:
+        if (self.algorithm, self.version) == ALG01_METHOD:
+            return (
+                isinstance(self.adapter, ScientificCoreAdapter)
+                and self.adapter.method is run_baseline
+                and self.adapter.prepare_fingerprint is prepare_input_fingerprint
+                and self.verify_fingerprint is None
+                and self.qc_exclusion_ids is not None
+            )
         return self.verify_fingerprint is not None or not isinstance(
             self.adapter, ScientificCoreAdapter
         )
 
     @property
     def publication_profile(self) -> str:
-        return "verified-method" if self.verify_fingerprint is not None else "synthetic"
+        if self.verify_fingerprint is not None or self.scoped_verifier is not None:
+            return "verified-method"
+        return "synthetic"
 
 
 class Execution:
@@ -147,19 +207,48 @@ class Execution:
         config = self.configurations.submission(dataset, config, allow_replay=True)
         item = dataset.detail["item"]
         manifest = item["manifest"]
-        digest = checksum(canonical_bytes([dataset_id, manifest, config["config_id"], label]))
+        selected_method = method_for(config)
+        method = self.methods.get(selected_method)
+        identity = [dataset_id, manifest, config["config_id"], label]
+        qc_ids: tuple[str, ...] | None = None
+        if (
+            selected_method == ALG01_METHOD
+            and method is not None
+            and method.qc_exclusion_ids is not None
+        ):
+            qc_ids = tuple(sorted(method.qc_exclusion_ids))
+            identity.append(list(qc_ids))
+        digest = checksum(canonical_bytes(identity))
         scope = "local-synthetic"
         replay = self.store.replay(scope, key, digest)
         if replay is not None:
             return replay
-        if not self.available(dataset_id, config):
+        if item["data_origin"] != "SYNTHETIC" or not self.available(dataset_id, config):
             raise ProblemError("CAPABILITY_UNAVAILABLE", "Numerical execution is unavailable.")
-        method = self.methods[method_for(config)]
-        qualification = self.store.qualification(dataset_id, method_for(config))
+        assert method is not None
+        qualification = self.store.qualification(dataset_id, selected_method)
         assert qualification is not None  # Qualifications are append-only.
-        inputs = [manifest, self.store.revision(dataset_id)]
+        revision = self.store.revision(dataset_id)
+        inputs = [manifest, revision]
         if qualification not in inputs:
             inputs.append(qualification)
+        pin = None
+        if qc_ids is not None:
+            verifier = method.scoped_verifier
+            assert verifier is not None
+            bundle = self.store.inputs(dataset_id)
+            try:
+                qc_ids = checked_qc_ids(bundle, qc_ids)
+                effective = effective_configuration(Record("AssociationConfig", config))
+                fingerprint = verifier(bundle, effective, qc_ids)
+            except (ScientificError, ValueError) as err:
+                raise ProblemError("INVALID_PARAMETER", "INT-01 input preparation failed.") from err
+            pin = AttemptPin(dataset_id, revision["ref"], revision["sha256"], qc_ids, fingerprint)
+            inputs.append(pin.artifact)
+        parameters = {"publication_profile": method.publication_profile}
+        origin = execution_origin(selected_method, method.publication_profile)
+        if origin is not None:
+            parameters[ORIGIN_FIELD] = origin
         run = {
             "run_id": new_run_id(),
             "schema_version": SCHEMA_VERSION,
@@ -171,7 +260,7 @@ class Execution:
             "algorithm_versions": {method.algorithm: method.version},
             "source_commit": method.source_commit,
             "dependency_versions": dict(method.dependency_versions),
-            "execution_parameters": {"publication_profile": method.publication_profile},
+            "execution_parameters": parameters,
             "status": "PLANNED",
             "created_at": self.clock(),
             "started_at": None,
@@ -192,7 +281,7 @@ class Execution:
             "failure": None,
         }
         # A single trusted loopback deployment is the only admitted caller scope.
-        return self.store.admit(scope, key, digest, view, label)
+        return self.store.admit(scope, key, digest, view, label, input_pin=pin)
 
     def execute(self, run_id: str) -> dict:
         """Claim PLANNED once. Cancellation or another claim wins by compare-and-set."""
@@ -201,7 +290,9 @@ class Execution:
             raise StateConflict("Only a planned attempt can be claimed.")
         self._state(view, "PLANNED", "RUNNING")
         try:
-            inputs = self.store.inputs(view["dataset_id"])
+            validate_execution_origin(view)
+            admitted = self.store.attempt_inputs(run_id)
+            inputs = admitted.bundle
             config = Record("AssociationConfig", view["configuration"])
             method = self.methods[method_for(view["configuration"])]
             if not self.available(view["dataset_id"], view["configuration"]) or (
@@ -213,8 +304,16 @@ class Execution:
                 .get("publication_profile", "synthetic")
             ):
                 raise ValueError("The pinned execution environment is unavailable.")
-            for entry in view["run"]["inputs"]:
-                verify_bytes(artifact_bytes(inputs.artifacts, entry["ref"]), entry["sha256"])
+            if admitted.pin is not None:
+                config = effective_configuration(config)
+                verifier = method.scoped_verifier
+                if (
+                    verifier is None
+                    or verifier(inputs, config, admitted.pin.qc_ids) != admitted.pin.fingerprint
+                ):
+                    raise ValueError(
+                        "Pinned method input fingerprint differs from the admitted inputs."
+                    )
             descriptors = config.data.get("product_descriptor_ids")
             selected = tuple(
                 sorted(
@@ -226,13 +325,21 @@ class Execution:
         except Exception:
             return self._fail(view, "INPUT_INTEGRITY_FAILED")
         try:
-            output = method.adapter.execute(inputs, config, run_id, selected)
+            if admitted.pin is None:
+                output = method.adapter.execute(inputs, config, run_id, selected)
+            else:
+                assert isinstance(method.adapter, ScientificCoreAdapter)
+                output = method.adapter.execute_pinned(inputs, config, run_id, admitted.pin.qc_ids)
         except Exception:
             return self._fail(view, "PROCESSING_FAILED")
         try:
             finished = max(self.clock(), view["run"]["started_at"], key=parse_utc)
             return self.store.complete(
-                run_id, finished, output, verify_fingerprint=method.verify_fingerprint
+                run_id,
+                finished,
+                output,
+                verify_fingerprint=method.verify_fingerprint,
+                verify_selected_fingerprint=method.scoped_verifier,
             )
         except StateConflict:
             return self._attempt(run_id)

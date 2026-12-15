@@ -13,12 +13,26 @@ from backend.app.repositories import RESULT_KEYS, DatasetSnapshot
 from backend.app.schemas.contract import get_contract
 from backend.app.services.errors import ProblemError
 from backend.scientific_core import Record, ScientificBundle, parse_json
-from backend.scientific_core.identity import canonical_bytes
+from backend.scientific_core.identity import canonical_bytes, recipe_id
 from backend.scientific_core.provenance import artifact_bytes, verify_bytes
 
+from .attempt_inputs import (
+    ALG01_METHOD,
+    INPUT_PIN_PREFIX,
+    AttemptInputs,
+    AttemptPin,
+    checked_qc_ids,
+)
+from .execution_origin import validate_execution_origin
 from .migrations import MIGRATIONS
 from .publication import ACQUISITION_PROJECTION, AcquisitionPublication, acquisition_record
-from .results import AssociationOutput, FingerprintVerifier, prepare_publication
+from .results import (
+    AssociationOutput,
+    FingerprintVerifier,
+    ScopedFingerprintVerifier,
+    prepare_publication,
+    same_json,
+)
 
 _APPLICATION_ID = 0x53484D58
 
@@ -40,6 +54,36 @@ def publication_summary(edges: Sequence[dict], dispositions: Sequence[dict]) -> 
         "unevaluated_observation_count": sum(
             row["state"] == "NOT_EVALUATED" for row in dispositions
         ),
+    }
+
+
+def _admission_rows(run: dict) -> dict[str, list[dict]]:
+    metadata = {"run_id": run["run_id"], "data_origin": run["data_origin"]}
+    return {
+        "listEvidence": [
+            {
+                **metadata,
+                "id": "input-manifest",
+                "kind": "INPUT_MANIFEST",
+                "artifact": run["manifest"],
+                "description": "Immutable registered input manifest.",
+            }
+        ],
+        "listExports": [
+            {
+                **metadata,
+                "format": kind,
+                "status": "NOT_IMPLEMENTED",
+                "schema_version": run["schema_version"],
+                "config_id": run["config_id"],
+                "artifact": None,
+                "media_type": None,
+                "crs": None,
+                "unit_note": "No file was generated.",
+                "limitations": [],
+            }
+            for kind in ("CSV", "GEOPACKAGE")
+        ],
     }
 
 
@@ -341,6 +385,57 @@ class SQLiteStore:
             raise ValueError("Stored inputs do not match their registered revision.")
         return ScientificBundle(bundle, artifacts | {revision_ref: revision})
 
+    def attempt_inputs(self, run_id: str) -> AttemptInputs:
+        """Resolve scientific inputs by attempt, including the durable INT-01 selection."""
+        with self.transaction() as db:
+            row = db.execute("SELECT view FROM processing_runs WHERE id = ?", (run_id,)).fetchone()
+            if row is None:
+                raise ValueError("Unknown processing attempt.")
+            return self._attempt_inputs(db, parse_json(row[0]))
+
+    def _attempt_inputs(self, db: sqlite3.Connection, view: dict) -> AttemptInputs:
+        bundle = self._inputs(db, view["dataset_id"])
+        run = view["run"]
+        entries = run["inputs"]
+        config = view["configuration"]
+        scoped = (config["algorithm"], config["algorithm_version"]) == ALG01_METHOD
+        pin = None
+        if scoped:
+            pins = [
+                entry
+                for entry in entries
+                if entry["ref"].startswith(INPUT_PIN_PREFIX)
+                and entry["ref"] not in bundle.artifacts
+            ]
+            if len(pins) != 1:
+                raise ValueError("The attempt has an unexpected INT-01 input pin.")
+            entry = pins[0]
+            ref = entry["ref"]
+            row = db.execute(
+                "SELECT content FROM run_artifacts WHERE run_id = ? AND ref = ?",
+                (run["run_id"], ref),
+            ).fetchone()
+            if row is None:
+                raise ValueError("The attempt input pin cannot be resolved uniquely.")
+            verify_bytes(row[0], entry["sha256"])
+            pin = AttemptPin.from_bytes(row[0])
+            revision_ref = _revision_ref(view["dataset_id"])
+            if (
+                pin.artifact != entry
+                or pin.dataset_id != view["dataset_id"]
+                or pin.revision_ref != revision_ref
+                or pin.revision not in entries
+                or pin.qc_ids != checked_qc_ids(bundle, pin.qc_ids)
+            ):
+                raise ValueError(
+                    "The input pin disagrees with the admitted revision or QC selection."
+                )
+        resolved = AttemptInputs(bundle, pin)
+        artifacts = dict(bundle.artifacts) | resolved.evidence()
+        for entry in entries:
+            verify_bytes(artifact_bytes(artifacts, entry["ref"]), entry["sha256"])
+        return resolved
+
     def revision(self, dataset_id: str) -> dict:
         ref = _revision_ref(dataset_id)
         with self.transaction() as db:
@@ -391,7 +486,16 @@ class SQLiteStore:
         with self.transaction() as db:
             return self._receipt(db, (scope, "submitRun", checksum(key.encode())), digest)
 
-    def admit(self, scope: str, key: str, digest: str, view: dict, label: str | None) -> dict:
+    def admit(
+        self,
+        scope: str,
+        key: str,
+        digest: str,
+        view: dict,
+        label: str | None,
+        *,
+        input_pin: AttemptPin | None = None,
+    ) -> dict:
         run = view["run"]
         binding = (scope, "submitRun", checksum(key.encode()))
         receipt = {
@@ -408,6 +512,17 @@ class SQLiteStore:
             or not contract.accepts(contract.response_schema("submitRun", 202), receipt)
         ):
             raise ValueError("Cannot admit an invalid run or acceptance receipt.")
+        config = view["configuration"]
+        scoped = (config["algorithm"], config["algorithm_version"]) == ALG01_METHOD
+        validate_execution_origin(view)
+        if scoped != (input_pin is not None):
+            raise ValueError("INT-01 admission requires an input pin.")
+        if input_pin is not None and (
+            input_pin.dataset_id != view["dataset_id"]
+            or input_pin.artifact not in run["inputs"]
+            or input_pin.revision not in run["inputs"]
+        ):
+            raise ValueError("The input pin disagrees with the admission.")
         with self.transaction(write=True) as db:
             previous = self._receipt(db, binding, digest)
             if previous is not None:
@@ -416,6 +531,12 @@ class SQLiteStore:
                 "INSERT INTO processing_runs VALUES (?, ?, ?, ?, ?)",
                 (run["run_id"], view["dataset_id"], "PLANNED", _json(view), label),
             )
+            if input_pin is not None:
+                db.execute(
+                    "INSERT INTO run_artifacts VALUES (?, ?, ?)",
+                    (run["run_id"], input_pin.artifact["ref"], input_pin.to_bytes()),
+                )
+                self._attempt_inputs(db, view)
             db.execute(
                 "INSERT INTO run_events VALUES (?, ?, ?)",
                 (run["run_id"], "PLANNED", run["created_at"]),
@@ -424,40 +545,7 @@ class SQLiteStore:
                 "INSERT INTO idempotency_records VALUES (?, ?, ?, ?, ?, ?)",
                 (*binding, digest, run["run_id"], _json(receipt)),
             )
-            metadata = {
-                "run_id": run["run_id"],
-                "data_origin": run["data_origin"],
-            }
-            self._insert_results(
-                db,
-                view,
-                {
-                    "listEvidence": [
-                        {
-                            **metadata,
-                            "id": "input-manifest",
-                            "kind": "INPUT_MANIFEST",
-                            "artifact": run["manifest"],
-                            "description": "Immutable registered input manifest.",
-                        }
-                    ],
-                    "listExports": [
-                        {
-                            **metadata,
-                            "format": kind,
-                            "status": "NOT_IMPLEMENTED",
-                            "schema_version": run["schema_version"],
-                            "config_id": run["config_id"],
-                            "artifact": None,
-                            "media_type": None,
-                            "crs": None,
-                            "unit_note": "No file was generated.",
-                            "limitations": [],
-                        }
-                        for kind in ("CSV", "GEOPACKAGE")
-                    ],
-                },
-            )
+            self._insert_results(db, view, _admission_rows(run))
         return receipt
 
     @staticmethod
@@ -484,6 +572,95 @@ class SQLiteStore:
             row = db.execute("SELECT view FROM processing_runs WHERE id = ?", (run_id,)).fetchone()
         return parse_json(row[0]) if row else None
 
+    def read_run(
+        self, run_id: str, operation: str | None = None
+    ) -> tuple[dict, Sequence[dict]] | None:
+        """Read public metadata and results from one SQLite snapshot."""
+        with self.transaction() as db:
+            stored = db.execute(
+                "SELECT dataset_id, status, view FROM processing_runs WHERE id = ?", (run_id,)
+            ).fetchone()
+            if stored is None:
+                return None
+            dataset_id, status, payload = stored
+            view = parse_json(payload)
+            run = view["run"]
+            if (
+                run_id != run["run_id"]
+                or dataset_id != view["dataset_id"]
+                or status != run["status"]
+            ):
+                raise ValueError("Run metadata disagrees with its durable identity.")
+            if run["data_origin"] != "SYNTHETIC":
+                return None
+            validate_execution_origin(view)
+            config = view["configuration"]
+            algorithm, version = ALG01_METHOD
+            if status == "COMPLETED" and (
+                (config["algorithm"], config["algorithm_version"]) == ALG01_METHOD
+                or run["algorithm_versions"].get(algorithm) == version
+            ):
+                rows = self._verify_completed_publication(db, view)
+                return view, rows.get(operation, ())
+            return view, self._result_rows(db, operation, run_id) if operation else ()
+
+    def _verify_completed_publication(
+        self, db: sqlite3.Connection, view: dict
+    ) -> dict[str, list[dict]]:
+        run = view["run"]
+        run_id = run["run_id"]
+        qualification = self._qualification(db, view["dataset_id"], ALG01_METHOD)
+        if (
+            run["recipe_id"] != recipe_id(run)
+            or qualification is None
+            or not any(same_json(qualification, entry) for entry in run["inputs"])
+            or not same_json(run["algorithm_versions"], {ALG01_METHOD[0]: ALG01_METHOD[1]})
+            or run.get("execution_parameters", {}).get("publication_profile") != "verified-method"
+        ):
+            raise ValueError("Completed publication disagrees with its admitted recipe.")
+
+        admitted = self._attempt_inputs(db, view)
+        pin = admitted.pin
+        if pin is None:
+            raise ValueError("Verified publication requires pinned inputs.")
+        stored = dict(
+            db.execute("SELECT ref, content FROM run_artifacts WHERE run_id = ?", (run_id,))
+        )
+        for entry in run["outputs"]:
+            verify_bytes(artifact_bytes(stored, entry["ref"]), entry["sha256"])
+        envelope = parse_json(artifact_bytes(stored, f"{run_id}:scientific-result"))
+        output = AssociationOutput(
+            envelope["candidate_associations"], envelope["dispositions"], envelope["provenance"]
+        )
+        expected_view = {**view, "run": run.copy()}
+        # Completion already verified the method fingerprint. Readback checks that the
+        # output still agrees with that immutable pin, without running the method again.
+        expected, artifacts = prepare_publication(
+            expected_view,
+            admitted.bundle,
+            output,
+            lambda _bundle, _config: pin.fingerprint,
+            attempt_evidence=admitted.evidence(),
+            qc_ids=pin.qc_ids,
+        )
+        summary = publication_summary(expected["listAssociations"], expected["listDispositions"])
+        if (
+            stored != admitted.evidence() | artifacts
+            or not same_json(run["outputs"], expected_view["run"]["outputs"])
+            or not same_json(view["summary"], summary)
+        ):
+            raise ValueError("Stored publication disagrees with its canonical result.")
+        initial = _admission_rows(run)
+        expected["listEvidence"] = initial["listEvidence"] + expected["listEvidence"]
+        expected["listExports"] = initial["listExports"]
+        for kind, rows in expected.items():
+            (identifier,) = RESULT_KEYS[kind]
+            actual = self._result_rows(db, kind, run_id)
+            if not same_json(actual, sorted(rows, key=lambda row: row[identifier])):
+                raise ValueError("Stored result rows disagree with their canonical publication.")
+            expected[kind] = actual
+        return expected
+
     def pending(self, limit: int, *, after: str = "") -> tuple[str, ...]:
         """Return a bounded batch of durable jobs before an independent claim."""
         if type(limit) is not int or not 1 <= limit <= 200:
@@ -499,13 +676,17 @@ class SQLiteStore:
 
     def results(self, operation: str, run_id: str) -> Sequence[dict]:
         with self.transaction() as db:
-            return [
-                parse_json(payload)
-                for (payload,) in db.execute(
-                    "SELECT payload FROM run_results WHERE run_id = ? AND kind = ? ORDER BY id",
-                    (run_id, operation),
-                )
-            ]
+            return self._result_rows(db, operation, run_id)
+
+    @staticmethod
+    def _result_rows(db: sqlite3.Connection, operation: str, run_id: str) -> list[dict]:
+        return [
+            parse_json(payload)
+            for (payload,) in db.execute(
+                "SELECT payload FROM run_results WHERE run_id = ? AND kind = ? ORDER BY id",
+                (run_id, operation),
+            )
+        ]
 
     @staticmethod
     def _current(db: sqlite3.Connection, run_id: str, previous: str) -> dict:
@@ -552,23 +733,53 @@ class SQLiteStore:
         output: AssociationOutput,
         *,
         verify_fingerprint: FingerprintVerifier | None = None,
+        verify_selected_fingerprint: ScopedFingerprintVerifier | None = None,
     ) -> dict:
         """Atomically derive and publish all projections from one verified method result."""
         with self.transaction(write=True) as db:
             view = self._current(db, run_id, "RUNNING")
             run = view["run"]
+            validate_execution_origin(view)
             profile = run.get("execution_parameters", {}).get("publication_profile", "synthetic")
-            if profile != ("verified-method" if verify_fingerprint is not None else "synthetic"):
+            has_verifier = verify_fingerprint is not None or verify_selected_fingerprint is not None
+            if profile != ("verified-method" if has_verifier else "synthetic"):
                 raise ValueError("Publication does not match the pinned verification profile.")
             config = view["configuration"]
             method = config["algorithm"], config["algorithm_version"]
             qualification = self._qualification(db, view["dataset_id"], method)
             if qualification is None or qualification not in run["inputs"]:
                 raise ValueError("Publication requires the pinned dataset qualification.")
-            inputs = self._inputs(db, view["dataset_id"])
+            admitted = self._attempt_inputs(db, view)
+            resolver = verify_fingerprint
+            qc_ids: tuple[str, ...] = ()
+            if admitted.pin is not None:
+                if verify_selected_fingerprint is None or verify_fingerprint is not None:
+                    raise ValueError("INT-01 completion requires the scoped fingerprint verifier.")
+                pin = admitted.pin
+                qc_ids = pin.qc_ids
+
+                def verify_pin(bundle: ScientificBundle, config_record: Record) -> tuple[str, str]:
+                    fingerprint = verify_selected_fingerprint(bundle, config_record, pin.qc_ids)
+                    if fingerprint != pin.fingerprint:
+                        raise ValueError(
+                            "Method input fingerprint no longer matches the attempt pin."
+                        )
+                    return fingerprint
+
+                resolver = verify_pin
+            elif verify_selected_fingerprint is not None:
+                raise ValueError("Scoped fingerprint verification requires an attempt input pin.")
+
             run.update(status="COMPLETED", finished_at=finished_at)
             run["missing_reasons"].pop("/finished_at")
-            rows, artifacts = prepare_publication(view, inputs, output, verify_fingerprint)
+            rows, artifacts = prepare_publication(
+                view,
+                admitted.bundle,
+                output,
+                resolver,
+                attempt_evidence=admitted.evidence(),
+                qc_ids=qc_ids,
+            )
             view["summary"] = publication_summary(
                 rows["listAssociations"], rows["listDispositions"]
             )

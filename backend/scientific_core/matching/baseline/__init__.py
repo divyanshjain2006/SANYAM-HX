@@ -24,6 +24,7 @@ __all__ = [
     "AssociationMethod",
     "AssociationResult",
     "haversine_distance_m",
+    "prepare_input_fingerprint",
     "run_baseline",
     "sensitivity_grid",
 ]
@@ -306,6 +307,17 @@ def _result(
         freeze(edges),
         freeze(dispositions),
     )
+
+
+def prepare_input_fingerprint(
+    bundle: ScientificBundle,
+    config: Record,
+    *,
+    qc_exclusion_ids: Iterable[str] = (),
+) -> tuple[str, str]:
+    """Return the ALG-01 input encoding identifier and SHA-256 before pair search."""
+    provenance = _prepare(bundle, config, qc_exclusion_ids).provenance
+    return provenance["input_records_encoding"], provenance["input_records_sha256"]
 
 
 def run_baseline(

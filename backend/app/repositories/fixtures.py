@@ -170,3 +170,7 @@ class FixtureRepository:
         if self._run["run"]["run_id"] != run_id:
             return ()
         return deepcopy(self._results[operation])
+
+    def run_results(self, operation: str, run_id: str) -> tuple[dict, Sequence[dict]] | None:
+        view = self.run(run_id)
+        return (view, self.results(operation, run_id)) if view is not None else None

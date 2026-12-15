@@ -8,7 +8,12 @@ from hashlib import sha256
 from backend.scientific_core import Record, ScientificBundle, parse_json
 from backend.scientific_core.identity import canonical_bytes
 
+from .attempt_inputs import effective_configuration
+
 type FingerprintVerifier = Callable[[ScientificBundle, Record], tuple[str, str]]
+type ScopedFingerprintVerifier = Callable[
+    [ScientificBundle, Record, tuple[str, ...]], tuple[str, str]
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,13 +23,14 @@ class AssociationOutput:
     provenance: dict | None = None
 
 
+def same_json(actual: object, expected: object) -> bool:
+    """Compare JSON values with the accepted identity semantics, including types."""
+    return canonical_bytes(actual) == canonical_bytes(expected)
+
+
 def _effective_config(record: Record) -> dict:
     """Order supported configuration sets as declared by scientific identity v1."""
-    config = record.to_dict()
-    if "product_descriptor_ids" in config:
-        config["product_descriptor_ids"].sort()
-    if "allowed_geometry_qualities" in config["parameters"]:
-        config["parameters"]["allowed_geometry_qualities"].sort()
+    config = effective_configuration(record).to_dict()
     # Application admission gates native confidence filters for this deployment.
     if config.get("native_confidence_filters"):
         raise ValueError("Native confidence filters are unavailable for durable execution.")
@@ -37,6 +43,7 @@ def _verify_provenance(
     run: dict,
     configuration: dict,
     verify_fingerprint: FingerprintVerifier | None,
+    qc_ids: tuple[str, ...],
 ) -> None:
     if provenance is None and verify_fingerprint is None and run["data_origin"] == "SYNTHETIC":
         return  # The fixture adapter path exercises publication without method provenance.
@@ -46,10 +53,10 @@ def _verify_provenance(
     effective = _effective_config(configuration_record)
     claimed = _effective_config(Record("AssociationConfig", provenance["configuration"]))
     if (
-        claimed != effective
+        not same_json(claimed, effective)
         or provenance["run_id"] != run["run_id"]
         or provenance["data_origin"] != run["data_origin"]
-        or provenance["selected_qc_exclusion_ids"] != []
+        or not same_json(provenance["selected_qc_exclusion_ids"], list(qc_ids))
     ):
         raise ValueError("Method provenance does not match the pinned attempt.")
 
@@ -61,9 +68,8 @@ def _verify_provenance(
         {"asset_id": key, "sha256": inputs.records[key].data["sha256"]} for key in sorted(asset_ids)
     ]
     supplied = provenance["source_assets"]
-    if (
-        not isinstance(supplied, list)
-        or sorted(supplied, key=lambda row: row["asset_id"]) != assets
+    if not isinstance(supplied, list) or not same_json(
+        sorted(supplied, key=lambda row: row["asset_id"]), assets
     ):
         raise ValueError("Method source assets do not match the admitted observation sources.")
     encoding, digest = verify_fingerprint(inputs, Record("AssociationConfig", effective))
@@ -72,7 +78,7 @@ def _verify_provenance(
         "data_origin": run["data_origin"],
         "configuration": effective,
         "source_assets": assets,
-        "selected_qc_exclusion_ids": [],
+        "selected_qc_exclusion_ids": list(qc_ids),
         "input_records_encoding": encoding,
         "input_records_sha256": digest,
     }
@@ -80,7 +86,7 @@ def _verify_provenance(
         not isinstance(encoding, str)
         or not encoding
         or not re.fullmatch(r"[0-9a-f]{64}", digest)
-        or dict(provenance, configuration=effective, source_assets=assets) != expected
+        or not same_json(dict(provenance, configuration=effective, source_assets=assets), expected)
     ):
         raise ValueError("Method input fingerprint or result provenance failed verification.")
     provenance.update(expected)
@@ -91,6 +97,9 @@ def prepare_publication(
     inputs: ScientificBundle,
     output: AssociationOutput,
     verify_fingerprint: FingerprintVerifier | None,
+    *,
+    attempt_evidence: dict[str, bytes] | None = None,
+    qc_ids: tuple[str, ...] = (),
 ) -> tuple[dict[str, list[dict]], dict[str, bytes]]:
     """Validate the scientific graph and bind each projection to the same detached result."""
     run = view["run"]
@@ -117,7 +126,7 @@ def prepare_publication(
         or any(row["run_id"] != run_id for row in (*edges, *dispositions))
     ):
         raise ValueError("Publication does not assess the admitted dataset and run.")
-    _verify_provenance(provenance, inputs, run, view["configuration"], verify_fingerprint)
+    _verify_provenance(provenance, inputs, run, view["configuration"], verify_fingerprint, qc_ids)
 
     documents = {
         "associations": edges,
@@ -131,7 +140,8 @@ def prepare_publication(
     ref = f"{run_id}:output-manifest"
     artifacts[ref] = canonical_bytes(entries)
     manifest = {"ref": ref, "sha256": sha256(artifacts[ref]).hexdigest()}
-    if artifacts.keys() & inputs.artifacts.keys():
+    registered = dict(inputs.artifacts) | (attempt_evidence or {})
+    if artifacts.keys() & registered.keys():
         raise ValueError("Publication artifacts cannot replace registered inputs.")
     run["outputs"] = [*entries, manifest]
     if not any(row["config_id"] == run["config_id"] for row in source["configs"]):
@@ -139,7 +149,7 @@ def prepare_publication(
     source["runs"].append(run)
     source["candidate_associations"].extend(edges)
     source["dispositions"].extend(dispositions)
-    ScientificBundle(source, dict(inputs.artifacts) | artifacts)
+    ScientificBundle(source, registered | artifacts)
     return {
         "listAssociations": edges,
         "listDispositions": dispositions,
