@@ -182,7 +182,11 @@ class Catalog:
         return view
 
     def result_page(self, operation: str, run_id: str, *, limit: int, cursor: str | None) -> dict:
-        view = self.run(run_id)
+        snapshot = self._repository.run_results(operation, run_id)
+        if snapshot is None:
+            raise not_found()
+        view, rows = snapshot
+        self.dataset(view["dataset_id"])
         if (
             operation in {"listAssociations", "listDispositions"}
             and view["run"]["status"] != "COMPLETED"
@@ -190,7 +194,7 @@ class Catalog:
             raise ProblemError("RESULTS_NOT_READY", "Published results are unavailable.")
         columns = RESULT_KEYS[operation]
         return self._pages.page(
-            lambda: self._repository.results(operation, run_id),
+            rows,
             key=lambda row: tuple(row[column] for column in columns),
             scope=(
                 operation,

@@ -65,14 +65,15 @@ class DurableRepository:
         fixture = self.fixtures.run(run_id)
         if fixture is not None:
             return fixture
-        run = self.store.run(run_id)
-        if run is not None and run["run"]["data_origin"] == "SYNTHETIC":
-            return run
-        return None
+        snapshot = self.store.read_run(run_id)
+        return snapshot[0] if snapshot is not None else None
+
+    def run_results(self, operation: str, run_id: str) -> tuple[dict, Sequence[dict]] | None:
+        fixture = self.fixtures.run(run_id)
+        if fixture is not None:
+            return fixture, self.fixtures.results(operation, run_id)
+        return self.store.read_run(run_id, operation)
 
     def results(self, operation: str, run_id: str) -> Sequence[dict]:
-        if self.fixtures.run(run_id) is not None:
-            return self.fixtures.results(operation, run_id)
-        if self.run(run_id) is None:
-            return ()
-        return self.store.results(operation, run_id)
+        snapshot = self.run_results(operation, run_id)
+        return snapshot[1] if snapshot is not None else ()
