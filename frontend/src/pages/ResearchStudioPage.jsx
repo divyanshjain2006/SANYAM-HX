@@ -11,6 +11,7 @@ import { EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget } from '@/hooks/useRunSelection.js';
 import { SensitivityDraft } from '@/components/SensitivityDraft.jsx';
 import { Identifier } from '@/components/Identifier.jsx';
+import { isAlg01, ALG01_ALGORITHM, ALG01_VERSION } from '@/services/executionOrigin.js';
 
 const FUTURE_PHASES_UNAVAILABLE = [
   {
@@ -54,6 +55,8 @@ export function ResearchStudioPage() {
 
   const [datasetId, setDatasetId] = useState(isSynthetic ? 'dataset:synthetic-006' : '');
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [useExactConfiguration, setUseExactConfiguration] = useState(false);
+  const [configurationJson, setConfigurationJson] = useState('');
 
   const [maxDeltaS, setMaxDeltaS] = useState('');
   const [maxCentroidM, setMaxCentroidM] = useState('');
@@ -163,16 +166,35 @@ export function ResearchStudioPage() {
     [effectiveDiscovery.presets, selectedPresetId]
   );
 
-  const selectedAlgorithm = useMemo(() => {
-    if (!selectedPreset) return null;
-    return (
-      effectiveDiscovery.algorithms.find((a) =>
-        a.id === selectedPreset.configuration.algorithm &&
-        a.version === selectedPreset.configuration.algorithm_version
-      ) ||
-      null
-    );
-  }, [effectiveDiscovery.algorithms, selectedPreset]);
+  const capabilities = systemStatus.capabilities;
+  const environment = capabilities?.environment;
+  const submissionFeatures = capabilities?.features?.filter(({ key }) => key === 'run-submission') ?? [];
+  const submissionAvailable = submissionFeatures.length === 1 && submissionFeatures[0].status === 'AVAILABLE';
+  const haversineFeatures = capabilities?.features?.filter(({ key }) => key === 'association:haversine') ?? [];
+  const alg01Methods = effectiveDiscovery.algorithms.filter(({ id, version }) =>
+    id === ALG01_ALGORITHM && version === ALG01_VERSION);
+  const selectedDataset = effectiveDiscovery.datasets.find((dataset) => dataset.id === datasetId);
+  const supportsExactConfiguration = !isSynthetic && environment === 'SYNTHETIC_MOCK' &&
+    selectedDataset?.data_origin === 'SYNTHETIC' && submissionAvailable &&
+    haversineFeatures.length === 1 && haversineFeatures[0].status === 'AVAILABLE' &&
+    alg01Methods.length === 1 && alg01Methods[0].availability === 'EXECUTABLE';
+
+  const exactConfiguration = useMemo(() => {
+    try {
+      const configuration = JSON.parse(configurationJson);
+      return isAlg01(configuration) && typeof configuration.config_id === 'string' ? configuration : null;
+    } catch {
+      return null;
+    }
+  }, [configurationJson]);
+  const exactRequestText = useExactConfiguration && supportsExactConfiguration && exactConfiguration
+    ? `{"dataset_id":${JSON.stringify(datasetId)},"selection":{"configuration":${configurationJson.trim()}}}`
+    : null;
+
+  const selectedMethods = effectiveDiscovery.algorithms.filter((a) => useExactConfiguration
+    ? a.id === ALG01_ALGORITHM && a.version === ALG01_VERSION
+    : a.id === selectedPreset?.configuration.algorithm && a.version === selectedPreset?.configuration.algorithm_version);
+  const selectedAlgorithm = selectedMethods.length === 1 ? selectedMethods[0] : null;
 
   const isHaversine = selectedPreset?.configuration.algorithm === 'HAVERSINE_BASELINE';
 
@@ -213,6 +235,8 @@ export function ResearchStudioPage() {
         scopeKey: transportScope,
         datasetId,
         selectedPresetId,
+        useExactConfiguration,
+        configurationJson,
         maxDeltaS: maxDeltaS.trim(),
         maxCentroidM: maxCentroidM.trim(),
         earthRadiusM: earthRadiusM.trim(),
@@ -222,6 +246,8 @@ export function ResearchStudioPage() {
       transportScope,
       datasetId,
       selectedPresetId,
+      useExactConfiguration,
+      configurationJson,
       maxDeltaS,
       maxCentroidM,
       earthRadiusM,
@@ -324,7 +350,7 @@ export function ResearchStudioPage() {
 
   async function handleValidate(e) {
     e.preventDefault();
-    const reqBody = buildValidateRequest();
+    const reqBody = useExactConfiguration ? exactRequestText : buildValidateRequest();
     if (!reqBody) return;
 
     if (validationControllerRef.current) {
@@ -347,7 +373,10 @@ export function ResearchStudioPage() {
     });
 
     try {
-      const result = await client.validateConfiguration(reqBody, { signal: controller.signal });
+      const options = { signal: controller.signal };
+      const result = useExactConfiguration
+        ? await client.validateExactConfiguration(reqBody, options)
+        : await client.validateConfiguration(reqBody, options);
       if (
         controller.signal.aborted ||
         mySeq !== validationSeqRef.current ||
@@ -397,21 +426,21 @@ export function ResearchStudioPage() {
         };
 
   const review = effectiveValidation.review;
-  const capabilities = systemStatus.capabilities;
-  const environment = capabilities?.environment;
   const datasetOrigin = effectiveDiscovery.datasets.find((dataset) =>
     dataset.id === effectiveValidation.validatedDatasetId
   )?.data_origin;
-  const isSimulation = environment === 'SYNTHETIC_MOCK' && datasetOrigin === 'SYNTHETIC';
-  const isRealExecution = !isSynthetic &&
+  const isComputedExecution = supportsExactConfiguration && useExactConfiguration &&
+    datasetOrigin === 'SYNTHETIC' && exactConfiguration &&
+    review?.configuration?.config_id === exactConfiguration.config_id;
+  const isSimulation = !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
+    environment === 'SYNTHETIC_MOCK' && datasetOrigin === 'SYNTHETIC';
+  const isRealExecution = !isSynthetic && !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
     (environment === 'LOCAL' || environment === 'HOSTED') && datasetOrigin === 'REAL';
   const featureKey = selectedAlgorithm ? getCapabilityKeyForAlgorithm(selectedAlgorithm.id) : null;
   const matchingFeatures = capabilities?.features?.filter((feature) => feature.key === featureKey) ?? [];
   const deploymentCapability = matchingFeatures.length === 1 ? matchingFeatures[0] : null;
-  const submissionFeatures = capabilities?.features?.filter(({ key }) => key === 'run-submission') ?? [];
-  const submissionBlocked = submissionFeatures.length > 0 &&
-    (submissionFeatures.length !== 1 || submissionFeatures[0].status !== 'AVAILABLE');
-  const canExecuteInDeployment = (isSimulation || isRealExecution) &&
+  const submissionBlocked = submissionFeatures.length > 0 && !submissionAvailable;
+  const canExecuteInDeployment = (isSimulation || isRealExecution || isComputedExecution) &&
     !submissionBlocked &&
     selectedAlgorithm?.availability === 'EXECUTABLE' &&
     deploymentCapability?.status === 'AVAILABLE' &&
@@ -480,7 +509,11 @@ export function ResearchStudioPage() {
     });
   }
 
-  const requestPreview = buildValidateRequest();
+  const presetPreview = useExactConfiguration ? null : buildValidateRequest();
+  const requestPreview = exactRequestText ?? (presetPreview ? JSON.stringify(presetPreview, null, 2) : null);
+  const blockedReason = review?.verdict !== 'ADMISSIBLE' ? review?.verdict
+    : !isSimulation && !isRealExecution && !useExactConfiguration ? 'Unknown or inconsistent deployment or dataset origin'
+      : deploymentCapability?.status === 'AVAILABLE' ? 'Method or configuration unavailable' : deploymentCapability?.status || 'UNAVAILABLE';
 
   return (
     <div className="stack-md">
@@ -542,7 +575,7 @@ export function ResearchStudioPage() {
                   id="studio-preset"
                   value={selectedPresetId}
                   onChange={(e) => handlePresetChange(e.target.value)}
-                  disabled={effectiveDiscovery.presets.length === 0}
+                  disabled={useExactConfiguration || effectiveDiscovery.presets.length === 0}
                 >
                   {effectiveDiscovery.presets.length > 0 ? (
                     effectiveDiscovery.presets.map((p) => (
@@ -557,7 +590,35 @@ export function ResearchStudioPage() {
               </div>
             </div>
 
-            {isHaversine ? (
+            {(supportsExactConfiguration || useExactConfiguration) ? (
+              <div className="stack-sm">
+                <label className="row-wrap">
+                  <input type="checkbox" checked={useExactConfiguration} onChange={(e) => {
+                    setUseExactConfiguration(e.target.checked);
+                    invalidateReview();
+                  }} />
+                  Use a complete ALG-01 configuration
+                </label>
+                {useExactConfiguration ? (
+                  <div className="field">
+                    <label htmlFor="exact-configuration">Complete ALG-01 configuration JSON</label>
+                    <textarea id="exact-configuration" className="mono" rows={6} value={configurationJson}
+                      aria-invalid={Boolean(configurationJson && !exactConfiguration)}
+                      aria-describedby="exact-configuration-hint" onChange={(e) => {
+                        setConfigurationJson(e.target.value);
+                        invalidateReview();
+                      }} />
+                    <p id="exact-configuration-hint" className="field__hint">
+                      {supportsExactConfiguration
+                        ? 'Paste the complete server-provided alg-01-v1 configuration, including its config_id.'
+                        : 'ALG-01 execution eligibility is unavailable for this selection.'}
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!useExactConfiguration && isHaversine ? (
               <div className="panel panel--elevated stack-sm">
                 <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                   <strong>Haversine Baseline Parameters (Inclusive Gates)</strong>
@@ -663,7 +724,7 @@ export function ResearchStudioPage() {
                   API validation rejection)
                 </label>}
               </div>
-            ) : selectedPreset ? (
+            ) : !useExactConfiguration && selectedPreset ? (
               <div className="notice-box notice-box--warn stack-sm">
                 <strong>Non-executable proposed preset selected:</strong>{' '}
                 {selectedPreset.configuration.algorithm} is marked{' '}
@@ -705,19 +766,19 @@ export function ResearchStudioPage() {
 
             <details className="technical-details">
               <summary>Review request preview</summary>
-              {requestPreview ? <pre className="request-preview" tabIndex={0}>{JSON.stringify(requestPreview, null, 2)}</pre>
-                : <p className="field__hint">Choose a dataset and preset and complete the required fields.</p>}
+              {requestPreview ? <pre className="request-preview" tabIndex={0}>{requestPreview}</pre>
+                : <p className="field__hint">Choose a dataset and complete the configuration.</p>}
             </details>
 
             <div className="row-wrap">
               <button
                 type="submit"
                 className="btn btn--primary"
-                disabled={effectiveValidation.validating || !selectedPreset || !fieldChecks.valid}
+                disabled={effectiveValidation.validating || !requestPreview}
               >
                 {effectiveValidation.validating ? 'Validating…' : 'Validate Configuration'}
               </button>
-              {!fieldChecks.valid && selectedPreset ? (
+              {!useExactConfiguration && !fieldChecks.valid && selectedPreset ? (
                 <span className="field__hint field__error">
                   Fix invalid parameter inputs before validating.
                 </span>
@@ -787,12 +848,11 @@ export function ResearchStudioPage() {
                 <dt>Deployment Execution Gate</dt>
                 <dd>
                   <StatusBadge
-                    status={canExecuteInDeployment ? 'AVAILABLE' : 'DISABLED'}
-                    label={canExecuteInDeployment
-                      ? (isSimulation ? 'AVAILABLE (Simulated fixture only)' : 'AVAILABLE (Real-data research execution)')
-                      : (!isSimulation && !isRealExecution
-                          ? 'Blocked (Unknown or inconsistent deployment or dataset origin)'
-                          : `Blocked (${deploymentCapability?.status === 'AVAILABLE' ? 'Method unavailable' : deploymentCapability?.status || 'UNAVAILABLE'})`)}
+                    status={hasValidatedPayload ? 'AVAILABLE' : 'DISABLED'}
+                    label={hasValidatedPayload
+                      ? (isComputedExecution ? 'AVAILABLE (ALG-01 execution on synthetic inputs)'
+                        : isSimulation ? 'AVAILABLE (Simulated fixture only)' : 'AVAILABLE (Real-data research execution)')
+                      : `Blocked (${blockedReason})`}
                   />
                 </dd>
               </dl>
