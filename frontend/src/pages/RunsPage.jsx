@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { useRunPolling } from '@/hooks/useRunPolling.js';
+import { usePublicationEvidence } from '@/hooks/usePublicationEvidence.js';
 import { createLatestRequestGuard } from '@/services/apiClient.js';
 import { FRONTEND_SCENARIO_IDS, FRONTEND_SCENARIO_LABELS } from '@mocks/frontendSyntheticScenarios.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
@@ -15,6 +16,8 @@ import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
 import { RunComparison } from '@/components/RunComparison.jsx';
+import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
+import { hasPublicationEvidence } from '@/services/executionOrigin.js';
 
 const LIFECYCLE_STATES = ['PLANNED', 'RUNNING', 'COMPLETED', 'FAILED', 'ABORTED'];
 
@@ -185,6 +188,32 @@ export function RunsPage() {
       : { scopeKey: outputScopeKey, items: [], nextCursor: null, pageNumber: 1, loading: true, error: null };
 
   const run = runView?.run || null;
+  const claimedComputed = run?.status === 'COMPLETED' &&
+    run.execution_parameters?.execution_origin_v1 === 'ALG01_COMPUTED';
+  const resultReadError = effectiveAssoc.error || effectiveDisp.error;
+  const publicationUnavailable = Boolean(error || resultReadError || run?.run_id !== activeRunId);
+  const publication = usePublicationEvidence(client, runView, loading || publicationUnavailable);
+  const resultUnavailable = run?.status === 'COMPLETED' &&
+    (error?.status === 500 || resultReadError?.status === 500);
+  const publicationReadFailed = resultUnavailable ||
+    (claimedComputed && Boolean(error || resultReadError || publication.error));
+  const showResults = !resultUnavailable && (!claimedComputed || hasPublicationEvidence(runView, publication.items));
+
+  useEffect(() => {
+    if (publicationReadFailed) {
+      assocGuard.abort();
+      dispGuard.abort();
+    }
+  }, [publicationReadFailed, assocGuard, dispGuard]);
+
+  async function refreshRun() {
+    const refreshed = await refresh();
+    if (refreshed && publicationReadFailed) {
+      void loadAssocPage();
+      void loadDispPage();
+    }
+  }
+
   const summaryTotalEdges = runView?.summary?.association_count ?? null;
   const summaryTotalDisps = runView?.summary?.disposition_count ?? null;
   const assocIsPartial =
@@ -240,7 +269,7 @@ export function RunsPage() {
             type="button"
             className="btn"
             style={{ alignSelf: 'end' }}
-            onClick={() => refresh()}
+            onClick={refreshRun}
             disabled={loading || !activeRunId}
           >
             Refresh Status
@@ -287,7 +316,7 @@ export function RunsPage() {
       ) : null}
 
       {error ? (
-        <ErrorBanner error={error} onRetry={refresh} contextLabel="Failed to read processing run" />
+        <ErrorBanner error={error} onRetry={refreshRun} contextLabel="Failed to read processing run" />
       ) : null}
       {loading ? <p role="status" className="field__hint">Loading processing run…</p> : null}
 
@@ -314,7 +343,11 @@ export function RunsPage() {
             {isReadOnlyExample && run.data_origin === 'SYNTHETIC' ? (
               <p className="notice-box notice-box--info">Read-only synthetic demonstration results from a prepared fixture. Opening this run starts no calculations.</p>
             ) : null}
-            <nav className="row-wrap" aria-label="Run results sections">
+            <RunExecutionOrigin runView={runView} builtInMock={isSynthetic} evidenceItems={publication.items}
+              unavailable={publicationUnavailable || Boolean(publication.error)} />
+            <ErrorBanner error={publication.error || (!showResults ? resultReadError : null)}
+              onRetry={refreshRun} contextLabel="Failed to verify publication evidence" />
+            {showResults && <nav className="row-wrap" aria-label="Run results sections">
               <Link to={{ search, hash: '#run-assoc-heading' }} state={historyState}
                 onClick={() => document.getElementById('run-assoc-heading')?.scrollIntoView?.()}>
                 Candidate associations
@@ -323,7 +356,7 @@ export function RunsPage() {
                 onClick={() => document.getElementById('run-disp-heading')?.scrollIntoView?.()}>
                 Observation dispositions
               </Link>
-            </nav>
+            </nav>}
 
             <ol className="lifecycle-steps" aria-label="Approved run lifecycle states">
               {LIFECYCLE_STATES.map((st) => (
@@ -368,7 +401,7 @@ export function RunsPage() {
                 </dd>
               </dl>
 
-              <div className="panel panel--elevated stack-sm">
+              {showResults && <div className="panel panel--elevated stack-sm">
                 <strong>Completed Run Summary</strong>
                 {runView.summary ? (
                   <dl className="kv-list" data-testid="run-summary">
@@ -389,13 +422,13 @@ export function RunsPage() {
                     when status reaches <span className="mono">COMPLETED</span>.
                   </p>
                 )}
-              </div>
+              </div>}
             </div>
           </section>
 
-          <RunComparison key={`${client.scopeKey}::${activeRunId}`} client={client} primary={runView} />
+          {showResults && <RunComparison key={`${client.scopeKey}::${activeRunId}`} client={client} primary={runView} />}
 
-          <div className="grid-2">
+          {showResults && <div className="grid-2">
             <section className="panel stack-sm" aria-labelledby="run-assoc-heading">
               <div className="panel__header">
                 <h3 id="run-assoc-heading" className="panel__title">
@@ -487,7 +520,7 @@ export function RunsPage() {
                 />
               ) : null}
             </section>
-          </div>
+          </div>}
         </>
       ) : null}
     </div>

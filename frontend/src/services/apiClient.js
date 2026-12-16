@@ -94,7 +94,7 @@ async function readStrictJsonBody(response, operationId) {
   }
 }
 
-async function executeLiveHttp({ operationId, method, path, query, headers, body, baseUrl, fetchImpl }, options = {}) {
+async function executeLiveHttp({ operationId, method, path, query, headers, body, jsonText, baseUrl, fetchImpl }, options = {}) {
   const queryString = buildQueryString(OPERATIONS[operationId].queryParams, query);
   const cleanBase = (baseUrl || '').replace(/\/+$/, '');
   const url = `${cleanBase}${path}${queryString}`;
@@ -111,9 +111,9 @@ async function executeLiveHttp({ operationId, method, path, query, headers, body
     redirect: 'error',
   };
 
-  if (body !== undefined) {
+  if (body !== undefined || jsonText !== undefined) {
     requestHeaders['Content-Type'] = 'application/json';
-    init.body = JSON.stringify(body);
+    init.body = jsonText ?? JSON.stringify(body);
   }
 
   let response;
@@ -259,7 +259,7 @@ export function createApiClient({
       ? syntheticTransport || createSyntheticTransport()
       : null;
 
-  async function execute(operationId, { pathParams = {}, query = {}, headers = {}, body } = {}, options = {}) {
+  async function execute(operationId, { pathParams = {}, query = {}, headers = {}, body, jsonText } = {}, options = {}) {
     const op = OPERATIONS[operationId];
     if (!op) {
       throw new Error(`Unknown OpenAPI operationId: ${operationId}`);
@@ -282,6 +282,7 @@ export function createApiClient({
         query,
         headers,
         body,
+        jsonText,
         baseUrl: normalizedBaseUrl,
         fetchImpl,
       },
@@ -355,6 +356,14 @@ export function createApiClient({
     },
     async validateConfiguration(body, options) {
       const res = await execute('validateConfiguration', { body }, options);
+      return res.data;
+    },
+    async validateExactConfiguration(jsonText, options) {
+      if (mode !== TRANSPORT_MODES.LIVE_HTTP) {
+        throw new Error('A complete ALG-01 configuration requires a live HTTP endpoint.');
+      }
+      // Preserve the supplied JSON so the server can reject duplicate keys and check its identity.
+      const res = await execute('validateConfiguration', { jsonText }, options);
       return res.data;
     },
     async submitRun(body, idempotencyKey = generateIdempotencyKey(), options) {

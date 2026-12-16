@@ -10,84 +10,26 @@ import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
+import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
 
 export function EvidencePage() {
-  const { client } = useApiClient();
+  const { client, isSynthetic, scenarioId } = useApiClient();
   const { runId: activeRunId, draftId, blocked, wantsExample, exampleLoading,
     exampleAvailable, selectRun } = useRunSelection();
   const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
 
-  const scopeKey = `${client.scopeKey}::${activeRunId}`;
-  const [state, setState] = useState({
-    scopeKey,
-    loading: Boolean(activeRunId),
-    error: null,
-    runView: null,
-    evidenceItems: [],
-    exportItems: [],
-  });
-
-  useEffect(() => {
-    if (!activeRunId) return undefined;
-
-    let active = true;
-    const controller = new AbortController();
-
-    Promise.all([
-      client.getRun(activeRunId, { signal: controller.signal }),
-      client.listEvidence(activeRunId, {}, { signal: controller.signal }),
-      client.listExports(activeRunId, {}, { signal: controller.signal }),
-    ])
-      .then(([rv, evPage, exPage]) => {
-        if (!active || controller.signal.aborted) return;
-        setState({
-          scopeKey,
-          loading: false,
-          error: null,
-          runView: rv,
-          evidenceItems: evPage.items || [],
-          evidenceCursor: evPage.next_cursor,
-          exportItems: exPage.items || [],
-          exportCursor: exPage.next_cursor,
-        });
-      })
-      .catch((err) => {
-        if (active && !isAbortError(err) && !controller.signal.aborted) {
-          setState({
-            scopeKey,
-            loading: false,
-            error: err,
-            runView: null,
-            evidenceItems: [],
-            exportItems: [],
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [client, activeRunId, scopeKey]);
+  const [reload, setReload] = useState(0);
 
   function handleSubmit(e) {
     e.preventDefault();
     const trimmed = String(new FormData(e.currentTarget).get('runId')).trim();
     if (!trimmed) return;
-    selectRun(trimmed);
+    if (trimmed === activeRunId) {
+      setReload((previous) => previous + 1);
+    } else {
+      selectRun(trimmed);
+    }
   }
-
-  const effective =
-    state.scopeKey === scopeKey
-      ? state
-      : {
-          scopeKey,
-          loading: Boolean(activeRunId),
-          error: null,
-          runView: null,
-          evidenceItems: [],
-          exportItems: [],
-        };
 
   return (
     <div className="stack-md">
@@ -134,12 +76,60 @@ export function EvidencePage() {
         </div>
       ) : null}
 
+      {activeRunId ? (
+        <EvidenceRecords
+          key={JSON.stringify([client.scopeKey, isSynthetic ? scenarioId : null, activeRunId, reload])}
+          client={client}
+          activeRunId={activeRunId}
+          isSynthetic={isSynthetic}
+          isExample={isExample}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function EvidenceRecords({ client, activeRunId, isSynthetic, isExample }) {
+  const [effective, setEffective] = useState({ loading: true, error: null, runView: null });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+
+    Promise.all([
+      client.getRun(activeRunId, options),
+      client.listEvidence(activeRunId, {}, options),
+      client.listExports(activeRunId, {}, options),
+    ])
+      .then(([runView, evidence, exports]) => {
+        if (controller.signal.aborted) return;
+        setEffective({
+          loading: false,
+          error: null,
+          runView,
+          evidenceItems: evidence.items || [],
+          evidenceCursor: evidence.next_cursor,
+          exportItems: exports.items || [],
+          exportCursor: exports.next_cursor,
+        });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted || isAbortError(error)) return;
+        setEffective({ loading: false, error, runView: null });
+        controller.abort();
+      });
+
+    return () => controller.abort();
+  }, [client, activeRunId]);
+
+  return (
+    <>
       {effective.error ? (
         <ErrorBanner error={effective.error} contextLabel="Failed to load evidence or export metadata" />
       ) : null}
 
       {effective.loading ? (
-        <p className="field__hint">Loading provenance and export metadata…</p>
+        <p role="status" className="field__hint">Loading provenance and export metadata…</p>
       ) : null}
 
       {effective.runView ? (
@@ -154,6 +144,8 @@ export function EvidencePage() {
               <span className="field__hint">Read-only evidence and export metadata for the synthetic demonstration.</span>
             ) : null}
           </div>
+          <RunExecutionOrigin runView={effective.runView} evidenceItems={effective.evidenceItems}
+            builtInMock={isSynthetic} unavailable={effective.runView.run.run_id !== activeRunId} />
           <ScientificNoticeList notices={effective.runView.warnings} title="Run provenance warnings" />
 
           <div className="grid-2">
@@ -313,6 +305,6 @@ export function EvidencePage() {
           </section>
         </>
       ) : null}
-    </div>
+    </>
   );
 }
