@@ -1,5 +1,6 @@
 """Socket-level TLS, evidence and crash exercises using artificial loopback data."""
 
+import errno
 import hashlib
 import json
 import os
@@ -702,7 +703,7 @@ def _worker_running(pid):
     if sys.platform == "linux":
         try:
             status = Path(f"/proc/{pid}/stat").read_text()
-        except FileNotFoundError:
+        except (FileNotFoundError, ProcessLookupError):
             return False
         # An orphan may be a zombie briefly under the container's PID 1.
         return status.rsplit(")", 1)[1].split()[0] != "Z"
@@ -711,6 +712,36 @@ def _worker_running(pid):
     except ProcessLookupError:
         return False
     return True
+
+
+@pytest.mark.parametrize(
+    ("proc_stat", "read_error", "expected"),
+    [
+        pytest.param("123 (https) worker) R 1", None, True, id="running"),
+        pytest.param("123 (https) worker) Z 1", None, False, id="zombie"),
+        pytest.param(None, FileNotFoundError(errno.ENOENT, "No such file"), False, id="missing"),
+        pytest.param(None, ProcessLookupError(errno.ESRCH, "No such process"), False, id="esrch"),
+        pytest.param(
+            None, PermissionError(errno.EACCES, "Permission denied"), None, id="permission"
+        ),
+    ],
+)
+def test_worker_running_linux_procfs(monkeypatch, proc_stat, read_error, expected):
+    def read_stat(path):
+        assert path == Path("/proc/123/stat")
+        if read_error is not None:
+            raise read_error
+        return proc_stat
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "platform", "linux")
+        patch.setattr(Path, "read_text", read_stat)
+        if expected is None:
+            with pytest.raises(PermissionError) as caught:
+                _worker_running(123)
+            assert caught.value is read_error
+        else:
+            assert _worker_running(123) is expected
 
 
 def _wait_until(predicate, limit):
