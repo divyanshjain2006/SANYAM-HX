@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Any
 
-from .csv_profiles import DIALECT, Eligibility, Row
+from .csv_profiles import DIALECT, RAW_AREA_DIALECT, Eligibility, Row
 from .scope import DAYS, PILOT, PILOT_ID, REQUESTS, Request
 from .storage import RawAssetReference
 from .transport import ResponseMetadata
@@ -29,6 +29,7 @@ class Receipt:
     parsed_rows: int | None = None
     diagnostic_logical_records: int | None = None
     rows: tuple[Row, ...] = ()
+    dialect: str = DIALECT
 
 
 @dataclass(frozen=True)
@@ -118,22 +119,14 @@ def _platform(
 
 def _receipt(receipt: Receipt) -> dict[str, Any]:
     request = receipt.request
-    eligibility = None
-    if receipt.eligibility is not None:
-        eligibility = {
-            "reason": receipt.eligibility.reason,
-            "bounds": [
-                [item.isoformat() if item else None for item in pair]
-                for pair in receipt.eligibility.bounds
-            ],
-        }
+    eligibility = receipt.eligibility.as_evidence() if receipt.eligibility else None
     rows = [
         {
             **asdict(row),
             "acquisition_day": row.acquisition_day.isoformat() if row.acquisition_day else None,
             "locator": {
                 "asset_id": receipt.asset.asset_id,
-                "dialect": DIALECT,
+                "dialect": receipt.dialect,
                 "logical_record_ordinal": row.ordinal,
             },
         }
@@ -175,6 +168,7 @@ def build_manifest(
     source_revision: str | None,
     python_version: str,
     logical_rows_charged: int,
+    live: bool = False,
 ) -> dict[str, Any]:
     area_receipts = receipts[1:]
     platforms = [
@@ -220,9 +214,13 @@ def build_manifest(
         "pilot_id": PILOT_ID,
         "run_id": run_id,
         "source_revision": source_revision,
-        "versions": {"mechanism": "011B1-A", "python": python_version, "dialect": DIALECT},
-        "data_origin": "SYNTHETIC",
-        "live_authorized": False,
+        "versions": {
+            "mechanism": "011B1-A",
+            "python": python_version,
+            "dialect": RAW_AREA_DIALECT if live else DIALECT,
+        },
+        "data_origin": "REAL" if live else "SYNTHETIC",
+        "live_authorized": live,
         "scientific_sample_qualification": "PENDING_TASK_011B2",
         "observation_opportunity": "UNVERIFIED",
         "scientific_coverage": "UNVERIFIED",
@@ -253,7 +251,9 @@ def build_manifest(
         "receipts": [_receipt(receipt) for receipt in receipts],
         "platforms": platforms,
         "limitations": (
-            "SYNTHETIC_PROFILE_PENDING_SAMPLE_VERIFICATION",
+            "RAW_CSV_PENDING_PROVIDER_QUALIFICATION"
+            if live
+            else "SYNTHETIC_PROFILE_PENDING_SAMPLE_VERIFICATION",
             "RESPONSE_SET_IS_NOT_SCIENTIFIC_COVERAGE",
             "EMPTY_CSV_ONLY_COUNTS_RETURNED_ROWS",
         ),

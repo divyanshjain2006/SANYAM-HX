@@ -1,5 +1,6 @@
 """One POSIX child owns DNS, one socket and one TLS HTTP exchange."""
 
+import hmac
 import ipaddress
 import json
 import re
@@ -10,7 +11,8 @@ import sys
 import time
 
 from ._https_wire import READ_LIMIT, Body, Channel, failure_tag, headers, remaining, status_code
-from .scope import HOST, REQUESTS
+from .scope import HOST, PILOT, REQUESTS
+from .transport import ProductionCredential
 
 _KEY_SEGMENT = re.compile(rb"[A-Za-z0-9_-]{16,128}")
 _LOOPBACK = "127.0.0.1"
@@ -72,11 +74,38 @@ def _exchange(channel: Channel, config: dict, token: bytes) -> None:
         # Deliberate worker stalls are available exclusively on the local TCP path.
         if config.get("stall") == "resolution":
             time.sleep(120)
-    elif mode == "production" and set(config) == {"mode", "slot"}:
-        from .https_transport import authorize_production
+    elif mode == "production" and set(config) == {
+        "mode",
+        "slot",
+        "grant_id",
+        "grant_sha256",
+        "run_id",
+    }:
+        from .authorization import AuthorizationError, production_authority
 
-        authorize_production()
-        port, certificate, host = 443, None, HOST
+        authority = production_authority()
+        grant = authority.load(config["grant_id"])
+        if (
+            grant.evidence["mode"] != "PRODUCTION"
+            or grant.evidence["grant_sha256"] != config["grant_sha256"]
+        ):
+            raise AuthorizationError("GRANT_CHANGED")
+        if remaining(channel.deadline) > PILOT.deadline_seconds:
+            raise AuthorizationError("REQUEST_DEADLINE_EXCEEDS_SCOPE")
+        certificate = authority.validate_environment(grant)
+        if certificate is None:
+            raise AuthorizationError("DEPLOYMENT_PREREQUISITES_MISSING")
+        channel.deadline = authority.claim_worker_slot(
+            grant, config["run_id"], slot, channel.deadline
+        )
+        channel.deadline = min(
+            channel.deadline, time.monotonic() + (grant.expires_at - time.time())
+        )
+        _arm_deadline(channel.deadline)
+        approved_token = ProductionCredential(authority.credential(grant)).value
+        if not hmac.compare_digest(token, approved_token):
+            raise AuthorizationError("CREDENTIAL_CHANNEL_MISMATCH")
+        port, host = 443, HOST
     else:
         raise ValueError("Invalid endpoint configuration.")
     context = _context(certificate)
@@ -84,9 +113,13 @@ def _exchange(channel: Channel, config: dict, token: bytes) -> None:
     with socket.socket(family, socket.SOCK_STREAM, socket.IPPROTO_TCP) as raw:
         if loopback and config.get("stall") == "connect":
             time.sleep(120)
+        if not loopback:
+            authority.recheck(grant)
         raw.settimeout(remaining(channel.deadline))
         raw.connect(address)
         with context.wrap_socket(raw, server_hostname=host, suppress_ragged_eofs=False) as tls:
+            if not loopback:
+                authority.recheck(grant)
             tls.settimeout(remaining(channel.deadline))
             tls.sendall(_request(slot, token, host, port))
             with tls.makefile("rb") as stream:

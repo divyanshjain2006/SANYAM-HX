@@ -81,6 +81,8 @@ def status_code(stream: BinaryIO) -> int:
 
 def failure_tag(error: Exception) -> str:
     """Map worker failures to fixed codes before sending any IPC evidence."""
+    if isinstance(error, PermissionError):
+        return "authorization"
     if isinstance(error, TimeoutError):
         return "deadline"
     if isinstance(error, (IncompleteBody, ssl.SSLEOFError)):
