@@ -11,6 +11,9 @@ import { EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
 import { runSelectionTarget } from '@/hooks/useRunSelection.js';
 import { SensitivityDraft } from '@/components/SensitivityDraft.jsx';
 import { Identifier } from '@/components/Identifier.jsx';
+import { CatalogControls } from '@/components/CatalogControls.jsx';
+import { DatasetProvenance } from '@/features/studio/DatasetProvenance.jsx';
+import { usePagedCatalog } from '@/hooks/usePagedCatalog.js';
 import { isAlg01, ALG01_ALGORITHM, ALG01_VERSION } from '@/services/executionOrigin.js';
 
 const FUTURE_PHASES_UNAVAILABLE = [
@@ -39,28 +42,37 @@ function getCapabilityKeyForAlgorithm(algorithmId) {
 }
 
 export function ResearchStudioPage() {
-  const { client, isSynthetic, systemStatus, submissionAttempts, saveSubmissionAttempt } = useApiClient();
+  const { isSynthetic, scenarioId } = useApiClient();
+  return <ResearchStudio key={isSynthetic ? scenarioId : null} />;
+}
+
+function ResearchStudio() {
+  const { client, isSynthetic, scenarioId, systemStatus, submissionAttempts, saveSubmissionAttempt } = useApiClient();
   const exampleAvailable = useExampleRun();
   const navigate = useNavigate();
   const transportScope = client.scopeKey;
 
-  const [discoveryState, setDiscoveryState] = useState({
-    scopeKey: transportScope,
-    loading: true,
-    error: null,
-    algorithms: [],
-    presets: [],
-    datasets: [],
-  });
-
-  const [datasetId, setDatasetId] = useState(isSynthetic ? 'dataset:synthetic-006' : '');
-  const [selectedPresetId, setSelectedPresetId] = useState('');
+  const datasetCatalog = usePagedCatalog(client, 'listDatasets');
+  const algorithmCatalog = usePagedCatalog(client, 'listAlgorithms');
+  const presetCatalog = usePagedCatalog(client, 'listPresets');
+  const [datasetChoice, setDatasetChoice] = useState(null);
+  const [presetChoice, setPresetChoice] = useState(null);
   const [useExactConfiguration, setUseExactConfiguration] = useState(false);
   const [configurationJson, setConfigurationJson] = useState('');
 
-  const [maxDeltaS, setMaxDeltaS] = useState('');
-  const [maxCentroidM, setMaxCentroidM] = useState('');
-  const [earthRadiusM, setEarthRadiusM] = useState('');
+  const selectedDataset = datasetChoice === null
+    ? datasetCatalog.items[0] : datasetCatalog.items.find(({ id }) => id === datasetChoice);
+  const defaultPreset = presetCatalog.firstItems.find(({ id }) => id === 'baseline-experimental-1')
+    ?? presetCatalog.items[0];
+  const selectedPreset = presetChoice === null
+    ? defaultPreset : presetCatalog.items.find(({ id }) => id === presetChoice);
+  const datasetId = selectedDataset?.id ?? '';
+  const selectedPresetId = selectedPreset?.id ?? '';
+
+  const [parameterEdits, setParameterEdits] = useState({});
+  const maxDeltaS = parameterEdits.delta ?? String(selectedPreset?.configuration.max_acquisition_delta_s ?? '');
+  const maxCentroidM = parameterEdits.centroid ?? String(selectedPreset?.configuration.parameters?.max_centroid_distance_m ?? '');
+  const earthRadiusM = parameterEdits.radius ?? String(selectedPreset?.configuration.parameters?.earth_radius_m ?? '');
   const [injectIncompatibleParam, setInjectIncompatibleParam] = useState(false);
 
   // Request-bound validation state (P1-01)
@@ -81,99 +93,17 @@ export function ResearchStudioPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-
-    Promise.all([
-      client.listAlgorithms({}, { signal: controller.signal }),
-      client.listPresets({}, { signal: controller.signal }),
-      client.listDatasets({}, { signal: controller.signal }),
-    ])
-      .then(([algoPage, presetPage, dsPage]) => {
-        if (!active || controller.signal.aborted) return;
-        const loadedAlgos = algoPage.items || [];
-        const loadedPresets = presetPage.items || [];
-        const loadedDatasets = dsPage.items || [];
-
-        setDiscoveryState({
-          scopeKey: transportScope,
-          loading: false,
-          error: null,
-          algorithms: loadedAlgos,
-          presets: loadedPresets,
-          datasets: loadedDatasets,
-        });
-
-        setDatasetId(loadedDatasets[0]?.id || '');
-
-        const initialPreset =
-          loadedPresets.find((p) => p.id === 'baseline-experimental-1') || loadedPresets[0];
-        if (initialPreset) {
-          setSelectedPresetId(initialPreset.id);
-          setMaxDeltaS(String(initialPreset.configuration.max_acquisition_delta_s ?? ''));
-          setMaxCentroidM(
-            String(initialPreset.configuration.parameters?.max_centroid_distance_m ?? '')
-          );
-          setEarthRadiusM(String(initialPreset.configuration.parameters?.earth_radius_m ?? ''));
-        } else {
-          setSelectedPresetId('');
-          setMaxDeltaS('');
-          setMaxCentroidM('');
-          setEarthRadiusM('');
-        }
-      })
-      .catch((err) => {
-        if (active && !isAbortError(err) && !controller.signal.aborted) {
-          setDiscoveryState({
-            scopeKey: transportScope,
-            loading: false,
-            error: err,
-            algorithms: [],
-            presets: [],
-            datasets: [],
-          });
-          setDatasetId('');
-          setSelectedPresetId('');
-        }
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-      if (validationControllerRef.current) {
-        validationControllerRef.current.abort();
-        validationControllerRef.current = null;
-      }
-      validationSeqRef.current += 1;
-    };
-  }, [client, transportScope]);
-
-  const effectiveDiscovery =
-    discoveryState.scopeKey === transportScope
-      ? discoveryState
-      : {
-          scopeKey: transportScope,
-          loading: true,
-          error: null,
-          algorithms: [],
-          presets: [],
-          datasets: [],
-        };
-
-  const selectedPreset = useMemo(
-    () => effectiveDiscovery.presets.find((p) => p.id === selectedPresetId) || null,
-    [effectiveDiscovery.presets, selectedPresetId]
-  );
+  useEffect(() => () => {
+    validationControllerRef.current?.abort();
+  }, [client]);
 
   const capabilities = systemStatus.capabilities;
   const environment = capabilities?.environment;
   const submissionFeatures = capabilities?.features?.filter(({ key }) => key === 'run-submission') ?? [];
   const submissionAvailable = submissionFeatures.length === 1 && submissionFeatures[0].status === 'AVAILABLE';
   const haversineFeatures = capabilities?.features?.filter(({ key }) => key === 'association:haversine') ?? [];
-  const alg01Methods = effectiveDiscovery.algorithms.filter(({ id, version }) =>
+  const alg01Methods = algorithmCatalog.items.filter(({ id, version }) =>
     id === ALG01_ALGORITHM && version === ALG01_VERSION);
-  const selectedDataset = effectiveDiscovery.datasets.find((dataset) => dataset.id === datasetId);
   const supportsExactConfiguration = !isSynthetic && environment === 'SYNTHETIC_MOCK' &&
     selectedDataset?.data_origin === 'SYNTHETIC' && submissionAvailable &&
     haversineFeatures.length === 1 && haversineFeatures[0].status === 'AVAILABLE' &&
@@ -191,7 +121,7 @@ export function ResearchStudioPage() {
     ? `{"dataset_id":${JSON.stringify(datasetId)},"selection":{"configuration":${configurationJson.trim()}}}`
     : null;
 
-  const selectedMethods = effectiveDiscovery.algorithms.filter((a) => useExactConfiguration
+  const selectedMethods = algorithmCatalog.items.filter((a) => useExactConfiguration
     ? a.id === ALG01_ALGORITHM && a.version === ALG01_VERSION
     : a.id === selectedPreset?.configuration.algorithm && a.version === selectedPreset?.configuration.algorithm_version);
   const selectedAlgorithm = selectedMethods.length === 1 ? selectedMethods[0] : null;
@@ -278,24 +208,19 @@ export function ResearchStudioPage() {
   }
 
   function handlePresetChange(nextId) {
-    setSelectedPresetId(nextId);
-    setInjectIncompatibleParam(false);
-    invalidateReview();
-    const found = effectiveDiscovery.presets.find((p) => p.id === nextId);
-    if (found) {
-      setMaxDeltaS(String(found.configuration.max_acquisition_delta_s ?? ''));
-      setMaxCentroidM(String(found.configuration.parameters?.max_centroid_distance_m ?? ''));
-      setEarthRadiusM(String(found.configuration.parameters?.earth_radius_m ?? ''));
-    }
+    setPresetChoice(nextId);
+    handleResetToPresetDefaults();
   }
 
   function handleResetToPresetDefaults() {
-    if (!selectedPreset) return;
     setInjectIncompatibleParam(false);
-    setMaxDeltaS(String(selectedPreset.configuration.max_acquisition_delta_s ?? ''));
-    setMaxCentroidM(String(selectedPreset.configuration.parameters?.max_centroid_distance_m ?? ''));
-    setEarthRadiusM(String(selectedPreset.configuration.parameters?.earth_radius_m ?? ''));
+    setParameterEdits({});
     invalidateReview();
+  }
+
+  function restartCatalog(catalog) {
+    invalidateReview();
+    catalog.restart();
   }
 
   function buildValidateRequest() {
@@ -426,7 +351,7 @@ export function ResearchStudioPage() {
         };
 
   const review = effectiveValidation.review;
-  const datasetOrigin = effectiveDiscovery.datasets.find((dataset) =>
+  const datasetOrigin = datasetCatalog.items.find((dataset) =>
     dataset.id === effectiveValidation.validatedDatasetId
   )?.data_origin;
   const isComputedExecution = supportsExactConfiguration && useExactConfiguration &&
@@ -525,15 +450,7 @@ export function ResearchStudioPage() {
         </p>
       </div>
 
-      {effectiveDiscovery.error ? (
-        <ErrorBanner
-          error={effectiveDiscovery.error}
-          contextLabel="Failed to load algorithm capabilities"
-        />
-      ) : null}
-
       <div className="grid-2">
-        {/* Configuration Editor & Validation */}
         <section className="panel stack-sm" aria-labelledby="config-editor-heading">
           <div className="panel__header">
             <h3 id="config-editor-heading" className="panel__title">
@@ -546,49 +463,75 @@ export function ResearchStudioPage() {
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="studio-dataset">Dataset Revision</label>
-                <select
-                  id="studio-dataset"
-                  value={datasetId}
-                  onChange={(e) => {
-                    setDatasetId(e.target.value);
+                <select id="studio-dataset" value={datasetId} disabled={!datasetCatalog.items.length}
+                  onChange={(event) => {
+                    setDatasetChoice(event.target.value);
                     invalidateReview();
-                  }}
-                  disabled={effectiveDiscovery.datasets.length === 0}
-                >
-                  {effectiveDiscovery.datasets.length > 0 ? (
-                    effectiveDiscovery.datasets.map((ds) => (
-                      <option key={ds.id} value={ds.id}>
-                        {ds.label} ({ds.id})
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">
-                      {effectiveDiscovery.loading ? 'Loading datasets…' : 'No accessible datasets'}
-                    </option>
-                  )}
+                  }}>
+                  {!selectedDataset ? <option value="" disabled>Select a dataset revision</option> : null}
+                  {datasetCatalog.items.map((dataset) => (
+                    <option key={dataset.id} value={dataset.id}>{dataset.label} ({dataset.id})</option>
+                  ))}
                 </select>
+                <CatalogControls catalog={datasetCatalog} label="datasets" onRestart={() => restartCatalog(datasetCatalog)} />
               </div>
 
               <div className="field">
                 <label htmlFor="studio-preset">Scientific Preset</label>
-                <select
-                  id="studio-preset"
-                  value={selectedPresetId}
-                  onChange={(e) => handlePresetChange(e.target.value)}
-                  disabled={useExactConfiguration || effectiveDiscovery.presets.length === 0}
-                >
-                  {effectiveDiscovery.presets.length > 0 ? (
-                    effectiveDiscovery.presets.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.label} ({p.id})
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">No presets available</option>
-                  )}
+                <select id="studio-preset" value={selectedPresetId}
+                  disabled={useExactConfiguration || !presetCatalog.items.length}
+                  onChange={(event) => handlePresetChange(event.target.value)}>
+                  {!selectedPreset ? <option value="" disabled>Select a scientific preset</option> : null}
+                  {presetCatalog.items.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label} ({preset.configuration.algorithm_version})
+                    </option>
+                  ))}
                 </select>
+                <CatalogControls catalog={presetCatalog} label="presets" onRestart={() => restartCatalog(presetCatalog)} />
               </div>
             </div>
+
+            {selectedDataset ? (
+              <DatasetProvenance key={selectedDataset.id} client={client} dataset={selectedDataset} scenario={scenarioId} />
+            ) : null}
+
+            {!useExactConfiguration && selectedPreset ? (
+              <div className="stack-sm catalog-metadata">
+                <div className="field__hint">
+                  Preset <Identifier value={selectedPreset.id} label="Preset ID" /> · Configuration{' '}
+                  <Identifier value={selectedPreset.configuration.config_id} label="Preset configuration ID" />
+                </div>
+                <ScientificNoticeList notices={selectedPreset.warnings} title="Selected preset warnings" />
+              </div>
+            ) : null}
+
+            {selectedAlgorithm ? (
+              <details className="technical-details">
+                <summary>Selected method applicability</summary>
+                <dl className="kv-list catalog-metadata">
+                  <dt>Method version</dt><dd>{selectedAlgorithm.id} · {selectedAlgorithm.version}</dd>
+                  <dt>Catalog execution availability</dt><dd>{selectedAlgorithm.availability}</dd>
+                  <dt>Scientific maturity and verification</dt>
+                  <dd>{selectedAlgorithm.scientific_maturity} · {selectedAlgorithm.verification}</dd>
+                  <dt>Validation scope</dt><dd>{selectedAlgorithm.validation_scope ?? 'Unavailable'}</dd>
+                  <dt>Required geometry</dt><dd>{selectedAlgorithm.required_geometry}</dd>
+                  <dt>Supported product descriptors</dt>
+                  <dd>{selectedAlgorithm.supported_product_descriptor_ids.length
+                    ? selectedAlgorithm.supported_product_descriptor_ids.map((id) => (
+                      <div key={id}><Identifier value={id} label="Supported product descriptor ID" /></div>
+                    )) : 'The method lists no supported product descriptors.'}</dd>
+                  <dt>Restrictions</dt>
+                  <dd>{selectedAlgorithm.incompatibilities.length
+                    ? <ul>{selectedAlgorithm.incompatibilities.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                    : 'The method lists no restrictions.'}</dd>
+                </dl>
+                <p className="field__hint">Configuration eligibility comes from the server review for the selected dataset and inputs.</p>
+                <ScientificNoticeList notices={selectedAlgorithm.warnings} title="Selected method warnings" />
+              </details>
+            ) : selectedPreset && !useExactConfiguration ? (
+              <p className="field__hint">Method metadata for this preset is unavailable in the loaded algorithm catalog.</p>
+            ) : null}
 
             {(supportsExactConfiguration || useExactConfiguration) ? (
               <div className="stack-sm">
@@ -644,7 +587,7 @@ export function ResearchStudioPage() {
                       value={maxDeltaS}
                       aria-invalid={!fieldChecks.delta.valid}
                       onChange={(e) => {
-                        setMaxDeltaS(e.target.value);
+                        setParameterEdits({ ...parameterEdits, delta: e.target.value });
                         invalidateReview();
                       }}
                     />
@@ -668,7 +611,7 @@ export function ResearchStudioPage() {
                       value={maxCentroidM}
                       aria-invalid={!fieldChecks.centroid.valid}
                       onChange={(e) => {
-                        setMaxCentroidM(e.target.value);
+                        setParameterEdits({ ...parameterEdits, centroid: e.target.value });
                         invalidateReview();
                       }}
                     />
@@ -693,7 +636,7 @@ export function ResearchStudioPage() {
                       value={earthRadiusM}
                       aria-invalid={!fieldChecks.radius.valid}
                       onChange={(e) => {
-                        setEarthRadiusM(e.target.value);
+                        setParameterEdits({ ...parameterEdits, radius: e.target.value });
                         invalidateReview();
                       }}
                     />
@@ -723,14 +666,6 @@ export function ResearchStudioPage() {
                   Include incompatible <span className="mono">spatial_relation</span> parameter (tests
                   API validation rejection)
                 </label>}
-              </div>
-            ) : !useExactConfiguration && selectedPreset ? (
-              <div className="notice-box notice-box--warn stack-sm">
-                <strong>Non-executable proposed preset selected:</strong>{' '}
-                {selectedPreset.configuration.algorithm} is marked{' '}
-                <span className="mono">{selectedAlgorithm?.availability || 'NOT_IMPLEMENTED'}</span>.
-                You can validate it to observe the API <span className="mono">BLOCKED</span> review,
-                but it cannot be executed.
               </div>
             ) : null}
 
@@ -778,6 +713,7 @@ export function ResearchStudioPage() {
               >
                 {effectiveValidation.validating ? 'Validating…' : 'Validate Configuration'}
               </button>
+              {effectiveValidation.validating ? <span role="status" className="field__hint">Waiting for server review…</span> : null}
               {!useExactConfiguration && !fieldChecks.valid && selectedPreset ? (
                 <span className="field__hint field__error">
                   Fix invalid parameter inputs before validating.
@@ -829,6 +765,7 @@ export function ResearchStudioPage() {
             </div>
           ) : (
             <div className="stack-sm" data-testid="validation-review-result">
+              <p className="field__hint" role="status">Server configuration verdict · {review.verdict}</p>
               <dl className="kv-list">
                 <dt>API Verdict</dt>
                 <dd>
@@ -986,14 +923,12 @@ export function ResearchStudioPage() {
       <section className="panel stack-sm" aria-labelledby="algo-discovery-heading">
         <div className="panel__header">
           <h3 id="algo-discovery-heading" className="panel__title">
-            Discovered Association Algorithms ({effectiveDiscovery.algorithms.length})
+            Discovered Association Algorithms ({algorithmCatalog.items.length})
           </h3>
         </div>
-        {effectiveDiscovery.loading ? (
-          <p className="field__hint">Loading algorithms…</p>
-        ) : effectiveDiscovery.algorithms.length === 0 ? (
-          <p className="field__hint">No algorithms returned under current transport.</p>
-        ) : (
+        <CatalogControls catalog={algorithmCatalog} label="algorithms" onRestart={() => restartCatalog(algorithmCatalog)} />
+        <p className="field__hint">The catalog reports method availability and scientific maturity. The server reviews eligibility for each configuration.</p>
+        {algorithmCatalog.items.length > 0 ? (
           <div className="table-wrap">
             <table>
               <thead>
@@ -1008,7 +943,7 @@ export function ResearchStudioPage() {
                 </tr>
               </thead>
               <tbody>
-                {effectiveDiscovery.algorithms.map((algo) => (
+                {algorithmCatalog.items.map((algo) => (
                   <tr key={`${algo.id}-${algo.version}`}>
                     <td>
                       <strong>{algo.name}</strong>
@@ -1045,7 +980,7 @@ export function ResearchStudioPage() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </section>
 
       {/* Clearly Unavailable Future Research Capabilities */}
