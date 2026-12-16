@@ -11,6 +11,8 @@ from threading import Lock
 from .scope import BOX, FIRST_DAY, LAST_DAY, REQUESTS, Request
 
 DIALECT = "FIRMS_SYNTHETIC_CSV_V1"
+RAW_AREA_DIALECT = "FIRMS_AREA_RAW_CSV_V1"
+RAW_AVAILABILITY_DIALECT = "FIRMS_AVAILABILITY_RAW_CSV_V1"
 AVAILABILITY_HEADER = ("data_id", "min_date", "max_date")
 AREA_HEADER = ("latitude", "longitude", "acq_date", "satellite", "version")
 PLATFORM_TOKENS = {"T": "TERRA", "A": "AQUA", "N": "SUOMI_NPP", "N20": "NOAA_20", "N21": "NOAA_21"}
@@ -28,6 +30,14 @@ class Eligibility:
     reason: str
     bounds: tuple[tuple[date | None, date | None], ...] = ()
 
+    def as_evidence(self) -> dict:
+        return {
+            "reason": self.reason,
+            "bounds": [
+                [item.isoformat() if item else None for item in pair] for pair in self.bounds
+            ],
+        }
+
 
 @dataclass(frozen=True)
 class Row:
@@ -39,9 +49,9 @@ class Row:
 
 
 def parse_csv(
-    data: bytes, header: tuple[str, ...], limit: int, charset: str | None
+    data: bytes, header: tuple[str, ...] | None, limit: int, charset: str | None
 ) -> list[list[str]]:
-    """Count CSV records under synthetic v1, including physically blank records."""
+    """Count bounded logical records. A missing header argument selects raw Area review."""
     rows: list[list[str]] = []
     try:
         if charset == "unsupported":
@@ -57,8 +67,19 @@ def parse_csv(
                 csv.field_size_limit(len(data))
             try:
                 source = csv.reader(StringIO(text, newline=""), strict=True)
-                expected_header = list(header)
-                if next(source, None) != expected_header:
+                expected_header = next(source, None)
+                if header is None:
+                    if (
+                        not expected_header
+                        or len(set(expected_header)) != len(expected_header)
+                        or any(
+                            not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*", name)
+                            for name in expected_header
+                        )
+                        or not set(AREA_HEADER) <= set(expected_header)
+                    ):
+                        raise CsvFailure("MALFORMED_RESPONSE")
+                elif expected_header != list(header):
                     raise CsvFailure("MALFORMED_RESPONSE")
                 for row in source:
                     if len(rows) == limit:

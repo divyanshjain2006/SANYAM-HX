@@ -11,8 +11,11 @@ from uuid import uuid4
 from .csv_profiles import (
     AREA_HEADER,
     AVAILABILITY_HEADER,
+    RAW_AREA_DIALECT,
+    RAW_AVAILABILITY_DIALECT,
     CsvFailure,
     Eligibility,
+    Row,
     assess_rows,
     availability,
     parse_csv,
@@ -27,6 +30,7 @@ from .transport import (
     Response,
     ResponseFailure,
     ResponseMetadata,
+    ProductionCredential,
     SyntheticCredential,
     SyntheticTransport,
     receive,
@@ -40,7 +44,7 @@ def _utc_now() -> str:
 def _start_attempt(
     request: Request,
     exchange: Callable[[float], Response],
-    credential: SyntheticCredential,
+    credential: SyntheticCredential | ProductionCredential,
     clock: Callable[[], float],
     deadline_seconds: float,
     byte_cap: int,
@@ -101,7 +105,9 @@ def run_pilot(
     except Exception:
         raise PermissionError("Synthetic credential provision failed.") from None
 
-    def attempt(request: Request, cap: int) -> tuple[Receipt, AdmittedBody | None]:
+    def attempt(
+        request: Request, cap: int, _eligibility: Eligibility | None
+    ) -> tuple[Receipt, AdmittedBody | None]:
         return _start_attempt(
             request,
             lambda deadline: transport.get(request, credential, deadline),
@@ -121,7 +127,7 @@ def run_pilot(
 
 
 def _run_authorized(
-    attempt: Callable[[Request, int], tuple[Receipt, AdmittedBody | None]],
+    attempt: Callable[[Request, int, Eligibility | None], tuple[Receipt, AdmittedBody | None]],
     store: SyntheticAssetStore,
     *,
     scope: Scope,
@@ -131,6 +137,7 @@ def _run_authorized(
     record: Callable[[Receipt], None] | None = None,
     run_id: str | None = None,
     require_media_type: bool = False,
+    live: bool = False,
 ) -> dict[str, Any]:
     receipts = []
     eligible: dict[str, Eligibility] = {}
@@ -151,7 +158,7 @@ def _run_authorized(
                 record(skipped)
             continue
 
-        receipt, body = attempt(request, min(request.byte_limit, remaining_bytes))
+        receipt, body = attempt(request, min(request.byte_limit, remaining_bytes), eligibility)
         receipts.append(receipt)
         receipt.eligibility = eligibility
         metadata = receipt.response
@@ -169,7 +176,7 @@ def _run_authorized(
                     raise CsvFailure("MALFORMED_RESPONSE")
                 records = parse_csv(
                     body.data,
-                    AREA_HEADER if is_area else AVAILABILITY_HEADER,
+                    (None if live else AREA_HEADER) if is_area else AVAILABILITY_HEADER,
                     row_cap,
                     response_fields.charset,
                 )
@@ -177,6 +184,8 @@ def _run_authorized(
                 availability_result = None if is_area else availability(records)
                 receipt.structurally_valid = True
                 receipt.asset = store.retain(body)
+                if live:
+                    receipt.dialect = RAW_AREA_DIALECT if is_area else RAW_AVAILABILITY_DIALECT
             except CsvFailure as error:
                 receipt.reason = str(error)
                 receipt.diagnostic_logical_records = error.logical_prefix
@@ -191,7 +200,14 @@ def _run_authorized(
                 metadata.admitted_bytes = len(body.data)
                 remaining_bytes -= len(body.data)
                 if is_area:
-                    receipt.rows = assess_rows(request, records)
+                    receipt.rows = (
+                        tuple(
+                            Row(i, "QUARANTINED", "PENDING_SAMPLE_QUALIFICATION")
+                            for i in range(1, len(records) + 1)
+                        )
+                        if live
+                        else assess_rows(request, records)
+                    )
                     receipt.reason = (
                         "VALIDATED_CSV_WITH_ROWS" if records else "VALIDATED_ZERO_RETURNED_ROWS"
                     )
@@ -214,4 +230,5 @@ def _run_authorized(
         source_revision=source_revision,
         python_version=python_version(),
         logical_rows_charged=scope.max_logical_rows - remaining_rows,
+        live=live,
     )

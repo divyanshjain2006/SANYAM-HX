@@ -63,13 +63,22 @@ def _read_existing(directory: int, name: str, expected: bytes) -> None:
 class SyntheticAssetStore:
     """Publish byte-identical assets once into an existing private directory."""
 
-    def __init__(self, root: Path) -> None:
+    _origin = "SYNTHETIC"
+
+    def __init__(self, root: Path, *, identity: tuple[int, int] | None = None) -> None:
         self._root = root
+        self._identity = identity
+
+    def _check_identity(self, directory: int) -> None:
+        if self._identity is not None:
+            info = os.fstat(directory)
+            if self._identity != (info.st_dev, info.st_ino):
+                raise StorageFailure("RAW_ASSET_DIRECTORY_MISMATCH")
 
     def validate(self) -> None:
         try:
-            with _private_directory(self._root):
-                pass
+            with _private_directory(self._root) as directory:
+                self._check_identity(directory)
         except OSError:
             raise StorageFailure("UNSAFE_OUTPUT_PATH") from None
 
@@ -78,10 +87,11 @@ class SyntheticAssetStore:
         if match is None or asset_id(body.data) != body.identity:
             raise StorageFailure("RAW_ASSET_CONFLICT")
         digest = match[1]
-        name = f"synthetic-{digest}.csv"
+        name = f"{self._origin.lower()}-{digest}.csv"
         temporary = f".tmp-{uuid4().hex}"
         try:
             with _private_directory(self._root) as directory:
+                self._check_identity(directory)
                 fd = os.open(
                     temporary,
                     os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
@@ -112,4 +122,10 @@ class SyntheticAssetStore:
                     os.unlink(temporary, dir_fd=directory)
         except OSError:
             raise StorageFailure("RAW_STORAGE_FAILURE") from None
-        return RawAssetReference(body.identity, digest, len(body.data), name)
+        return RawAssetReference(body.identity, digest, len(body.data), name, self._origin)
+
+
+class _ProductionAssetStore(SyntheticAssetStore):
+    """Use the same immutable publication protocol for provider evidence."""
+
+    _origin = "REAL"

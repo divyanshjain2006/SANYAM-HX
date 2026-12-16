@@ -43,6 +43,7 @@ STOP_REASONS = {
     "AUTH_OR_QUOTA_UNRESOLVED": "BATCH_STOPPED_AUTH_OR_QUOTA_UNRESOLVED",
     "CREDENTIAL_EXPOSURE": "BATCH_STOPPED_CREDENTIAL_EXPOSURE",
     "CANCELLED": "BATCH_STOPPED_CANCELLED",
+    "AUTHORIZATION_FAILURE": "BATCH_STOPPED_AUTHORIZATION",
 }
 _RESPONSE_REASONS = frozenset(STOP_REASONS) | {
     "MALFORMED_RESPONSE",
@@ -63,6 +64,21 @@ class SyntheticCredential:
     def __post_init__(self) -> None:
         if type(self.value) is not bytes or not _CREDENTIAL.fullmatch(self.value):
             raise ValueError("A visibly synthetic credential is required.")
+
+
+@dataclass(frozen=True, repr=False)
+class ProductionCredential:
+    """A key segment sourced through the privileged channel, with a safe repr."""
+
+    value: bytes
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.value) is not bytes
+            or self.value.startswith(b"SYNTHETIC_")
+            or not re.fullmatch(rb"[A-Za-z0-9_-]{16,128}", self.value)
+        ):
+            raise ValueError("Invalid production credential source.")
 
 
 class CredentialProvider(Protocol):
@@ -353,7 +369,7 @@ def check_deadline(clock: Callable[[], float], deadline: float) -> None:
 
 def receive(
     exchange: Callable[[], Response],
-    credential: SyntheticCredential,
+    credential: SyntheticCredential | ProductionCredential,
     metadata: ResponseMetadata,
     *,
     deadline: float,

@@ -12,7 +12,14 @@ from threading import Event
 
 from ._https_wire import READ_LIMIT, Channel, remaining
 from .scope import REQUESTS, Request
-from .transport import Cancelled, IncompleteBody, Response, ResponseFailure, SyntheticCredential
+from .transport import (
+    Cancelled,
+    IncompleteBody,
+    Response,
+    ProductionCredential,
+    ResponseFailure,
+    SyntheticCredential,
+)
 
 
 @dataclass(frozen=True)
@@ -37,6 +44,8 @@ class LoopbackEndpoint:
 def _worker_error(kind: bytes, payload: bytes) -> None:
     if kind != b"E":
         return
+    if payload == b"authorization":
+        raise ResponseFailure("AUTHORIZATION_FAILURE")
     if payload == b"tls":
         raise ssl.SSLError("TLS_FAILURE")
     if payload == b"deadline":
@@ -88,7 +97,7 @@ class _ParentChannel(Channel):
 def _exchange(
     config: dict,
     request: Request,
-    credential: SyntheticCredential,
+    credential: SyntheticCredential | ProductionCredential,
     deadline: float,
     cancel: Event,
 ) -> Iterator[Response]:
@@ -197,6 +206,28 @@ def _loopback_exchange(
         yield response
 
 
-def authorize_production() -> None:
-    """DATA-03 must introduce the separately reviewed live grant and provider."""
-    raise PermissionError("Production acquisition requires separate DATA-03 authorization.")
+@contextmanager
+def _production_exchange(
+    grant_id: str,
+    grant_sha256: str,
+    run_id: str,
+    request: Request,
+    credential: ProductionCredential,
+    deadline: float,
+    cancel: Event,
+) -> Iterator[Response]:
+    if type(credential) is not ProductionCredential:
+        raise PermissionError("Production credential required.")
+    with _exchange(
+        {
+            "mode": "production",
+            "grant_id": grant_id,
+            "grant_sha256": grant_sha256,
+            "run_id": run_id,
+        },
+        request,
+        credential,
+        deadline,
+        cancel,
+    ) as response:
+        yield response
