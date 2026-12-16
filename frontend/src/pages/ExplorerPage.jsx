@@ -14,6 +14,8 @@ import { EmptyState } from '@/components/EmptyState.jsx';
 import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 import { InstrumentGlyph } from '@/components/InstrumentGlyph.jsx';
 import { PaginationControls } from '@/components/PaginationControls.jsx';
+import { CatalogControls } from '@/components/CatalogControls.jsx';
+import { usePagedCatalog } from '@/hooks/usePagedCatalog.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
 import {
   formatAcquisitionTime,
@@ -42,7 +44,7 @@ const SYNTHETIC_QUERY_FORM = {
 };
 
 const LIVE_INITIAL_FORM = {
-  dataset_id: '',
+  dataset_id: null,
   instrument: '',
   platform: '',
   acquired_from: '',
@@ -103,7 +105,7 @@ function buildApiQueryFromForm(form) {
 }
 
 export function ExplorerPage() {
-  const { client, isSynthetic } = useApiClient();
+  const { client, isSynthetic, scenarioId } = useApiClient();
   const { runId: activeOverlayRunId, draftId: overlayRunDraft, blocked: overlayBlocked,
     selectRun: selectOverlay } = useRunSelection();
   const transportScope = client.scopeKey;
@@ -111,21 +113,29 @@ export function ExplorerPage() {
   const [queryGuard] = useState(() => createLatestRequestGuard());
   const tabRefs = useRef({});
 
-  const [metaState, setMetaState] = useState({
-    scopeKey: transportScope,
-    loading: true,
-    datasets: [],
-    productsByDescriptor: {},
-    error: null,
-  });
+  const scenario = isSynthetic ? scenarioId : null;
+  const datasets = usePagedCatalog(client, 'listDatasets', scenario);
+  const products = usePagedCatalog(client, 'listProducts', scenario);
+  const productsByDescriptor = useMemo(() => Object.fromEntries(
+    products.items.map((product) => [product.descriptor_id, product])
+  ), [products.items]);
 
-  const [form, setForm] = useState(() =>
-    isSynthetic ? SYNTHETIC_QUERY_FORM : LIVE_INITIAL_FORM
-  );
-  const [{ query: activeApiQuery, generation }, setObservationQuery] = useState(() => ({
+  const initialLiveDatasetId = !isSynthetic ? datasets.items[0]?.id : null;
+  const initialLiveQuery = useMemo(() => initialLiveDatasetId
+    ? buildApiQueryFromForm({ ...LIVE_INITIAL_FORM, dataset_id: initialLiveDatasetId }).query : null,
+  [initialLiveDatasetId]);
+  const [draftForm, setForm] = useState(() => isSynthetic ? SYNTHETIC_QUERY_FORM : LIVE_INITIAL_FORM);
+  // Only the initial live form can adopt a default revision. A blank choice stays blank.
+  const chosenDatasetId = draftForm.dataset_id ?? initialLiveDatasetId;
+  const selectedDatasetId = datasets.items.find(({ id }) => id === chosenDatasetId)?.id ?? '';
+  const form = { ...draftForm, dataset_id: selectedDatasetId };
+  const [{ query, generation }, setObservationQuery] = useState(() => ({
     query: isSynthetic ? buildApiQueryFromForm(SYNTHETIC_QUERY_FORM).query : null,
     generation: 0,
   }));
+  const requestedQuery = generation === 0 && !isSynthetic ? initialLiveQuery : query;
+  const activeApiQuery = datasets.items.some(({ id }) => id === requestedQuery?.dataset_id)
+    ? requestedQuery : null;
   const startFirstPage = useCallback((query) => {
     queryGuard.abort();
     setSelectedObsId(null);
@@ -184,60 +194,6 @@ export function ExplorerPage() {
     geometries: true,
     associations: true,
   });
-
-  // Load discovery metadata scoped to current transport; in live mode, initialize dataset from discovery
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-
-    Promise.all([
-      client.listDatasets({}, { signal: controller.signal }),
-      client.listProducts({}, { signal: controller.signal }),
-    ])
-      .then(([dsPage, prodPage]) => {
-        if (!active || controller.signal.aborted) return;
-        const datasets = dsPage.items || [];
-        const byDesc = {};
-        for (const p of prodPage.items || []) {
-          byDesc[p.descriptor_id] = p;
-        }
-        setMetaState({
-          scopeKey: transportScope,
-          loading: false,
-          datasets,
-          productsByDescriptor: byDesc,
-          error: null,
-        });
-
-        if (!isSynthetic) {
-          if (datasets.length > 0) {
-            const firstDsId = datasets[0].id;
-            const liveForm = { ...LIVE_INITIAL_FORM, dataset_id: firstDsId };
-            setForm(liveForm);
-            startFirstPage(buildApiQueryFromForm(liveForm).query);
-          } else {
-            setForm(LIVE_INITIAL_FORM);
-            startFirstPage(null);
-          }
-        }
-      })
-      .catch((err) => {
-        if (active && !isAbortError(err) && !controller.signal.aborted) {
-          setMetaState({
-            scopeKey: transportScope,
-            loading: false,
-            datasets: [],
-            productsByDescriptor: {},
-            error: err,
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [client, isSynthetic, transportScope, startFirstPage]);
 
   // Load dataset detail scoped to (transportScope, activeDatasetId)
   useEffect(() => {
@@ -440,17 +396,6 @@ export function ExplorerPage() {
     };
   }, [client, selectedObsId, activeDatasetId, transportScope, detailScopeKey]);
 
-  const effectiveMeta =
-    metaState.scopeKey === transportScope
-      ? metaState
-      : {
-          scopeKey: transportScope,
-          loading: true,
-          datasets: [],
-          productsByDescriptor: {},
-          error: null,
-        };
-
   const effectiveObsPage =
     obsPageState.scopeKey === pageScopeKey
       ? obsPageState
@@ -514,6 +459,13 @@ export function ExplorerPage() {
     }
     setFormError(null);
     startFirstPage(query);
+  }
+
+  function restartDatasetCatalog() {
+    setForm((form) => ({ ...form, dataset_id: '' }));
+    setFormError(null);
+    startFirstPage(null);
+    datasets.restart();
   }
 
   function applyFixturePreset(presetName) {
@@ -612,14 +564,14 @@ export function ExplorerPage() {
 
   const visibleObservations = useMemo(() => {
     return effectiveObsPage.items.filter((obs) => {
-      const inst = effectiveMeta.productsByDescriptor[obs.descriptor_id]?.instrument;
+      const inst = productsByDescriptor[obs.descriptor_id]?.instrument;
       if (inst === 'MODIS' && !displayFilters.showModis) return false;
       if (inst === 'VIIRS' && !displayFilters.showViirs) return false;
       return true;
     });
   }, [
     effectiveObsPage.items,
-    effectiveMeta.productsByDescriptor,
+    productsByDescriptor,
     displayFilters.showModis,
     displayFilters.showViirs,
   ]);
@@ -634,7 +586,7 @@ export function ExplorerPage() {
   const hasApiPage = effectiveObsPage.pageItemCount !== null;
 
   const selectedProduct = selectedObservation
-    ? effectiveMeta.productsByDescriptor[selectedObservation.descriptor_id] || null
+    ? productsByDescriptor[selectedObservation.descriptor_id] || null
     : null;
 
   return (
@@ -647,11 +599,8 @@ export function ExplorerPage() {
         </p>
       </div>
 
-      {effectiveMeta.error ? (
-        <ErrorBanner
-          error={effectiveMeta.error}
-          contextLabel="Failed to discover datasets and products"
-        />
+      {products.nextCursor !== null || products.error ? (
+        <CatalogControls catalog={products} label="product descriptors" />
       ) : null}
 
       <div className="explorer-workspace">
@@ -704,7 +653,7 @@ export function ExplorerPage() {
             </div>
           </div>
 
-          {effectiveMeta.datasets.find((dataset) => dataset.id === activeDatasetId)?.data_origin === 'SYNTHETIC' ? (
+          {datasets.items.find((dataset) => dataset.id === activeDatasetId)?.data_origin === 'SYNTHETIC' ? (
             <p className="field__hint">Synthetic dataset · Simulated observation positions.</p>
           ) : null}
           {displayFilters.associations ? (
@@ -712,7 +661,7 @@ export function ExplorerPage() {
           ) : null}
           <ObservationMap
             observations={visibleObservations}
-            productsByDescriptor={effectiveMeta.productsByDescriptor}
+            productsByDescriptor={productsByDescriptor}
             geometriesByObsId={activeGeometriesByObsId}
             associations={effectiveOverlay.associations}
             selectedObservationId={selectedObsId}
@@ -778,20 +727,16 @@ export function ExplorerPage() {
                   id="explorer-dataset"
                   value={form.dataset_id}
                   onChange={(e) => setForm((f) => ({ ...f, dataset_id: e.target.value }))}
-                  disabled={effectiveMeta.datasets.length === 0}
+                  disabled={datasets.items.length === 0}
                 >
-                  {effectiveMeta.datasets.length > 0 ? (
-                    effectiveMeta.datasets.map((ds) => (
-                      <option key={ds.id} value={ds.id}>
-                        {ds.label} ({ds.id})
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">
-                      {effectiveMeta.loading ? 'Discovering datasets…' : 'No accessible datasets'}
+                  {!selectedDatasetId && <option value="" disabled>Select a dataset revision</option>}
+                  {datasets.items.map((ds) => (
+                    <option key={ds.id} value={ds.id}>
+                      {ds.label} ({ds.id})
                     </option>
-                  )}
+                  ))}
                 </select>
+                <CatalogControls catalog={datasets} label="datasets" onRestart={restartDatasetCatalog} />
               </div>
 
               <div className="field">
@@ -1007,7 +952,7 @@ export function ExplorerPage() {
               </p>
             )}
 
-            {!activeApiQuery && !effectiveMeta.loading ? (
+            {!activeApiQuery && !datasets.loading && !datasets.error ? (
               <EmptyState
                 title="No dataset query active"
                 description="Select an accessible dataset revision above to query observations."
@@ -1043,7 +988,7 @@ export function ExplorerPage() {
                   </thead>
                   <tbody>
                     {visibleObservations.map((obs) => {
-                      const prod = effectiveMeta.productsByDescriptor[obs.descriptor_id];
+                      const prod = productsByDescriptor[obs.descriptor_id];
                       const acq = formatAcquisitionTime(obs.acquisition);
                       const frp = formatFrpMeasurement(obs.native_measurements);
                       const conf = formatNativeConfidence(obs.native_confidence);

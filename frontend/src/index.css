@@ -878,6 +878,10 @@ main :is(input, select, textarea) {
   min-width: 0;
 }
 
+.catalog-metadata {
+  overflow-wrap: anywhere;
+}
+
 .table-wrap:focus-visible {
   outline-offset: -2px;
 }

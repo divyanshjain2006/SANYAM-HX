@@ -7,97 +7,37 @@ import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { InstrumentGlyph } from '@/components/InstrumentGlyph.jsx';
 import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY, useExampleRun } from '@/hooks/useExampleRun.js';
 import { Identifier } from '@/components/Identifier.jsx';
+import { CatalogControls } from '@/components/CatalogControls.jsx';
+import { usePagedCatalog } from '@/hooks/usePagedCatalog.js';
 
 export function OverviewPage() {
-  const { client, isSynthetic, systemStatus, refreshSystemStatus } = useApiClient();
+  const { client, isSynthetic, scenarioId, systemStatus, refreshSystemStatus } = useApiClient();
   const exampleAvailable = useExampleRun();
-  const scopeKey = client.scopeKey;
-
-  const [state, setState] = useState({
-    scopeKey,
-    loading: true,
-    datasets: [],
-    products: [],
-    runView: null,
-    runError: null,
-    error: null,
-  });
+  const scenario = isSynthetic ? scenarioId : null;
+  const datasets = usePagedCatalog(client, 'listDatasets', scenario);
+  const products = usePagedCatalog(client, 'listProducts', scenario);
+  const [state, setState] = useState(null);
 
   useEffect(() => {
-    let active = true;
+    if (!scenario) return undefined;
     const controller = new AbortController();
-
-    async function loadOverview() {
-      try {
-        const [datasetsPage, productsPage] = await Promise.all([
-          client.listDatasets({}, { signal: controller.signal }),
-          client.listProducts({}, { signal: controller.signal }),
-        ]);
-
-        let runView = null;
-        let runError = null;
-        if (isSynthetic) {
-          try {
-            runView = await client.getRun(EXAMPLE_RUN_ID, {
-              signal: controller.signal,
-            });
-          } catch (err) {
-            if (!isAbortError(err)) {
-              runError = err;
-            }
-          }
-        }
-
-        if (active && !controller.signal.aborted) {
-          setState({
-            scopeKey,
-            loading: false,
-            datasets: datasetsPage.items || [],
-            products: productsPage.items || [],
-            runView,
-            runError,
-            error: null,
-          });
-        }
-      } catch (err) {
-        if (active && !isAbortError(err) && !controller.signal.aborted) {
-          setState({
-            scopeKey,
-            loading: false,
-            datasets: [],
-            products: [],
-            runView: null,
-            runError: null,
-            error: err,
-          });
+    client.getRun(EXAMPLE_RUN_ID, { signal: controller.signal }).then(
+      (runView) => {
+        if (!controller.signal.aborted) setState({ client, scenario, runView, runError: null });
+      },
+      (runError) => {
+        if (!controller.signal.aborted && !isAbortError(runError)) {
+          setState({ client, scenario, runView: null, runError });
         }
       }
-    }
+    );
+    return () => controller.abort();
+  }, [client, scenario]);
 
-    loadOverview();
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [client, isSynthetic, scopeKey]);
-
-  const effectiveState =
-    state.scopeKey === scopeKey
-      ? state
-      : {
-          scopeKey,
-          loading: true,
-          datasets: [],
-          products: [],
-          runView: null,
-          runError: null,
-          error: null,
-        };
-
+  const effectiveState = state?.client === client && state.scenario === scenario ? state : {};
   const capabilities = systemStatus.capabilities;
-  const catalogAvailable = !effectiveState.loading && !effectiveState.error;
-  const catalogNames = catalogAvailable ? effectiveState.datasets.map(({ label }) => label) : [];
-  const sources = [...new Set(effectiveState.products.map(({ instrument, platform }) => `${instrument} · ${platform}`))];
+  const catalogNames = datasets.items.map(({ label }) => label);
+  const sources = [...new Set(products.items.map(({ instrument, platform }) => `${instrument} · ${platform}`))];
   const fixtureSummary = effectiveState.runView?.summary;
 
   return (
@@ -116,18 +56,18 @@ export function OverviewPage() {
         <div className="dashboard-sources">
           <h3>Observation sources</h3>
           {sources.length ? <ul>{sources.map((source) => <li key={source}>{source}</li>)}</ul>
-            : <p>{effectiveState.loading ? 'Discovering products…' : 'No product descriptors available.'}</p>}
+            : <p>{products.loading ? 'Discovering products…' : products.error ? 'Product discovery unavailable.' : 'No product descriptors available.'}</p>}
         </div>
       </section>
 
       <dl className="metric-grid" aria-label="Loaded catalog and fixture counts">
         <div className="metric-card"><dt>Dataset revisions loaded</dt>
-          <dd>{catalogAvailable ? effectiveState.datasets.length : '—'}
-            <span className="metric-note">{catalogNames.join(' · ') || (effectiveState.loading ? 'Discovering datasets…' : 'No available dataset labels')}</span>
+          <dd>{datasets.items.length || (!datasets.loading && !datasets.error ? 0 : '—')}
+            <span className="metric-note">{catalogNames.join(' · ') || (datasets.loading ? 'Discovering datasets…' : datasets.error ? 'Dataset discovery unavailable.' : 'No dataset labels loaded.')}</span>
           </dd>
         </div>
         <div className="metric-card"><dt>Product descriptors loaded</dt>
-          <dd>{catalogAvailable ? effectiveState.products.length : '—'}
+          <dd>{products.items.length || (!products.loading && !products.error ? 0 : '—')}
             <span className="metric-note">Records returned by product discovery</span>
           </dd>
         </div>
@@ -143,13 +83,6 @@ export function OverviewPage() {
           error={systemStatus.error}
           onRetry={refreshSystemStatus}
           contextLabel="System status check failed"
-        />
-      ) : null}
-
-      {effectiveState.error ? (
-        <ErrorBanner
-          error={effectiveState.error}
-          contextLabel="Failed to load overview discovery data"
         />
       ) : null}
 
@@ -225,16 +158,13 @@ export function OverviewPage() {
         <section className="panel stack-sm" aria-labelledby="datasets-heading">
           <div className="panel__header">
             <h3 id="datasets-heading" className="panel__title">
-              Available Datasets ({effectiveState.datasets.length})
+              Available Datasets ({datasets.items.length})
             </h3>
           </div>
-          {effectiveState.loading ? (
-            <p className="field__hint">Loading datasets…</p>
-          ) : effectiveState.datasets.length === 0 ? (
-            <p className="field__hint">No accessible datasets returned by the API.</p>
-          ) : (
+          <CatalogControls catalog={datasets} label="datasets" />
+          {datasets.items.length > 0 ? (
             <div className="stack-sm">
-              {effectiveState.datasets.map((ds) => (
+              {datasets.items.map((ds) => (
                 <div key={ds.id} className="panel panel--elevated stack-sm">
                   <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                     <strong>{ds.label}</strong>
@@ -255,7 +185,7 @@ export function OverviewPage() {
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </section>
 
         <section className="panel stack-sm" aria-labelledby="run-status-heading">
@@ -339,14 +269,11 @@ export function OverviewPage() {
       <section className="panel stack-sm" aria-labelledby="products-heading">
         <div className="panel__header">
           <h3 id="products-heading" className="panel__title">
-            Registered Product Descriptors ({effectiveState.products.length})
+            Registered Product Descriptors ({products.items.length})
           </h3>
         </div>
-        {effectiveState.loading ? (
-          <p className="field__hint">Loading product descriptors…</p>
-        ) : effectiveState.products.length === 0 ? (
-          <p className="field__hint">No product descriptors returned by the API.</p>
-        ) : (
+        <CatalogControls catalog={products} label="product descriptors" />
+        {products.items.length > 0 ? (
           <div className="table-wrap">
             <table>
               <thead>
@@ -360,7 +287,7 @@ export function OverviewPage() {
                 </tr>
               </thead>
               <tbody>
-                {effectiveState.products.map((prod) => (
+                {products.items.map((prod) => (
                   <tr key={prod.descriptor_id}>
                     <td>
                       <InstrumentGlyph instrument={prod.instrument} platform={prod.platform} />
@@ -379,7 +306,7 @@ export function OverviewPage() {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
       </section>
 
       <section className="panel notice-box--warn stack-sm" aria-labelledby="limitations-heading">
