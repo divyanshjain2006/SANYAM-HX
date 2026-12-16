@@ -164,6 +164,69 @@ Qualified non-detection has a sensor- and context-dependent detection
 limit. A detection-only FIRMS record provides no independent evidence for
 an unseen location.
 
+### Geometry tiers and qualification
+
+These are **PROPOSED** eligibility tiers for geometry evaluation. The
+authoritative contract vocabulary and tier admission policy need separate
+review. A synthetic geometry check verifies the overlay calculation on the
+fixtures and tolerances exercised. Product-specific measurement support requires the separate
+[native reader and geolocation gates](../research_notes/task-011a-firms/qualification.md#native-profile-qualification-handoff).
+
+| Tier | Required evidence | Proposed use |
+| --- | --- | --- |
+| Provider corners | Verified native vertex source, order, measurement identity, edge convention and positional metadata. | Eligible after matching actual observation and checking coverage and independent geometry residuals. |
+| Traceable reconstruction | Matched native geolocation, a validated sampling/edge model accounting for scan aggregation and scan position, plus versioned reconstruction and residual evidence. | Evaluate separately from provider corners. Preserve reconstruction and uncertainty provenance. |
+| Oriented approximation | Independently supported dimensions and orientation, declared construction, validity domain and error bounds. | Study as an approximation stratum. Compare with qualified geometry before enabling it. FIRMS scan/track gives dimensions only. |
+| Unoriented approximation | Supported dimensions, explicit orientation assumption and independently assessed error bounds. | Evaluate as a separate proposed model with its own validity domain and validation. Preserve point-only support when orientation evidence is insufficient for the requested use. |
+| Point only / unusable | Only a centroid is supported, or geometry is absent, invalid, conflicting or out of domain. | Retain the original observation and reason. Apply a separately identified ALG-01 comparator if eligible. Abstain from ALG-02 footprint claims. |
+
+Select and version one UTC policy per experiment. An analyst can compare
+a representative-time gate with a separately proposed interval-aware
+gate using independently supported bounds. Treat a justified interval as
+half-open and compute the infimum of feasible separations with endpoint
+semantics recorded. Where an uncertain time can cross a gate, report the
+boundary ambiguity and evaluate alternate admissible timings. Granule
+coverage and missing time precision alone cannot locate a pixel in time.
+Thresholds and equality/touch semantics for ALG-02 need approval. The 1,800 s
+ALG-01 default applies to its existing reported-time method.
+
+For candidate generation, bound spatial envelopes and permitted temporal
+ranges conservatively under the chosen final predicates, including seam
+splits and any allowed polygon separation. Deduplicate index hits by the
+fixed-polarity endpoint pair and apply the exact final spatial and temporal
+gates. Verify complete recall for containment, thin elongation, just-in and
+just-out thresholds, polarity reversal of directional overlap, touching,
+multiple parts and longitude/polar seams. Positive area and polygon-set
+separation answer different questions. Track centroid distance separately.
+Require exhaustive candidate equality before using a new spatial index.
+A projected separation policy must document distortion independently of
+the equal-area area policy. Record the ellipsoid, coordinate transforms,
+axis order, edge interpolation/densification, and numeric tie policy.
+
+Preserve the observed geometry apart from any repair. Require a reviewed
+repair policy and record before/after topology, part counts and area change
+when applicable. Capture product-specific positional, timing and orientation
+bounds or an explicit unknown. Report perturbation-induced changes to
+candidate membership, metric intervals and associated abstention. Keep
+many-to-many candidates when several remain eligible. A complete eligible
+search with no edge differs from abstention for cases with insufficient
+evidence. Probability fields remain null for uncalibrated evidence.
+Use the [validation matrix](../research_notes/verification-plan.md#proposed-validation-matrix)
+to select exact fixture invariants and review tolerance before experiments.
+
+### Opportunity boundaries
+
+Require independently qualified evidence for the target location, acquisition
+support, mask and QA. Assess flanking times and clouds only under their own
+acquisition and coverage context. The mapping from native classes to the six
+opportunity states needs per-platform rules and reproducible mask/geolocation
+alignment. Specify conflict handling in the reader/profile review. If two
+claims conflict and the reviewed precedence cannot resolve them, return
+`UNKNOWN` with the original evidence. Record unknown, excluded and usable
+support in the experiment denominators. A qualified non-detection only
+characterizes the stated sensor, acquisition and context-dependent
+detection limit.
+
 ## ALG-03 FRP and grid proposal
 
 **REQUIRES_VALIDATION** under SD-005/006. FRP is an instantaneous or
@@ -207,6 +270,107 @@ and input = allocated + accounted residual for each measurement, support,
 and aggregate. Report absolute and relative conservation error with a
 declared absolute floor for near-zero totals.
 
+### Measurement comparability and uncertainty
+
+**REQUIRES_VALIDATION.** First report native BT by band with calibration
+collection, view conditions, quality/saturation flags and missingness.
+MODIS channel 21/22 and channel 31 BT and VIIRS I4/I5 BT have distinct
+spectral response and sampling support. Sharing kelvin units establishes
+no retrieval equivalence. Study any transformation with a declared
+radiometric reference, relevant bandpasses and independently assessed
+context and uncertainty. The documented product fields and limitations are
+in the [qualification register](../research_notes/task-011a-firms/qualification.md#scientific-interpretation-and-comparability).
+
+For FRP, require applicable calibration, spatial and temporal alignment
+of the measurement support, valid QA and attributable raw retrieval lineage.
+Preserve MODIS contextual MIR power and the reported VIIRS FRP fractions in
+MW, with links to their shared M13 retrieval and the provider's assignment
+to I-band detections. The I-band polygon describes detection support. A
+fraction assigned to that detection does not establish independently
+qualified 375 m radiometric support or a spatial distribution of power within
+the M13 observation. Reconcile attributable fractions and partial coverage
+under the applicable product release. Preserve distinct valid fractions and
+prevent counting the full retrieval again for each fraction or graph edge.
+
+Conservative remapping requires independently qualified support for the
+quantity being allocated, including verified retrieval ownership and
+applicable residual bow-tie QA. Use a detection polygon for an FRP
+allocation only when independent qualification establishes it as applicable
+measurement support under a reviewed model. When attribution or
+measurement support is unresolved, retain the native reports and mark
+support-based FRP allocations unavailable with the reason. Saturation,
+censoring, insufficient background and unknown calibration require explicit
+dispositions. Retain raw encodings and evidence-backed null reasons.
+[VIIRS Collection 2 guide, §§3.1.2–3.1.3](../research_notes/task-011a-firms/sources.md#supplemental-verification-and-literature-locators)
+
+The proposed first comparison is paired native MW differences on
+comparable measurement support. Register an FRP-specific acquisition-time
+gate and applicable view-angle, day/night and product-QA strata separately
+from association eligibility. Report units, provenance and exclusion reasons
+when a pair fails the measurement gate. Changing the FRP gate recomputes
+measurement eligibility and dependent results while preserving the stored
+association graph. If the measurement window requires pairs outside that
+graph, generate the required measurement candidates separately with their
+own provenance. Record detection selection, overlap and losses due to
+eligibility. [FRP-001](../../docs/requirements/scientific_requirements.md#frp-001)
+· [RES-001 recomputation](../../docs/requirements/software_requirements.md#applicability-and-recomputation-for-res-001)
+Alternatively report each sensor's distribution and coverage when pairing
+fails. A forward operator from latent power, band-normalization model or
+calibration fit requires its own data and identified parameters. Defer
+transfer across platforms, bands or scales until residual distributions and
+transfer bounds have independent held-out evidence. No numerical coefficient
+is needed for the proposed initial comparison. Separate calibration,
+retrieval, geolocation, evolution, representativeness and sampling
+uncertainty. Preserve unknown covariance and test sensitivity to plausible
+dependencies where justified. Marginal intervals alone do not determine the
+uncertainty of a difference.
+
+### Daily grid and coverage sensitivity
+
+**PROPOSED.** Use declared equal-area CRS, grid origin/extent, resolution and
+UTC acquisition assignments per sensor and acquisition group. Mark seam,
+domain and polar handling. Sensitivity should vary resolution, grid origin,
+allocation geometry, clipping and the usable observation-opportunity
+denominator. Prefer accumulation by fully attributed extensive measurement
+within one independently qualified measurement support. Keep per-overpass
+MW totals, native detection-row counts and valid-area fractions separate.
+Report an area-normalized density only for a declared quantity and a
+positive usable area, with units such as MW/km² for a qualified same-overpass
+FRP total. Zero usable area yields unavailable density. Publish daily
+available-sample counts, eligible/unknown coverage and any predeclared
+descriptive statistic with its units. Preserve missing FRP as unavailable.
+A cross-overpass sum of instantaneous MW has no interpretation as observed
+energy. The separate FRE gate is [deferred under SD-008](../../docs/decisions/scientific_decision_register.md#owner-dispositions--2026-12-08).
+
+Use a conservation ledger for each qualified retrieval. Account for
+within-domain allocations, beyond-domain residual and any unevaluable
+support relative to the original support area. Confirm that overlap between
+support pieces or repeated assets does not replicate one retrieval or
+inflate per-overpass usable area. Calculate observed area from the union
+under the registered mask/coverage policy with known data eligibility.
+Keep known, obscured and unknown denominators visible. Compare
+uniform-area allocation with centroid binning as a sensitivity case and
+report the effect of unresolved subpixel power distribution. Grid stability
+and conservation do not certify local FRP or physical burned area.
+
+### Historical sampled activity
+
+**PROPOSED** under [AGG-003](../../docs/requirements/scientific_requirements.md#agg-003).
+For a declared region or grid cell, seasonal window and platform scope,
+report the number of unique usable overpasses with at least one qualifying
+detection divided by the number of unique applicable usable overpasses.
+Register the platform/product and acquisition grouping, overpass key,
+coverage eligibility, and detection policy. Record platform availability,
+the numerator, denominator, and excluded or unknown opportunity support.
+Several detection rows in one usable overpass contribute at most one visit
+and one detected visit. A zero usable-overpass denominator, including an
+unobserved month, yields unknown sampled activity. Keep the visit-based
+fraction separate from detection-row counts and area-normalized densities.
+Interpret it as conditional on the usable sample and count coverage limits
+and platform changes when comparing seasons. Agricultural attribution and
+persistent anomaly interpretation require independent support. Verify counts
+against independently enumerated usable visits.
+
 ## ALG-04 and ALG-05 research gates
 
 **EXPERIMENTAL / REQUIRES_VALIDATION**. Compare adaptive buffers driven
@@ -216,7 +380,10 @@ against exhaustive support bounds. Evaluate score components under
 perturbation and ablation, with correlated evidence explicitly handled.
 A heuristic score is uncalibrated. For probabilities define a precise
 pair hypothesis and valid sampling population, treat uncertain labels
-explicitly, and evaluate on independent calibration and test folds.
+explicitly, and evaluate on event-disjoint training, calibration and held-out test
+splits. Report a held-out reliability curve, Brier score, calibration error
+with its binning policy, and risk and retained fraction at each evaluated
+threshold. [UNC-002](../../docs/requirements/scientific_requirements.md#unc-002)
 Explore robust residuals, errors-in-variables and context-specific
 measurement response if references support them. Graph degree,
 components or clusters can diagnose ambiguities. A physical event model
