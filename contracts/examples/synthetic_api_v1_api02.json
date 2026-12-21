@@ -1,0 +1,602 @@
+{
+  "description": "SYNTHETIC API-02 contract examples for durable localhost operation.",
+  "cases": [
+    {
+      "name": "synthetic_api02_applicable_and_runnable",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "overrides": {
+            "max_centroid_distance_m": 2000.0
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "dataset_revision": {
+            "ref": "be01:dataset:example-synthetic-qualified:revision",
+            "sha256": "1c6f707f154516a5f52d5b90d73a067a44711fd137c5a6d0d78c1b445ce245f8"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "units": {
+            "max_centroid_distance_m": "m",
+            "max_acquisition_delta_s": "s"
+          },
+          "review": {
+            "configuration": {
+              "schema_version": "0.1.0",
+              "identity_version": "1",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "maturity": "EXPERIMENTAL",
+              "max_acquisition_delta_s": 1800,
+              "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+              "parameters": {
+                "earth_radius_m": 6371000,
+                "max_centroid_distance_m": 2000
+              },
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b"
+            },
+            "verdict": "ADMISSIBLE",
+            "issues": [],
+            "warnings": [
+              {
+                "code": "EXPERIMENTAL_METHOD",
+                "message": "This configuration describes an experimental method."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_applicable_binding_disabled",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "dataset_revision": {
+            "ref": "be01:dataset:example-synthetic-qualified:revision",
+            "sha256": "1c6f707f154516a5f52d5b90d73a067a44711fd137c5a6d0d78c1b445ce245f8"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "units": {
+            "max_centroid_distance_m": "m",
+            "max_acquisition_delta_s": "s"
+          },
+          "review": {
+            "configuration": {
+              "schema_version": "0.1.0",
+              "identity_version": "1",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "maturity": "EXPERIMENTAL",
+              "max_acquisition_delta_s": 1800,
+              "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+              "parameters": {
+                "earth_radius_m": 6371000,
+                "max_centroid_distance_m": 2000
+              },
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b"
+            },
+            "verdict": "BLOCKED",
+            "issues": [
+              {
+                "code": "CAPABILITY_UNAVAILABLE",
+                "message": "Numerical execution is unavailable."
+              }
+            ],
+            "warnings": [
+              {
+                "code": "EXPERIMENTAL_METHOD",
+                "message": "This configuration describes an experimental method."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_applicable_unqualified",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "dataset_revision": {
+            "ref": "be01:dataset:example-synthetic-qualified:revision",
+            "sha256": "1c6f707f154516a5f52d5b90d73a067a44711fd137c5a6d0d78c1b445ce245f8"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "units": {
+            "max_centroid_distance_m": "m",
+            "max_acquisition_delta_s": "s"
+          },
+          "review": {
+            "configuration": {
+              "schema_version": "0.1.0",
+              "identity_version": "1",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "maturity": "EXPERIMENTAL",
+              "max_acquisition_delta_s": 1800,
+              "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+              "parameters": {
+                "earth_radius_m": 6371000,
+                "max_centroid_distance_m": 2000
+              },
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b"
+            },
+            "verdict": "BLOCKED",
+            "issues": [
+              {
+                "code": "UNVERIFIED_METHOD",
+                "message": "This revision has no qualification for this method."
+              }
+            ],
+            "warnings": [
+              {
+                "code": "EXPERIMENTAL_METHOD",
+                "message": "This configuration describes an experimental method."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_missing_required_geometry",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-synthetic-missing-position",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "dataset_id": "dataset:example-synthetic-missing-position",
+          "dataset_revision": {
+            "ref": "be01:dataset:example-synthetic-missing-position:revision",
+            "sha256": "aa558762a85b79deeaa361b3c0616d21407468f577e26b24e5f1555d81fe8682"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "units": {
+            "max_centroid_distance_m": "m",
+            "max_acquisition_delta_s": "s"
+          },
+          "review": {
+            "configuration": {
+              "schema_version": "0.1.0",
+              "identity_version": "1",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "maturity": "EXPERIMENTAL",
+              "max_acquisition_delta_s": 1800,
+              "time_policy": "REPORTED_UTC_MINUTE_OR_FINER",
+              "parameters": {
+                "earth_radius_m": 6371000,
+                "max_centroid_distance_m": 2000
+              },
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b"
+            },
+            "verdict": "INCOMPATIBLE",
+            "issues": [
+              {
+                "code": "MISSING_REQUIRED_GEOMETRY",
+                "message": "The dataset lacks required geometry for both sensors."
+              }
+            ],
+            "warnings": [
+              {
+                "code": "EXPERIMENTAL_METHOD",
+                "message": "This configuration describes an experimental method."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_populated_snapshot",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "status": "COMPLETED",
+          "limit": 2
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "items": [
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000001",
+              "dataset_id": "dataset:example-synthetic-qualified",
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "data_origin": "SYNTHETIC",
+              "execution_origin": "ALG01_COMPUTED",
+              "status": "COMPLETED",
+              "created_at": "2026-12-16T00:00:00Z"
+            },
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000002",
+              "dataset_id": "dataset:example-synthetic-qualified",
+              "config_id": "config:917313a9f44f78ec17254a50893900bc9165465195566da3b8113ede8a8fa4ca",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "draft-1",
+              "data_origin": "SYNTHETIC",
+              "execution_origin": "FIXTURE_SIMULATION",
+              "status": "COMPLETED",
+              "created_at": "2026-12-16T00:00:00Z"
+            }
+          ],
+          "next_cursor": "opaqueIllustrativeCursor"
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_final_page_legacy_origin",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "status": "COMPLETED",
+          "limit": 2,
+          "cursor": "opaqueIllustrativeCursor"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "items": [
+            {
+              "run_id": "run:00000000-0000-4000-8000-000000000003",
+              "dataset_id": "dataset:example-synthetic-qualified",
+              "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+              "algorithm": "HAVERSINE_BASELINE",
+              "algorithm_version": "alg-01-v1",
+              "data_origin": "SYNTHETIC",
+              "execution_origin": null,
+              "status": "COMPLETED",
+              "created_at": "2026-12-16T00:00:00Z"
+            }
+          ],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_available_empty",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "status": "PLANNED",
+          "limit": 200
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "items": [],
+          "next_cursor": null
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_invalid_cursor",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "cursor": "wrongScopeOrTampered"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INVALID_CURSOR",
+          "message": "The cursor is invalid for this request.",
+          "status": 400,
+          "request_id": "example-invalid-cursor",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_cursor_after_restart",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "cursor": "opaqueCursorFromPriorProcess"
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INVALID_CURSOR",
+          "message": "The cursor is invalid for this request.",
+          "status": 400,
+          "request_id": "example-cursor-after-restart",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_expired_snapshot",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs",
+        "query": {
+          "cursor": "opaqueExpiredIllustrativeCursor"
+        }
+      },
+      "response": {
+        "status": 410,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "CURSOR_EXPIRED",
+          "message": "The cursor snapshot has expired.",
+          "status": 410,
+          "request_id": "example-expired-snapshot",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_hidden_or_missing_revision",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-unavailable",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "NOT_FOUND",
+          "message": "The requested resource was not found.",
+          "status": 404,
+          "request_id": "example-hidden-or-missing-revision",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_discovery_disabled",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "CAPABILITY_UNAVAILABLE",
+          "message": "Run discovery is unavailable.",
+          "status": 409,
+          "request_id": "example-discovery-disabled",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_snapshot_over_budget",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs"
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "TEMPORARY_LIMITATION",
+          "message": "The run discovery snapshot could not be created.",
+          "status": 503,
+          "request_id": "example-snapshot-over-budget",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_snapshot_builder_busy",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs"
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "TEMPORARY_LIMITATION",
+          "message": "A run discovery snapshot is already being built.",
+          "status": 503,
+          "request_id": "example-snapshot-builder-busy",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_discovery_integrity_failure",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "listRuns",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/runs"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INTERNAL_ERROR",
+          "message": "The request could not be completed.",
+          "status": 500,
+          "request_id": "example-discovery-integrity-failure",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "synthetic_api02_revision_integrity_failure",
+      "data_origin": "SYNTHETIC",
+      "operation_id": "resolveConfiguration",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/configurations/resolve",
+        "body": {
+          "dataset_id": "dataset:example-synthetic-qualified",
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          }
+        }
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INTERNAL_ERROR",
+          "message": "The request could not be completed.",
+          "status": 500,
+          "request_id": "example-revision-integrity-failure",
+          "issues": []
+        }
+      }
+    }
+  ]
+}

@@ -762,6 +762,73 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "listRuns",
+        "tags": [
+          "Runs"
+        ],
+        "summary": "List a frozen snapshot of durable synthetic run metadata",
+        "x-priority": "P0",
+        "x-implementation-milestone": "API-02",
+        "x-requirement-ids": [
+          "API-001",
+          "REP-001"
+        ],
+        "parameters": [
+          {
+            "name": "dataset_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DatasetId"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/status"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List a frozen snapshot of durable synthetic run metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDiscoveryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "410": {
+            "$ref": "#/components/responses/Problem410"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
       }
     },
     "/api/v1/runs/{id}": {
@@ -1059,6 +1126,68 @@
           },
           "503": {
             "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/api/v1/configurations/resolve": {
+      "post": {
+        "operationId": "resolveConfiguration",
+        "tags": [
+          "Method selection"
+        ],
+        "summary": "Resolve a research preset against one immutable dataset revision",
+        "x-priority": "P0",
+        "x-implementation-milestone": "API-02",
+        "x-requirement-ids": [
+          "RES-001",
+          "NFR-001"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Resolve a research preset against one immutable dataset revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigurationResolution"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveConfigurationRequest"
+              }
+            }
           }
         }
       }
@@ -2433,6 +2562,171 @@
             "minLength": 1
           }
         }
+      },
+      "ResolveConfigurationRequest": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "preset"
+        ],
+        "properties": {
+          "dataset_id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/ResolutionPreset"
+          },
+          "overrides": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "max_centroid_distance_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "max_acquisition_delta_s": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ResolutionPreset": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConfigurationResolution": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "dataset_revision",
+          "preset",
+          "units",
+          "review"
+        ],
+        "properties": {
+          "dataset_id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "dataset_revision": {
+            "$ref": "#/components/schemas/ManifestEntry"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/ResolutionPreset"
+          },
+          "units": {
+            "type": "object",
+            "required": [
+              "max_centroid_distance_m",
+              "max_acquisition_delta_s"
+            ],
+            "properties": {
+              "max_centroid_distance_m": {
+                "const": "m"
+              },
+              "max_acquisition_delta_s": {
+                "const": "s"
+              }
+            },
+            "additionalProperties": false
+          },
+          "review": {
+            "$ref": "#/components/schemas/ConfigurationReview"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RunDiscoveryRow": {
+        "type": "object",
+        "required": [
+          "run_id",
+          "dataset_id",
+          "config_id",
+          "algorithm",
+          "algorithm_version",
+          "data_origin",
+          "execution_origin",
+          "status",
+          "created_at"
+        ],
+        "properties": {
+          "run_id": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/run_id"
+          },
+          "dataset_id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "config_id": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/config_id"
+          },
+          "algorithm": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/algorithm"
+          },
+          "algorithm_version": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/algorithm_version"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC"
+          },
+          "execution_origin": {
+            "enum": [
+              "ALG01_COMPUTED",
+              "FIXTURE_SIMULATION",
+              null
+            ]
+          },
+          "status": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/status"
+          },
+          "created_at": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/created_at"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RunDiscoveryPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunDiscoveryRow"
+            },
+            "maxItems": 200
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cursor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {

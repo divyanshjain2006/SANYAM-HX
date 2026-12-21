@@ -55,12 +55,13 @@ class Contract:
             return self.registry.resolver(self.base).lookup(node["$ref"]).contents
         return node
 
-    def accepts(self, shape: dict, value: object) -> bool:
+    def validator(self, shape: dict) -> Draft202012Validator:
         if "$ref" in shape:
             shape = {"$ref": urljoin(self.base, shape["$ref"])}
-        return _ContractValidator(
-            shape, registry=self.registry, format_checker=self.formats
-        ).is_valid(value)
+        return _ContractValidator(shape, registry=self.registry, format_checker=self.formats)
+
+    def accepts(self, shape: dict, value: object) -> bool:
+        return self.validator(shape).is_valid(value)
 
     def parameters(self, operation_id: str) -> tuple[dict, ...]:
         operation = self.operations[operation_id][2]

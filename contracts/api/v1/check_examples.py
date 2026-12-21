@@ -28,6 +28,7 @@ api_path = HERE / "openapi.json"
 science_path = ROOT / "contracts/schemas/common_observation_0.1.0.schema.json"
 api, science = load(api_path), load(science_path)
 fixtures = load(ROOT / "contracts/examples/synthetic_api_v1.json")
+api02_fixtures = load(ROOT / "contracts/examples/synthetic_api_v1_api02.json")
 bundle = load(ROOT / "contracts/examples/synthetic_observation_bundle.json")
 docs = {api_path.as_uri(): api, science_path.as_uri(): science}
 base = api_path.as_uri()
@@ -235,7 +236,7 @@ def main():
         raise RuntimeError("Run API checks without -O")
     reference_counts = {uri: verify_refs(doc, uri) for uri, doc in docs.items()}
     operations = verify_inventory()
-    cases = fixtures["cases"]
+    cases = fixtures["cases"] + api02_fixtures["cases"]
     named = {case["name"]: verify_exchange(case, operations) for case in cases}
     assert len(named) == len(cases)
     assert set(operations) == {case["operation_id"] for case in cases}

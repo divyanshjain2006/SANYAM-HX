@@ -4,6 +4,7 @@ import addFormats from 'ajv-formats';
 import openapiDoc from '@contracts/api/v1/openapi.json';
 import scienceSchemaDoc from '@contracts/schemas/common_observation_0.1.0.schema.json';
 import syntheticApiV1 from '@contracts/examples/synthetic_api_v1.json';
+import api02Examples from '@contracts/examples/synthetic_api_v1_api02.json';
 import {
   FRONTEND_SCENARIO_IDS,
   FRONTEND_SYNTHETIC_503_PROBLEM,
@@ -11,7 +12,9 @@ import {
 } from '@mocks/frontendSyntheticScenarios.js';
 import { buildPath, buildQueryString, OPERATIONS } from '@/services/operations.js';
 import { createApiClient, TRANSPORT_MODES } from '@/services/apiClient.js';
-import { matchesProblemResponse, matchesRequestBody } from '@/services/contractValidator.js';
+import {
+  matchesProblemResponse, matchesRequestBody, validateOperationResponse,
+} from '@/services/contractValidator.js';
 import { createSyntheticTransport } from '@/services/syntheticTransport.js';
 
 const OPENAPI_URI = 'https://sanyam.local/contracts/api/v1/openapi.json';
@@ -110,8 +113,12 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
     return { valid, errors: validator.errors };
   }
 
-  it('binds all 16 P0 OpenAPI operations with matching methods, paths, and parameter names', () => {
-    expect(Object.keys(OPERATIONS).sort()).toEqual(Object.keys(openApiOps).sort());
+  it('preserves all 16 existing client bindings alongside the two API-02 operations', () => {
+    const serverOperations = ['listRuns', 'resolveConfiguration'];
+    expect([...Object.keys(OPERATIONS), ...serverOperations].sort()).toEqual(
+      Object.keys(openApiOps).sort()
+    );
+    for (const operation of serverOperations) expect(OPERATIONS).not.toHaveProperty(operation);
     expect(Object.keys(OPERATIONS)).toHaveLength(16);
 
     for (const [opId, clientOp] of Object.entries(OPERATIONS)) {
@@ -230,6 +237,31 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
       expect(bodyRes.valid, `Response body in ${ex.name}: ${JSON.stringify(bodyRes.errors)}`).toBe(
         true
       );
+    }
+  });
+
+  it('validates the 16 API-02 contract exchanges with the existing Ajv validator', () => {
+    expect(api02Examples.cases).toHaveLength(16);
+    expect(new Set(api02Examples.cases.map(({ operation_id }) => operation_id))).toEqual(
+      new Set(['listRuns', 'resolveConfiguration'])
+    );
+    for (const { name, operation_id, request, response } of api02Examples.cases) {
+      const spec = openApiOps[operation_id];
+      expect(request.method, name).toBe(spec.method);
+      expect(request.path, name).toBe(spec.route);
+      expect(matchesRequestBody(operation_id, request.body), name).toBe(true);
+      const querySchemas = new Map(
+        spec.operation.parameters.map(derefOpenApi).map((parameter) => [parameter.name, parameter.schema])
+      );
+      for (const [key, value] of Object.entries(request.query ?? {})) {
+        expect(querySchemas.has(key), name).toBe(true);
+        expect(validateWithOpenApiRef(querySchemas.get(key), value).valid, name).toBe(true);
+      }
+      if (response.status < 400) {
+        expect(validateOperationResponse(operation_id, response.status, response.body).valid, name).toBe(true);
+      } else {
+        expect(matchesProblemResponse(operation_id, response.status, response.body), name).toBe(true);
+      }
     }
   });
 

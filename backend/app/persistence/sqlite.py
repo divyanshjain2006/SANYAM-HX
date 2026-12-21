@@ -26,6 +26,7 @@ from .attempt_inputs import (
 from .execution_origin import validate_execution_origin
 from .migrations import MIGRATIONS
 from .publication import ACQUISITION_PROJECTION, AcquisitionPublication, acquisition_record
+from .read_errors import read_connection
 from .results import (
     AssociationOutput,
     FingerprintVerifier,
@@ -365,6 +366,46 @@ class SQLiteStore:
             {item["record_id"]: item for item in bundle["source_records"]},
             {item["observation_id"]: item for item in bundle["geometries"]},
         )
+
+    def resolution_inputs(
+        self, dataset_id: str, method: tuple[str, str]
+    ) -> tuple[DatasetSnapshot, dict, bool, ScientificBundle] | None:
+        """Read verified inputs, revision and qualification in one snapshot."""
+        with read_connection(self.filename, timeout=0.1) as db:
+            db.execute("BEGIN")
+            row = db.execute(
+                "SELECT detail FROM datasets WHERE id = ? AND origin = 'SYNTHETIC'",
+                (dataset_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            detail = parse_json(row[0])
+            verified = self._inputs(db, dataset_id)
+            bundle = verified.to_dict()
+            if (
+                detail["item"]["id"] != dataset_id
+                or detail["item"]["data_origin"] != "SYNTHETIC"
+                or bundle["data_origin"] != "SYNTHETIC"
+            ):
+                raise ValueError("Dataset origin or identity disagrees with the read scope.")
+            ref = _revision_ref(dataset_id)
+            revision = {"ref": ref, "sha256": checksum(verified.artifacts[ref])}
+            qualification = self._qualification(db, dataset_id, method)
+            if qualification is not None:
+                verify_bytes(verified.artifacts[qualification["ref"]], qualification["sha256"])
+            elif db.execute(
+                "SELECT 1 FROM qualifications WHERE dataset_id = ? AND algorithm = ? AND version = ?",
+                (dataset_id, *method),
+            ).fetchone():
+                raise ValueError("Stored qualification disagrees with its admitted evidence.")
+        dataset = DatasetSnapshot(
+            detail,
+            bundle["observations"],
+            {item["descriptor_id"]: item for item in bundle["products"]},
+            {item["record_id"]: item for item in bundle["source_records"]},
+            {item["observation_id"]: item for item in bundle["geometries"]},
+        )
+        return dataset, revision, qualification is not None, verified
 
     def inputs(self, dataset_id: str) -> ScientificBundle:
         """Reload and verify the exact persisted graph before an adapter runs."""

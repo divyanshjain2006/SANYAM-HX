@@ -1,7 +1,10 @@
 """FastAPI transport for the authoritative v1 routes."""
 
+import asyncio
 import logging
 from collections.abc import Callable, Sequence
+from contextlib import suppress
+from threading import Event
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -10,17 +13,18 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import ClientDisconnect
 
-from backend.app.config import Settings
+from backend.app.config import TRUSTED_LOCAL_SYNTHETIC, Settings
 from backend.app.persistence.repository import DurableRepository
 from backend.app.persistence.sqlite import SQLiteStore
 from backend.app.repositories import CATALOG_KEYS, RESULT_KEYS, ReadRepository
 from backend.app.repositories.fixtures import FixtureRepository
 from backend.app.schemas.contract import Contract, get_contract
 from backend.app.services.catalog import Catalog
-from backend.app.services.configuration import Configurations
+from backend.app.services.configuration import Configurations, resolve_research_preset
 from backend.app.services.errors import ProblemError, not_found
 from backend.app.services.execution import Execution, Method
 from backend.app.services.pagination import Pages
+from backend.app.services.run_discovery import RunDiscovery, unavailable
 from backend.scientific_core import SCHEMA_VERSION
 
 from .http import HTTPIntake, new_request_id, parameters, problem_response, request_body
@@ -28,6 +32,7 @@ from .http import HTTPIntake, new_request_id, parameters, problem_response, requ
 _LOG = logging.getLogger(__name__)
 _CATALOG = frozenset(CATALOG_KEYS)
 _RESULTS = frozenset(RESULT_KEYS)
+_OPT_IN = {"resolveConfiguration": "configuration-resolution", "listRuns": "run-discovery"}
 
 
 def _features(execution: Execution | None) -> list[dict]:
@@ -66,9 +71,14 @@ class Operations:
         repository: ReadRepository,
         pages: Pages,
         execution: Execution | None = None,
+        *,
+        discovery: RunDiscovery | None = None,
+        resolver: DurableRepository | None = None,
     ) -> None:
         self.contract = contract
         self.execution = execution
+        self.resolver = resolver
+        self.discovery = discovery
         self.catalog = Catalog(repository, pages)
         self.configurations = execution.configurations if execution else Configurations(repository)
 
@@ -79,6 +89,8 @@ class Operations:
         query: dict,
         body: dict | None,
         idempotency_key: str | None = None,
+        trusted: bool = False,
+        cancelled: Callable[[], bool] = lambda: False,
     ) -> dict:
         if operation in _CATALOG or operation in _RESULTS or operation == "listObservations":
             limit, cursor = query.pop("limit"), query.pop("cursor", None)
@@ -89,6 +101,12 @@ class Operations:
             return self.catalog.observation_page(
                 query.pop("dataset_id"), query, limit=limit, cursor=cursor
             )
+        enabled = {
+            "resolveConfiguration": trusted and self.resolver is not None,
+            "listRuns": trusted and self.discovery is not None,
+        }
+        if operation in _OPT_IN and not enabled[operation]:
+            raise unavailable()
         match operation:
             case "getHealth":
                 return {"status": "ok"}
@@ -98,12 +116,38 @@ class Operations:
                     "contract_version": self.contract.document["info"]["version"],
                     "scientific_schema_versions": [SCHEMA_VERSION],
                     "environment": "SYNTHETIC_MOCK",
-                    "features": _features(self.execution),
+                    "features": _features(self.execution)
+                    + [
+                        {
+                            "key": capability,
+                            "status": "AVAILABLE" if enabled[route] else "DISABLED",
+                            "reason": (
+                                "Enabled on the trusted local synthetic deployment."
+                                if enabled[route]
+                                else "Disabled for this deployment."
+                            ),
+                        }
+                        for route, capability in _OPT_IN.items()
+                    ],
                 }
             case "getDataset":
                 return self.catalog.dataset(path_id).detail
             case "getObservation":
                 return self.catalog.observation(query["dataset_id"], path_id)
+            case "resolveConfiguration":
+                assert self.resolver is not None
+                check_binding = self.execution.check_alg01_binding if self.execution else None
+                return resolve_research_preset(self.resolver, body, check_binding)
+            case "listRuns":
+                assert self.discovery is not None
+                return self.discovery.page(
+                    query["limit"],
+                    query.get("cursor"),
+                    query.get("dataset_id"),
+                    query.get("status"),
+                    lambda: "local-synthetic-v1" if trusted else None,
+                    cancelled=cancelled,
+                )
             case "validateConfiguration":
                 return self.configurations.review(body)
             case "getRun":
@@ -123,6 +167,26 @@ class Operations:
         raise RuntimeError("Operation dispatch has no response.")
 
 
+async def _discover(request: Request, ops: Operations, query: dict, trusted: bool) -> dict:
+    cancelled = Event()
+
+    async def watch_disconnect() -> None:
+        while (await request.receive())["type"] != "http.disconnect":
+            pass
+        cancelled.set()
+
+    watcher = asyncio.create_task(watch_disconnect())
+    try:
+        return await run_in_threadpool(
+            ops.dispatch, "listRuns", None, query, None, None, trusted, cancelled.is_set
+        )
+    finally:
+        cancelled.set()
+        watcher.cancel()
+        with suppress(asyncio.CancelledError):
+            await watcher
+
+
 def _endpoint(operation: str, ops: Operations) -> Callable:
     contract = ops.contract
 
@@ -132,11 +196,24 @@ def _endpoint(operation: str, ops: Operations) -> Callable:
             query = parameters(request, operation, contract)
             body = await request_body(request, operation, contract)
             key = request.headers.get("idempotency-key") if operation == "submitRun" else None
-            result = await run_in_threadpool(
-                ops.dispatch, operation, request.path_params.get("id"), query, body, key
-            )
+            trusted = request.scope.get("extensions", {}).get(TRUSTED_LOCAL_SYNTHETIC) is True
+            if operation == "listRuns":
+                result = await _discover(request, ops, query, trusted)
+            else:
+                result = await run_in_threadpool(
+                    ops.dispatch,
+                    operation,
+                    request.path_params.get("id"),
+                    query,
+                    body,
+                    key,
+                    trusted,
+                )
             status = 202 if operation == "submitRun" else 200
-            if not contract.accepts(contract.response_schema(operation, status), result):
+            # Discovery validates its page inside the construction deadline and before retention.
+            if operation != "listRuns" and not contract.accepts(
+                contract.response_schema(operation, status), result
+            ):
                 raise ValueError("Response violates the local contract.")
             headers = {"Cache-Control": "no-store"}
             if operation != "getHealth":
@@ -182,7 +259,15 @@ def create_app(
             store, reads, {(method.algorithm, method.version) for method in methods if method.ready}
         )
         execution = Execution(reads, methods)
-    ops = Operations(contract, reads, pages or Pages(settings.cursor_ttl_seconds), execution)
+    durable = reads if isinstance(reads, DurableRepository) else None
+    ops = Operations(
+        contract,
+        reads,
+        pages or Pages(settings.cursor_ttl_seconds),
+        execution,
+        resolver=durable if settings.configuration_resolution else None,
+        discovery=RunDiscovery(durable) if durable is not None and settings.run_discovery else None,
+    )
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None, redirect_slashes=False)
     app.add_middleware(
         CORSMiddleware,

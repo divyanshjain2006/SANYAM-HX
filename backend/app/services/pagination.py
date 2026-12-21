@@ -16,27 +16,19 @@ from backend.scientific_core.identity import canonical_bytes
 from .errors import ProblemError
 
 type Row = dict
-type SortKey = tuple[str | bool, ...]
+type SortKey = tuple[str | int, ...]
 
 
-class Pages:
-    def __init__(
-        self, ttl_seconds: int, *, clock: Callable[[], float] = time.time, snapshot_limit: int = 32
-    ) -> None:
-        if snapshot_limit < 1:
-            raise ValueError("The snapshot limit must be positive.")
+class CursorSigner:
+    def __init__(self, clock: Callable[[], float]) -> None:
         self._secret = token_bytes(32)
-        self._ttl = ttl_seconds
         self._clock = clock
-        self._snapshots: OrderedDict[str, list[Row]] = OrderedDict()
-        self._snapshot_limit = snapshot_limit
-        self._lock = Lock()
 
     @staticmethod
     def _encode(raw: bytes) -> str:
         return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
-    def _resume(self, cursor: str, scope: str) -> tuple[SortKey, float, str | None]:
+    def resume(self, cursor: str, scope: str) -> tuple[SortKey, float, str | None]:
         invalid = ProblemError("INVALID_CURSOR", "The cursor is invalid for this request.")
         try:
             raw = base64.b64decode(cursor + "=" * (-len(cursor) % 4), altchars=b"-_", validate=True)
@@ -56,6 +48,25 @@ class Pages:
             raise ProblemError("CURSOR_EXPIRED", "The cursor snapshot has expired.")
         return tuple(key), expiry, snapshot_id
 
+    def sign(self, scope: str, expiry: float, key: tuple, snapshot_id: str | None) -> str:
+        payload = canonical_bytes([scope, expiry, list(key), snapshot_id])
+        signature = hmac.digest(self._secret, payload, "sha256")
+        return self._encode(signature + payload)
+
+
+class Pages:
+    def __init__(
+        self, ttl_seconds: int, *, clock: Callable[[], float] = time.time, snapshot_limit: int = 32
+    ) -> None:
+        if snapshot_limit < 1:
+            raise ValueError("The snapshot limit must be positive.")
+        self._signer = CursorSigner(clock)
+        self._ttl = ttl_seconds
+        self._clock = clock
+        self._snapshots: OrderedDict[str, list[Row]] = OrderedDict()
+        self._snapshot_limit = snapshot_limit
+        self._lock = Lock()
+
     def page(
         self,
         rows: Iterable[Row] | Callable[[], Iterable[Row]],
@@ -69,7 +80,7 @@ class Pages:
         """Continue at the last stable key and retain the original deadline."""
         scope_digest = hashlib.sha256(canonical_bytes([*scope, limit, retain_snapshot])).hexdigest()
         after, expiry, snapshot_id = (
-            self._resume(cursor, scope_digest)
+            self._signer.resume(cursor, scope_digest)
             if cursor is not None
             else (None, self._clock() + self._ttl, None)
         )
@@ -89,10 +100,8 @@ class Pages:
                     self._snapshots[snapshot_id] = deepcopy(ordered)
                     if len(self._snapshots) > self._snapshot_limit:
                         self._snapshots.popitem(last=False)
-            payload = canonical_bytes(
-                [scope_digest, expiry, list(key(window[limit - 1])), snapshot_id]
+            next_cursor = self._signer.sign(
+                scope_digest, expiry, key(window[limit - 1]), snapshot_id
             )
-            signature = hmac.digest(self._secret, payload, "sha256")
-            next_cursor = self._encode(signature + payload)
         items = window[:limit]
         return {"items": deepcopy(items) if retain_snapshot else items, "next_cursor": next_cursor}
