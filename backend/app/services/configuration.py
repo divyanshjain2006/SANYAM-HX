@@ -2,8 +2,15 @@
 
 from collections.abc import Callable
 
+from backend.app.persistence.attempt_inputs import ALG01_METHOD
+from backend.app.persistence.repository import DurableRepository
 from backend.app.repositories import DatasetSnapshot, ReadRepository
-from backend.scientific_core import ScientificError, validate_configuration
+from backend.scientific_core import (
+    ScientificBundle,
+    ScientificError,
+    haversine_configuration,
+    validate_configuration,
+)
 from backend.scientific_core.configuration import footprint_meets_config, has_modis_viirs_pair
 
 from .catalog import resolve_dataset
@@ -12,6 +19,12 @@ from .errors import ProblemError, issue, not_found
 _EXPERIMENTAL = {
     "code": "EXPERIMENTAL_METHOD",
     "message": "This configuration describes an unvalidated experimental method.",
+}
+_RESEARCH_PRESET = {"id": "alg01-research-baseline", "version": "1"}
+_RESEARCH_ALGORITHM = {
+    "id": ALG01_METHOD[0],
+    "version": ALG01_METHOD[1],
+    "required_geometry": "CENTROID",
 }
 _UNAVAILABLE = issue("CAPABILITY_UNAVAILABLE", "Numerical execution is unavailable.")
 
@@ -73,6 +86,64 @@ def _dataset_issue(
             field,
         )
     return None
+
+
+def resolve_research_preset(
+    repository: DurableRepository,
+    body: dict,
+    check_binding: Callable[[ScientificBundle, dict], None] | None,
+) -> dict:
+    """Preview a preset against an immutable, verified, in-scope dataset revision."""
+    dataset_id = body["dataset_id"]
+    if body["preset"] != _RESEARCH_PRESET or dataset_id in repository.fixture_ids:
+        raise not_found()
+    inputs = repository.store.resolution_inputs(dataset_id, ALG01_METHOD)
+    if inputs is None:
+        raise not_found()
+    dataset, revision, qualified, bundle = inputs
+    try:
+        config = haversine_configuration(
+            earth_radius_m=6_371_000,
+            algorithm_version=ALG01_METHOD[1],
+            **body.get("overrides", {}),
+        ).to_dict()
+    except ScientificError as error:
+        review = {
+            "configuration": None,
+            "verdict": "INCOMPATIBLE",
+            "issues": [_core_issue(error, "/overrides")],
+            "warnings": [],
+        }
+    else:
+        constraint = _dataset_issue(config, dataset, (_RESEARCH_ALGORITHM,), "/configuration")
+        verdict = "INCOMPATIBLE" if constraint else "ADMISSIBLE"
+        if constraint is None and not qualified:
+            verdict = "BLOCKED"
+            constraint = issue(
+                "UNVERIFIED_METHOD", "The dataset has no verified method qualification."
+            )
+        elif constraint is None and check_binding is None:
+            verdict = "BLOCKED"
+            constraint = _UNAVAILABLE
+        elif constraint is None:
+            try:
+                check_binding(bundle, config)
+            except ProblemError as error:
+                verdict = "BLOCKED"
+                constraint = issue(error.code, str(error))
+        review = {
+            "configuration": config,
+            "verdict": verdict,
+            "issues": [constraint] if constraint else [],
+            "warnings": [_EXPERIMENTAL],
+        }
+    return {
+        "dataset_id": dataset_id,
+        "dataset_revision": revision,
+        "preset": dict(_RESEARCH_PRESET),
+        "units": {"max_centroid_distance_m": "m", "max_acquisition_delta_s": "s"},
+        "review": review,
+    }
 
 
 class Configurations:

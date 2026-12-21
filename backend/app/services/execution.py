@@ -202,6 +202,33 @@ class Execution:
             if key in self.methods and self.methods[key].ready
         }
 
+    @staticmethod
+    def _prepare_alg01_inputs(
+        method: Method, bundle: ScientificBundle, config: dict, qc_ids: tuple[str, ...]
+    ) -> tuple[tuple[str, ...], tuple[str, str]]:
+        verifier = method.scoped_verifier
+        assert verifier is not None
+        try:
+            qc_ids = checked_qc_ids(bundle, qc_ids)
+            effective = effective_configuration(Record("AssociationConfig", config))
+            return qc_ids, verifier(bundle, effective, qc_ids)
+        except (ScientificError, ValueError) as err:
+            raise ProblemError("INVALID_PARAMETER", "INT-01 input preparation failed.") from err
+
+    def check_alg01_binding(self, bundle: ScientificBundle, config: dict) -> None:
+        """Check the ready runtime binding against the resolver's verified revision."""
+        method = self.methods.get(ALG01_METHOD)
+        if method is None or not method.ready:
+            raise ProblemError("CAPABILITY_UNAVAILABLE", "Numerical execution is unavailable.")
+        assert method.qc_exclusion_ids is not None
+        try:
+            self._prepare_alg01_inputs(method, bundle, config, method.qc_exclusion_ids)
+        except ProblemError as err:
+            raise ProblemError(
+                "CAPABILITY_UNAVAILABLE",
+                "The configured method cannot prepare inputs for this dataset revision.",
+            ) from err
+
     def admit(self, dataset_id: str, config: dict, label: str | None, key: str) -> dict:
         dataset = resolve_dataset(self.repository, dataset_id)
         config = self.configurations.submission(dataset, config, allow_replay=True)
@@ -234,15 +261,8 @@ class Execution:
             inputs.append(qualification)
         pin = None
         if qc_ids is not None:
-            verifier = method.scoped_verifier
-            assert verifier is not None
             bundle = self.store.inputs(dataset_id)
-            try:
-                qc_ids = checked_qc_ids(bundle, qc_ids)
-                effective = effective_configuration(Record("AssociationConfig", config))
-                fingerprint = verifier(bundle, effective, qc_ids)
-            except (ScientificError, ValueError) as err:
-                raise ProblemError("INVALID_PARAMETER", "INT-01 input preparation failed.") from err
+            qc_ids, fingerprint = self._prepare_alg01_inputs(method, bundle, config, qc_ids)
             pin = AttemptPin(dataset_id, revision["ref"], revision["sha256"], qc_ids, fingerprint)
             inputs.append(pin.artifact)
         parameters = {"publication_profile": method.publication_profile}

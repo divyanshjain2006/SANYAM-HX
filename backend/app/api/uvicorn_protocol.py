@@ -9,7 +9,7 @@ from uvicorn import Config
 from uvicorn.protocols.http.h11_impl import H11Protocol
 from uvicorn.server import ServerState
 
-from backend.app.config import WIRE_TARGET_LENGTH
+from backend.app.config import DEVELOPMENT_HOST, TRUSTED_LOCAL_SYNTHETIC, WIRE_TARGET_LENGTH
 
 
 class _WireConnection(h11.Connection):
@@ -46,6 +46,16 @@ class WireTargetHTTPProtocol(H11Protocol):
             scope.setdefault("extensions", {})[WIRE_TARGET_LENGTH] = {
                 "bytes": connection.target_length
             }
+            if (
+                config.host == DEVELOPMENT_HOST
+                and not config.proxy_headers
+                and not config.reload
+                and config.workers == 1
+                and self.client is not None
+                and self.server is not None
+                and self.client[0] == self.server[0] == DEVELOPMENT_HOST
+            ):
+                scope["extensions"][TRUSTED_LOCAL_SYNTHETIC] = True
             await application(scope, receive, send)
 
         self.app = with_wire_length
