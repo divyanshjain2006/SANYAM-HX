@@ -354,6 +354,14 @@ export function createApiClient({
       const res = await execute('listPresets', { query }, options);
       return res.data;
     },
+    async resolveConfiguration(body, options) {
+      const res = await execute('resolveConfiguration', { body }, options);
+      return res.data;
+    },
+    async listRuns(query = {}, options) {
+      const res = await execute('listRuns', { query }, options);
+      return res.data;
+    },
     async validateConfiguration(body, options) {
       const res = await execute('validateConfiguration', { body }, options);
       return res.data;

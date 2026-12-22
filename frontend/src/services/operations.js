@@ -82,6 +82,20 @@ export const OPERATIONS = {
     pathParams: [],
     queryParams: ['limit', 'cursor'],
   },
+  resolveConfiguration: {
+    operationId: 'resolveConfiguration',
+    method: 'POST',
+    pathTemplate: '/api/v1/configurations/resolve',
+    pathParams: [],
+    queryParams: [],
+  },
+  listRuns: {
+    operationId: 'listRuns',
+    method: 'GET',
+    pathTemplate: '/api/v1/runs',
+    pathParams: [],
+    queryParams: ['dataset_id', 'status', 'limit', 'cursor'],
+  },
   validateConfiguration: {
     operationId: 'validateConfiguration',
     method: 'POST',

@@ -8,14 +8,14 @@ import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
 
 import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
-import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
+import { useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
 import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
 
 export function EvidencePage() {
   const { client, isSynthetic, scenarioId } = useApiClient();
   const { runId: activeRunId, draftId, blocked, wantsExample, exampleLoading,
-    exampleAvailable, selectRun } = useRunSelection();
+    exampleAvailable, selectRun, discoveryId, linkTo } = useRunSelection();
   const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
 
   const [reload, setReload] = useState(0);
@@ -78,18 +78,19 @@ export function EvidencePage() {
 
       {activeRunId ? (
         <EvidenceRecords
-          key={JSON.stringify([client.scopeKey, isSynthetic ? scenarioId : null, activeRunId, reload])}
+          key={JSON.stringify([client.scopeKey, isSynthetic ? scenarioId : null, activeRunId, discoveryId, reload])}
           client={client}
           activeRunId={activeRunId}
           isSynthetic={isSynthetic}
           isExample={isExample}
+          linkTo={linkTo}
         />
       ) : null}
     </div>
   );
 }
 
-function EvidenceRecords({ client, activeRunId, isSynthetic, isExample }) {
+function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }) {
   const [effective, setEffective] = useState({ loading: true, error: null, runView: null });
 
   useEffect(() => {
@@ -136,8 +137,8 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample }) {
         <>
           <div className="row-wrap">
             <Link {...(isExample ? { to: `/runs?${EXAMPLE_RUN_QUERY}` }
-              : runSelectionTarget('/runs', client.scopeKey, activeRunId))} className="btn btn--sm">Back to run results</Link>
-            <Link {...runSelectionTarget('/explorer', client.scopeKey, activeRunId)} className="btn btn--sm">
+              : linkTo('/runs'))} className="btn btn--sm">Back to run results</Link>
+            <Link {...linkTo('/explorer')} className="btn btn--sm">
               Inspect observations and geometry
             </Link>
             {isExample && effective.runView.run.data_origin === 'SYNTHETIC' ? (
