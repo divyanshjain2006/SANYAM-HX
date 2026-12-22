@@ -113,13 +113,9 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
     return { valid, errors: validator.errors };
   }
 
-  it('preserves all 16 existing client bindings alongside the two API-02 operations', () => {
-    const serverOperations = ['listRuns', 'resolveConfiguration'];
-    expect([...Object.keys(OPERATIONS), ...serverOperations].sort()).toEqual(
-      Object.keys(openApiOps).sort()
-    );
-    for (const operation of serverOperations) expect(OPERATIONS).not.toHaveProperty(operation);
-    expect(Object.keys(OPERATIONS)).toHaveLength(16);
+  it('binds all 18 accepted client operations', () => {
+    expect(Object.keys(OPERATIONS).sort()).toEqual(Object.keys(openApiOps).sort());
+    expect(Object.keys(OPERATIONS)).toHaveLength(18);
 
     for (const [opId, clientOp] of Object.entries(OPERATIONS)) {
       const specOp = openApiOps[opId];
@@ -263,6 +259,28 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
         expect(matchesProblemResponse(operation_id, response.status, response.body), name).toBe(true);
       }
     }
+  });
+
+  it.each(api02Examples.cases)('binds API-02 HTTP fixture $name', async ({ operation_id, request, response }) => {
+    const baseUrl = 'http://127.0.0.1:8000';
+    const client = createApiClient({
+      mode: TRANSPORT_MODES.LIVE_HTTP, baseUrl,
+      fetchImpl: async (url, options) => {
+        const address = new URL(url);
+        expect(address.pathname).toBe(request.path);
+        expect(options.method).toBe(request.method);
+        expect(Object.fromEntries(address.searchParams)).toEqual(Object.fromEntries(
+          Object.entries(request.query ?? {}).map(([name,value]) => [name,String(value)])
+        ));
+        if (request.body) expect(JSON.parse(options.body)).toEqual(request.body);
+        else expect(options.body).toBeUndefined();
+        return new Response(JSON.stringify(response.body), {status:response.status,
+          headers:{'content-type':'application/json',...response.headers}});
+      },
+    });
+    const operation = client[operation_id](request.body ?? request.query);
+    if (response.status === 200) await expect(operation).resolves.toEqual(response.body);
+    else await expect(operation).rejects.toMatchObject({status:response.status,code:response.body.code});
   });
 
   it('validates frontend-only synthetic lifecycle scenarios (RUNNING, FAILED, ABORTED, 503) against OpenAPI schemas', () => {

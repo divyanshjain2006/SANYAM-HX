@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiClientProvider } from '@/hooks/ApiClientProvider.jsx';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { AppShell } from '@/layouts/AppShell.jsx';
@@ -10,7 +11,11 @@ import { EvidencePage } from '@/pages/EvidencePage.jsx';
 import { HistoricalActivityPage } from '@/pages/HistoricalActivityPage.jsx';
 
 export function AppRoutes() {
-  const { client, transportScopeKey } = useApiClient();
+  const { client, transportScopeKey, setDiscovery } = useApiClient();
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    if (!['/runs', '/evidence', '/explorer'].includes(pathname)) setDiscovery(null);
+  }, [pathname, setDiscovery]);
 
   return (
     <AppShell>

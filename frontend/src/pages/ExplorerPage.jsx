@@ -107,7 +107,7 @@ function buildApiQueryFromForm(form) {
 export function ExplorerPage() {
   const { client, isSynthetic, scenarioId } = useApiClient();
   const { runId: activeOverlayRunId, draftId: overlayRunDraft, blocked: overlayBlocked,
-    selectRun: selectOverlay } = useRunSelection();
+    selectRun: selectOverlay, discoveryId } = useRunSelection();
   const transportScope = client.scopeKey;
 
   const [queryGuard] = useState(() => createLatestRequestGuard());
@@ -174,7 +174,7 @@ export function ExplorerPage() {
   // Key geometry cache by `${transportScope}::${datasetId}::${observationId}` (never obsId alone)
   const [geometriesByScopedKey, setGeometriesByScopedKey] = useState({});
 
-  const overlayScopeKey = `${transportScope}::${activeDatasetId}::${activeOverlayRunId}`;
+  const overlayScopeKey = `${transportScope}::${activeDatasetId}::${activeOverlayRunId}::${discoveryId ?? ''}`;
   const [overlayState, setOverlayState] = useState({
     scopeKey: overlayScopeKey,
     associations: [],

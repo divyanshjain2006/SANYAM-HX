@@ -13,7 +13,8 @@ import { AssociationsPanel } from '@/features/explorer/AssociationsPanel.jsx';
 import { DispositionsPanel } from '@/features/explorer/DispositionsPanel.jsx';
 import { isAbortError } from '@/services/apiErrors.js';
 import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
-import { runSelectionTarget, useRunSelection } from '@/hooks/useRunSelection.js';
+import { useRunSelection } from '@/hooks/useRunSelection.js';
+import { RunDiscovery } from '@/features/runs/RunDiscovery.jsx';
 import { Identifier } from '@/components/Identifier.jsx';
 import { RunComparison } from '@/components/RunComparison.jsx';
 import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
@@ -25,17 +26,17 @@ export function RunsPage() {
   const { client, isSynthetic, scenarioId, selectScenario } = useApiClient();
   const { search, state: historyState } = useLocation();
   const { runId: activeRunId, draftId, blocked, poll: pollEnabled, wantsExample,
-    exampleAvailable, exampleLoading, selectRun } = useRunSelection();
+    exampleAvailable, exampleLoading, selectRun, linkTo, discoveryId } = useRunSelection();
   const isReadOnlyExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID &&
     (!isSynthetic || !pollEnabled || wantsExample);
 
   const { runView, loading, error, isPolling, refresh } = useRunPolling(
     client,
     activeRunId,
-    { enabled: pollEnabled && !isReadOnlyExample, intervalMs: 900, extraScopeKey: isSynthetic ? scenarioId : '' }
+    { enabled: pollEnabled && !isReadOnlyExample, intervalMs: 900, extraScopeKey: isSynthetic ? scenarioId : discoveryId ?? '' }
   );
 
-  const outputScopeKey = `${client.scopeKey}::${isSynthetic ? scenarioId : ''}::${activeRunId}::${runView?.run?.status || 'NONE'}`;
+  const outputScopeKey = `${client.scopeKey}::${isSynthetic ? scenarioId : ''}::${activeRunId}::${discoveryId ?? ''}::${runView?.run?.status || 'NONE'}`;
 
   const [assocGuard] = useState(() => createLatestRequestGuard());
   const [dispGuard] = useState(() => createLatestRequestGuard());
@@ -237,6 +238,8 @@ export function RunsPage() {
         </p>
       </div>
 
+      <RunDiscovery selectRun={selectRun} />
+
       <section className="panel stack-sm" aria-labelledby="run-selector-heading">
         <div className="panel__header">
           <h3 id="run-selector-heading" className="panel__title">
@@ -279,7 +282,7 @@ export function RunsPage() {
             className="btn"
             style={{ alignSelf: 'end' }}
             disabled={!activeRunId || isReadOnlyExample}
-            onClick={() => selectRun(activeRunId, { poll: !pollEnabled, replace: true })}
+            onClick={() => selectRun(activeRunId, { poll: !pollEnabled, replace: true, fromDiscovery: discoveryId })}
           >
             {pollEnabled ? 'Stop Polling' : 'Enable Polling'}
           </button>
@@ -332,7 +335,7 @@ export function RunsPage() {
                 <StatusBadge status={run.status} />
                 <Link
                   {...(isReadOnlyExample ? { to: `/evidence?${EXAMPLE_RUN_QUERY}` }
-                    : runSelectionTarget('/evidence', client.scopeKey, activeRunId))}
+                    : linkTo('/evidence'))}
                   className="btn btn--sm"
                 >
                   Open in Evidence Inspector

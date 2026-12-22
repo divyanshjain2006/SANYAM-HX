@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { generateIdempotencyKey, getRunSubmissionRetrySignature } from '@/services/apiClient.js';
-import { isAbortError } from '@/services/apiErrors.js';
+import { hasApi02Capability, matchesResolution, RESEARCH_PRESET, resolveDatasetConfiguration } from '@/services/api02.js';
+import { ApiClientError, isAbortError } from '@/services/apiErrors.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
 import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { ScientificNoticeList } from '@/components/ScientificNoticeList.jsx';
@@ -47,7 +48,7 @@ export function ResearchStudioPage() {
 }
 
 function ResearchStudio() {
-  const { client, isSynthetic, scenarioId, systemStatus, submissionAttempts, saveSubmissionAttempt } = useApiClient();
+  const { client, isSynthetic, scenarioId, systemStatus, submissionAttempts, saveSubmissionAttempt, verifiedDatasetRevisions, refreshEpoch, transportScopeKey } = useApiClient();
   const exampleAvailable = useExampleRun();
   const navigate = useNavigate();
   const transportScope = client.scopeKey;
@@ -57,6 +58,9 @@ function ResearchStudio() {
   const presetCatalog = usePagedCatalog(client, 'listPresets');
   const [datasetChoice, setDatasetChoice] = useState(null);
   const [presetChoice, setPresetChoice] = useState(null);
+  const [useResolver, setUseResolver] = useState(false);
+  const [resolverDistance, setResolverDistance] = useState('');
+  const [resolverTime, setResolverTime] = useState('');
   const [useExactConfiguration, setUseExactConfiguration] = useState(false);
   const [configurationJson, setConfigurationJson] = useState('');
 
@@ -93,12 +97,23 @@ function ResearchStudio() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
     validationControllerRef.current?.abort();
   }, [client]);
 
   const capabilities = systemStatus.capabilities;
   const environment = capabilities?.environment;
+  const resolverAvailable = hasApi02Capability(client, systemStatus, 'configuration-resolution');
+  const distance = resolverDistance.trim() ? parseRequiredFiniteNumber(resolverDistance, { min: 0, label: 'Distance' }) : null;
+  const time = resolverTime.trim() ? parseRequiredFiniteNumber(resolverTime, { min: 0, label: 'Time' }) : null;
+  const overrides = {
+    ...(distance?.valid ? { max_centroid_distance_m: distance.value } : {}),
+    ...(time?.valid ? { max_acquisition_delta_s: time.value } : {}),
+  };
+  const resolverRequest = useResolver && resolverAvailable && selectedDataset?.data_origin === 'SYNTHETIC' &&
+    distance?.valid !== false && time?.valid !== false
+    ? { dataset_id: datasetId, preset: RESEARCH_PRESET, ...(Object.keys(overrides).length ? { overrides } : {}) }
+    : null;
   const submissionFeatures = capabilities?.features?.filter(({ key }) => key === 'run-submission') ?? [];
   const submissionAvailable = submissionFeatures.length === 1 && submissionFeatures[0].status === 'AVAILABLE';
   const haversineFeatures = capabilities?.features?.filter(({ key }) => key === 'association:haversine') ?? [];
@@ -121,7 +136,7 @@ function ResearchStudio() {
     ? `{"dataset_id":${JSON.stringify(datasetId)},"selection":{"configuration":${configurationJson.trim()}}}`
     : null;
 
-  const selectedMethods = algorithmCatalog.items.filter((a) => useExactConfiguration
+  const selectedMethods = algorithmCatalog.items.filter((a) => (useResolver || useExactConfiguration)
     ? a.id === ALG01_ALGORITHM && a.version === ALG01_VERSION
     : a.id === selectedPreset?.configuration.algorithm && a.version === selectedPreset?.configuration.algorithm_version);
   const selectedAlgorithm = selectedMethods.length === 1 ? selectedMethods[0] : null;
@@ -159,10 +174,15 @@ function ResearchStudio() {
   }, [isHaversine, selectedPreset, datasetId, maxDeltaS, maxCentroidM, earthRadiusM]);
 
   // Canonical immutable snapshot signature binding validation results to exact inputs (P1-01)
+  const resolverSignature = !useResolver ? null : JSON.stringify({
+    request: resolverRequest, refreshEpoch, transportScopeKey, resolverDistance, resolverTime,
+    executable: supportsExactConfiguration,
+  });
   const currentSnapshotSignature = useMemo(
     () =>
       JSON.stringify({
         scopeKey: transportScope,
+        resolverSignature,
         datasetId,
         selectedPresetId,
         useExactConfiguration,
@@ -174,6 +194,7 @@ function ResearchStudio() {
       }),
     [
       transportScope,
+      resolverSignature,
       datasetId,
       selectedPresetId,
       useExactConfiguration,
@@ -186,9 +207,10 @@ function ResearchStudio() {
   );
 
   const latestSignatureRef = useRef(currentSnapshotSignature);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestSignatureRef.current = currentSnapshotSignature;
-  }, [currentSnapshotSignature]);
+    return () => { if (useResolver) validationControllerRef.current?.abort(); };
+  }, [currentSnapshotSignature, useResolver]);
 
   function invalidateReview() {
     if (validationControllerRef.current) {
@@ -275,8 +297,8 @@ function ResearchStudio() {
 
   async function handleValidate(e) {
     e.preventDefault();
-    const reqBody = useExactConfiguration ? exactRequestText : buildValidateRequest();
-    if (!reqBody) return;
+    const reqBody = useResolver ? resolverRequest : useExactConfiguration ? exactRequestText : buildValidateRequest();
+    if (!reqBody || (useResolver && submittingRef.current)) return;
 
     if (validationControllerRef.current) {
       validationControllerRef.current.abort();
@@ -294,12 +316,16 @@ function ResearchStudio() {
       validatedDatasetId: null,
       review: null,
       validating: true,
+      requestSignature: snapshotSig,
       error: null,
     });
 
     try {
       const options = { signal: controller.signal };
-      const result = useExactConfiguration
+      const resolution = useResolver
+        ? await resolveDatasetConfiguration(client, reqBody, verifiedDatasetRevisions, controller.signal)
+        : null;
+      const result = useResolver ? resolution?.review : useExactConfiguration
         ? await client.validateExactConfiguration(reqBody, options)
         : await client.validateConfiguration(reqBody, options);
       if (
@@ -309,8 +335,13 @@ function ResearchStudio() {
       ) {
         return;
       }
+      if (resolution) {
+        verifiedDatasetRevisions.set(JSON.stringify([transportScope, snapshotDatasetId]), resolution.dataset_revision);
+      }
       setValidationState({
         scopeKey: transportScope,
+        requestSignature: snapshotSig,
+        resolution,
         validatedSignature: snapshotSig,
         validatedDatasetId: snapshotDatasetId,
         review: result,
@@ -330,14 +361,17 @@ function ResearchStudio() {
           validatedDatasetId: null,
           review: null,
           validating: false,
+          requestSignature: snapshotSig,
           error: err,
         });
       }
     }
   }
 
+  const currentValidation = validationState.scopeKey === transportScope &&
+    (!useResolver || validationState.requestSignature === currentSnapshotSignature);
   const effectiveValidation =
-    validationState.scopeKey === transportScope &&
+    currentValidation &&
     validationState.validatedSignature === currentSnapshotSignature
       ? validationState
       : {
@@ -346,20 +380,21 @@ function ResearchStudio() {
           validatedDatasetId: null,
           review: null,
           validating:
-            validationState.scopeKey === transportScope ? validationState.validating : false,
-          error: validationState.scopeKey === transportScope ? validationState.error : null,
+            currentValidation ? validationState.validating : false,
+          error: currentValidation ? validationState.error : null,
         };
 
-  const review = effectiveValidation.review;
+  const { review, resolution } = effectiveValidation;
   const datasetOrigin = datasetCatalog.items.find((dataset) =>
     dataset.id === effectiveValidation.validatedDatasetId
   )?.data_origin;
-  const isComputedExecution = supportsExactConfiguration && useExactConfiguration &&
-    datasetOrigin === 'SYNTHETIC' && exactConfiguration &&
-    review?.configuration?.config_id === exactConfiguration.config_id;
-  const isSimulation = !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
+  const isComputedExecution = supportsExactConfiguration && datasetOrigin === 'SYNTHETIC' &&
+    (useResolver ? Boolean(resolution && resolverAvailable) :
+      useExactConfiguration && exactConfiguration &&
+      review?.configuration?.config_id === exactConfiguration.config_id);
+  const isSimulation = !useResolver && !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
     environment === 'SYNTHETIC_MOCK' && datasetOrigin === 'SYNTHETIC';
-  const isRealExecution = !isSynthetic && !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
+  const isRealExecution = !useResolver && !isSynthetic && !useExactConfiguration && !isAlg01(selectedPreset?.configuration) &&
     (environment === 'LOCAL' || environment === 'HOSTED') && datasetOrigin === 'REAL';
   const featureKey = selectedAlgorithm ? getCapabilityKeyForAlgorithm(selectedAlgorithm.id) : null;
   const matchingFeatures = capabilities?.features?.filter((feature) => feature.key === featureKey) ?? [];
@@ -400,6 +435,44 @@ function ResearchStudio() {
 
     submittingRef.current = true;
     setSubmitting(true);
+    if (useResolver && !(activeAttempt.ambiguous && activeAttempt.payload)) {
+      const controller = new AbortController();
+      validationControllerRef.current?.abort();
+      validationControllerRef.current = controller;
+      const current = () => !controller.signal.aborted &&
+        latestSignatureRef.current === effectiveValidation.validatedSignature;
+      let admittedPreview = false;
+      try {
+        const fresh = await resolveDatasetConfiguration(
+          client, resolverRequest, verifiedDatasetRevisions, controller.signal
+        );
+        if (!current()) return;
+        if (!matchesResolution(resolution, fresh)) {
+          throw new ApiClientError({
+            code: 'RESOLUTION_CHANGED',
+            message: 'The server returned a different or non-admissible configuration. Resolve and review it again.',
+          });
+        }
+        admittedPreview = true;
+      } catch (error) {
+        if (current()) {
+          setValidationState({
+            scopeKey: transportScope,
+            requestSignature: currentSnapshotSignature,
+            validatedSignature: null,
+            review: null,
+            validating: false,
+            error,
+          });
+        }
+      } finally {
+        if (!admittedPreview) {
+          submittingRef.current = false;
+          setSubmitting(false);
+        }
+      }
+      if (!admittedPreview) return;
+    }
     const idempotencyKey = activeAttempt.idempotencyKey || generateIdempotencyKey();
     const payload = activeAttempt.payload ?? submissionPayload;
     const attempt = { ...activeAttempt, idempotencyKey, payload, pending: true, error: null };
@@ -434,10 +507,10 @@ function ResearchStudio() {
     });
   }
 
-  const presetPreview = useExactConfiguration ? null : buildValidateRequest();
+  const presetPreview = useResolver ? resolverRequest : useExactConfiguration ? null : buildValidateRequest();
   const requestPreview = exactRequestText ?? (presetPreview ? JSON.stringify(presetPreview, null, 2) : null);
   const blockedReason = review?.verdict !== 'ADMISSIBLE' ? review?.verdict
-    : !isSimulation && !isRealExecution && !useExactConfiguration ? 'Unknown or inconsistent deployment or dataset origin'
+    : !isSimulation && !isRealExecution && !useExactConfiguration && !useResolver ? 'Unknown or inconsistent deployment or dataset origin'
       : deploymentCapability?.status === 'AVAILABLE' ? 'Method or configuration unavailable' : deploymentCapability?.status || 'UNAVAILABLE';
 
   return (
@@ -479,7 +552,7 @@ function ResearchStudio() {
               <div className="field">
                 <label htmlFor="studio-preset">Scientific Preset</label>
                 <select id="studio-preset" value={selectedPresetId}
-                  disabled={useExactConfiguration || !presetCatalog.items.length}
+                  disabled={useResolver || useExactConfiguration || !presetCatalog.items.length}
                   onChange={(event) => handlePresetChange(event.target.value)}>
                   {!selectedPreset ? <option value="" disabled>Select a scientific preset</option> : null}
                   {presetCatalog.items.map((preset) => (
@@ -496,7 +569,7 @@ function ResearchStudio() {
               <DatasetProvenance key={selectedDataset.id} client={client} dataset={selectedDataset} scenario={scenarioId} />
             ) : null}
 
-            {!useExactConfiguration && selectedPreset ? (
+            {!useResolver && !useExactConfiguration && selectedPreset ? (
               <div className="stack-sm catalog-metadata">
                 <div className="field__hint">
                   Preset <Identifier value={selectedPreset.id} label="Preset ID" /> · Configuration{' '}
@@ -529,11 +602,50 @@ function ResearchStudio() {
                 <p className="field__hint">Configuration eligibility comes from the server review for the selected dataset and inputs.</p>
                 <ScientificNoticeList notices={selectedAlgorithm.warnings} title="Selected method warnings" />
               </details>
-            ) : selectedPreset && !useExactConfiguration ? (
+            ) : selectedPreset && !useExactConfiguration && !useResolver ? (
               <p className="field__hint">Method metadata for this preset is unavailable in the loaded algorithm catalog.</p>
             ) : null}
 
-            {(supportsExactConfiguration || useExactConfiguration) ? (
+            {resolverAvailable || useResolver ? (
+              <label className="row-wrap">
+                <input type="checkbox" checked={useResolver} onChange={event => {
+                  setUseResolver(event.target.checked);
+                  setUseExactConfiguration(false);
+                  invalidateReview();
+                }} />
+                Resolve ALG-01 research preset v1
+              </label>
+            ) : null}
+            {useResolver ? (
+              <fieldset className="stack-sm" disabled={!resolverAvailable}>
+                <legend>Optional server preset overrides</legend>
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="resolver-distance">Maximum centroid distance (m)</label>
+                    <input id="resolver-distance" inputMode="decimal" value={resolverDistance}
+                      aria-invalid={distance?.valid === false} onChange={event => {
+                        setResolverDistance(event.target.value);
+                        invalidateReview();
+                      }} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="resolver-time">Maximum acquisition time difference (s)</label>
+                    <input id="resolver-time" inputMode="decimal" value={resolverTime}
+                      aria-invalid={time?.valid === false} onChange={event => {
+                        setResolverTime(event.target.value);
+                        invalidateReview();
+                      }} />
+                  </div>
+                </div>
+                {distance?.error || time?.error ? <p role="alert">{[distance?.error, time?.error].filter(Boolean).join(' ')}</p> : null}
+                <p className="field__hint">Blank values use the server preset defaults.</p>
+              </fieldset>
+            ) : null}
+            {useResolver && !resolverAvailable ? <p role="status">Configuration resolution is unavailable on this endpoint.</p> : null}
+            {useResolver && resolverAvailable && selectedDataset?.data_origin !== 'SYNTHETIC' ?
+              <p role="status">Select a synthetic dataset revision for this preset.</p> : null}
+
+            {!useResolver && (supportsExactConfiguration || useExactConfiguration) ? (
               <div className="stack-sm">
                 <label className="row-wrap">
                   <input type="checkbox" checked={useExactConfiguration} onChange={(e) => {
@@ -561,7 +673,7 @@ function ResearchStudio() {
               </div>
             ) : null}
 
-            {!useExactConfiguration && isHaversine ? (
+            {!useResolver && !useExactConfiguration && isHaversine ? (
               <div className="panel panel--elevated stack-sm">
                 <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                   <strong>Haversine Baseline Parameters (Inclusive Gates)</strong>
@@ -709,12 +821,12 @@ function ResearchStudio() {
               <button
                 type="submit"
                 className="btn btn--primary"
-                disabled={effectiveValidation.validating || !requestPreview}
+                disabled={effectiveValidation.validating || (useResolver && submitting) || !requestPreview}
               >
-                {effectiveValidation.validating ? 'Validating…' : 'Validate Configuration'}
+                {effectiveValidation.validating ? 'Validating…' : useResolver ? 'Resolve Configuration' : 'Validate Configuration'}
               </button>
               {effectiveValidation.validating ? <span role="status" className="field__hint">Waiting for server review…</span> : null}
-              {!useExactConfiguration && !fieldChecks.valid && selectedPreset ? (
+              {!useResolver && !useExactConfiguration && !fieldChecks.valid && selectedPreset ? (
                 <span className="field__hint field__error">
                   Fix invalid parameter inputs before validating.
                 </span>
@@ -759,8 +871,7 @@ function ResearchStudio() {
             <div className="panel panel--elevated">
               <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
                 No active validation result for the current configuration inputs. Click{' '}
-                <strong>Validate Configuration</strong> to invoke{' '}
-                <span className="mono">POST /api/v1/configurations/validate</span>.
+                <strong>{useResolver ? 'Resolve Configuration' : 'Validate Configuration'}</strong> to request a server review.
               </p>
             </div>
           ) : (
@@ -793,6 +904,35 @@ function ResearchStudio() {
                   />
                 </dd>
               </dl>
+
+              {resolution ? (
+                <>
+                  <dl className="kv-list catalog-metadata">
+                    <dt>Resolved dataset</dt><dd>{resolution.dataset_id}</dd>
+                    <dt>Verified revision reference</dt><dd>{resolution.dataset_revision.ref}</dd>
+                    <dt>Verified revision SHA-256</dt><dd>{resolution.dataset_revision.sha256}</dd>
+                    <dt>Preset version</dt><dd>{resolution.preset.id} / {resolution.preset.version}</dd>
+                    {review.configuration ? <>
+                      <dt>Method</dt><dd>{review.configuration.algorithm} / {review.configuration.algorithm_version}</dd>
+                      <dt>Effective centroid distance</dt>
+                      <dd>{review.configuration.parameters.max_centroid_distance_m} {resolution.units.max_centroid_distance_m}</dd>
+                      <dt>Effective acquisition time difference</dt>
+                      <dd>{review.configuration.max_acquisition_delta_s} {resolution.units.max_acquisition_delta_s}</dd>
+                      <dt>Earth radius</dt>
+                      <dd>{review.configuration.parameters.earth_radius_m == null ? 'Unavailable' :
+                        `${review.configuration.parameters.earth_radius_m} m`}</dd>
+                      <dt>Time policy</dt>
+                      <dd>{review.configuration.time_policy ?? 'Unavailable'}</dd>
+                    </> : null}
+                  </dl>
+                  {review.configuration ? (
+                    <details className="technical-details">
+                      <summary>Effective configuration JSON</summary>
+                      <pre className="request-preview" tabIndex={0}>{JSON.stringify(review.configuration, null, 2)}</pre>
+                    </details>
+                  ) : null}
+                </>
+              ) : null}
 
               {review.issues?.length > 0 ? (
                 <div className="notice-box notice-box--error stack-sm" role="alert">
