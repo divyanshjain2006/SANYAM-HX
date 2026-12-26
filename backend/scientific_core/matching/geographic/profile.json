@@ -1,0 +1,24 @@
+{
+  "profile": "alg03-prep-f1-meridian-parallel-v1",
+  "origin": "SYNTHETIC",
+  "coordinate_model": "WGS84-geodetic-lon-lat-ticks-1e-9-degree-poles-quotiented",
+  "ellipsoid": {"semi_major_m": 6378137, "inverse_flattening_decimal": "298.257223563", "eccentricity_squared_strict_upper": "1/100"},
+  "charts": {
+    "equator": {"extent_deg": [-1,-1,1,1], "laea_center_deg": [0,0]},
+    "rajasthan": {"extent_deg": [73,26,75,28], "laea_center_deg": [74,27]},
+    "seam": {"extent_deg": [179,-1,181,1], "laea_center_deg": [180,0]},
+    "north": {"extent_deg": [-180,89,180,90], "laea_center_deg": [0,90]},
+    "south": {"extent_deg": [-180,-90,180,-89], "laea_center_deg": [0,-90]}
+  },
+  "projection": {"decision": "NONE", "corroboration": "QGIS-3.44.15-PROJ-9.8-GEOS-3.14.1-ellipsoidal-LAEA-WGS84-metres", "source": "OGC:CRS84", "corroboration_sampling": "original-R-review-and-0.01-degree-maximum-for-new-controls"},
+  "boundary": "one-closed-meridian-parallel-box-per-observation; full-turn-polar-cap-or-polar-sector-allowed; no-holes; longitude-quotient-360",
+  "normalization": "integer-ticks; canonical-west-[-180,180); full-turn-west-minus-180; no-snapping; deterministic-ID-order",
+  "error_model": "exact-declared-box-or-certified-independent-axis-translation-radii-or-unknown; lower-and-upper-area-v1-pi-and-colatitude-rational-envelope",
+  "refinement": {"maximum_steps": 0, "fully_certified_threshold": "strictly-positive-area", "optional_absolute_area_interval_span_m2": "positive-integer-or-null; if-missed-abstain"},
+  "time_gate_us": 1800000000,
+  "search": "full-audited-cartesian-universe; time-first; certified-disjoint-outer-box-prune; unknown-index-fallback",
+  "serial": "ASCII-compact-sorted-JSON-without-floats; rational-decimal-n-over-d-reduced; SHA256",
+  "hard_limits": {"observations": 64, "pairs": 1024, "work": 524288, "arithmetic_bits": 512, "evidence_bytes": 2097152},
+  "prices": {"pass": 64, "observation": 64, "pair": 16, "outer_check": 32, "proof": 256, "endpoint": 16},
+  "evidence_reservation": {"base_bytes": 512, "pair_bytes": 1024, "endpoint_bytes": 128}
+}
