@@ -1191,6 +1191,176 @@
           }
         }
       }
+    },
+    "/api/v1/experiments": {
+      "post": {
+        "operationId": "submitExperiment",
+        "summary": "Atomically accept one fixed-grid synthetic experiment",
+        "tags": [
+          "Experiments"
+        ],
+        "x-priority": "P1",
+        "x-implementation-milestone": "API-03 / synthetic grouped sensitivity",
+        "x-requirement-ids": [
+          "EXP-001",
+          "RES-003",
+          "RES-001",
+          "REP-001",
+          "API-001"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Original acceptance and relative polling location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentReceipt"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Sanyam-Data-Origin": {
+                "required": true,
+                "schema": {
+                  "const": "SYNTHETIC"
+                }
+              },
+              "Location": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^/api/v1/experiments/experiment:[0-9a-f-]{36}$"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentSubmission"
+              }
+            }
+          }
+        },
+        "description": "Atomically admits one fixed-grid experiment against the requested verified dataset revision. Eligible scoped replay returns the original 202 receipt and Location. GET at Location supplies the member assignment and lifecycle."
+      }
+    },
+    "/api/v1/experiments/{id}": {
+      "get": {
+        "operationId": "getExperiment",
+        "summary": "Read immutable membership and verified member readiness",
+        "tags": [
+          "Experiments"
+        ],
+        "x-priority": "P1",
+        "x-implementation-milestone": "API-03 / synthetic grouped sensitivity",
+        "x-requirement-ids": [
+          "EXP-001",
+          "RES-003",
+          "RES-001",
+          "REP-001",
+          "API-001"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExperimentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One complete group view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentView"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "required": true,
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "X-Sanyam-Data-Origin": {
+                "required": true,
+                "schema": {
+                  "const": "SYNTHETIC"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "description": "Returns a coherent committed view of the 16 admitted members. Every COMPLETED member publication is verified before a successful response, including during mixed progress. Only verified members carry a scientific-result reference. A missing or inconsistent completed publication or assignment fails the entire request with 500 INTERNAL_ERROR. Transient capture or verification exhaustion returns 503 with no partial detail. A small nonempty GET body returns 400."
+      }
     }
   },
   "components": {
@@ -2724,6 +2894,432 @@
                 "type": "null"
               }
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentId": {
+        "type": "string",
+        "pattern": "^experiment:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "ExperimentRecipeId": {
+        "type": "string",
+        "pattern": "^experiment-recipe:[0-9a-f]{64}$"
+      },
+      "ExperimentPreset": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "const": "alg01-research-baseline"
+          },
+          "version": {
+            "const": "1"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentGrid": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "const": "alg01-sensitivity-grid"
+          },
+          "version": {
+            "const": "1"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentSubmission": {
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "dataset_revision",
+          "preset",
+          "grid"
+        ],
+        "properties": {
+          "dataset_id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "dataset_revision": {
+            "$ref": "#/components/schemas/ManifestEntry"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/ExperimentPreset"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/ExperimentGrid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentReceipt": {
+        "type": "object",
+        "required": [
+          "experiment_id",
+          "recipe_id",
+          "data_origin",
+          "status",
+          "member_count",
+          "submitted_at"
+        ],
+        "properties": {
+          "experiment_id": {
+            "$ref": "#/components/schemas/ExperimentId"
+          },
+          "recipe_id": {
+            "$ref": "#/components/schemas/ExperimentRecipeId"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC"
+          },
+          "status": {
+            "const": "PLANNED"
+          },
+          "member_count": {
+            "const": 16
+          },
+          "submitted_at": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/created_at"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentCell": {
+        "type": "object",
+        "required": [
+          "ordinal",
+          "distance_m",
+          "time_s",
+          "config_id",
+          "input_fingerprint"
+        ],
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "distance_m": {
+            "enum": [
+              500,
+              1000,
+              2000,
+              5000
+            ]
+          },
+          "time_s": {
+            "enum": [
+              300,
+              900,
+              1800,
+              3600
+            ]
+          },
+          "config_id": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/AssociationConfig/properties/config_id"
+          },
+          "input_fingerprint": {
+            "type": "object",
+            "required": [
+              "encoding",
+              "sha256"
+            ],
+            "properties": {
+              "encoding": {
+                "const": "RFC8785-jsonl-by-record-id-v1"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentManifest": {
+        "type": "object",
+        "required": [
+          "version",
+          "data_origin",
+          "dataset_id",
+          "dataset_revision",
+          "dataset_manifest",
+          "qualification",
+          "preset",
+          "grid",
+          "method",
+          "selected_qc_ids",
+          "cells"
+        ],
+        "properties": {
+          "version": {
+            "const": "alg01-sensitivity-experiment-v1"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC"
+          },
+          "dataset_id": {
+            "$ref": "#/components/schemas/DatasetId"
+          },
+          "dataset_revision": {
+            "$ref": "#/components/schemas/ManifestEntry"
+          },
+          "dataset_manifest": {
+            "$ref": "#/components/schemas/ManifestEntry"
+          },
+          "qualification": {
+            "$ref": "#/components/schemas/ManifestEntry"
+          },
+          "preset": {
+            "$ref": "#/components/schemas/ExperimentPreset"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/ExperimentGrid"
+          },
+          "method": {
+            "type": "object",
+            "required": [
+              "algorithm",
+              "version",
+              "source_commit",
+              "dependency_versions"
+            ],
+            "properties": {
+              "algorithm": {
+                "const": "HAVERSINE_BASELINE"
+              },
+              "version": {
+                "const": "alg-01-v1"
+              },
+              "source_commit": {
+                "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/source_commit"
+              },
+              "dependency_versions": {
+                "type": "object",
+                "required": [
+                  "python",
+                  "jsonschema",
+                  "referencing",
+                  "rfc8785"
+                ],
+                "properties": {
+                  "python": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "jsonschema": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "referencing": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "rfc8785": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "selected_qc_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 2048,
+            "items": {
+              "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/QCResult/properties/qc_id"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperimentCell"
+            },
+            "minItems": 16,
+            "maxItems": 16,
+            "uniqueItems": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExperimentMember": {
+        "type": "object",
+        "required": [
+          "ordinal",
+          "run_id",
+          "run_status",
+          "result_state",
+          "scientific_result"
+        ],
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "run_id": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/run_id"
+          },
+          "run_status": {
+            "enum": [
+              "PLANNED",
+              "RUNNING",
+              "COMPLETED",
+              "FAILED",
+              "ABORTED"
+            ]
+          },
+          "result_state": {
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "UNAVAILABLE"
+            ]
+          },
+          "scientific_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManifestEntry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "run_status": {
+                  "enum": [
+                    "PLANNED",
+                    "RUNNING"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "result_state": {
+                  "const": "PENDING"
+                },
+                "scientific_result": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "run_status": {
+                  "enum": [
+                    "COMPLETED"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "result_state": {
+                  "const": "VERIFIED"
+                },
+                "scientific_result": {
+                  "$ref": "#/components/schemas/ManifestEntry"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "run_status": {
+                  "enum": [
+                    "FAILED",
+                    "ABORTED"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "result_state": {
+                  "const": "UNAVAILABLE"
+                },
+                "scientific_result": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ExperimentView": {
+        "type": "object",
+        "required": [
+          "experiment_id",
+          "recipe_id",
+          "data_origin",
+          "submitted_at",
+          "status",
+          "manifest",
+          "members"
+        ],
+        "properties": {
+          "experiment_id": {
+            "$ref": "#/components/schemas/ExperimentId"
+          },
+          "recipe_id": {
+            "$ref": "#/components/schemas/ExperimentRecipeId"
+          },
+          "data_origin": {
+            "const": "SYNTHETIC"
+          },
+          "submitted_at": {
+            "$ref": "../../schemas/common_observation_0.1.0.schema.json#/$defs/ProcessingRun/properties/created_at"
+          },
+          "status": {
+            "enum": [
+              "PLANNED",
+              "RUNNING",
+              "COMPLETED",
+              "PARTIAL",
+              "FAILED",
+              "ABORTED"
+            ]
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/ExperimentManifest"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperimentMember"
+            },
+            "minItems": 16,
+            "maxItems": 16,
+            "uniqueItems": true
           }
         },
         "additionalProperties": false

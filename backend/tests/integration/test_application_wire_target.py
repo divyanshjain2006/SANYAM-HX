@@ -89,7 +89,9 @@ def app():
     return create_app()
 
 
-def through_server_protocol(app, request, read=exchange, protocol=WireTargetHTTPProtocol):
+def through_server_protocol(
+    app, request, read=exchange, protocol=WireTargetHTTPProtocol, *, timeout=5
+):
     async def run():
         config = Config(
             app, http=protocol, ws="none", log_config=None, access_log=False, proxy_headers=False
@@ -99,7 +101,7 @@ def through_server_protocol(app, request, read=exchange, protocol=WireTargetHTTP
         # Anonymous connected sockets keep the hosted test independent of network access.
         client, server = socket.socketpair()
         with client, server:
-            client.settimeout(5)
+            client.settimeout(timeout)
             transport, _ = await loop.connect_accepted_socket(
                 lambda: config.http_protocol_class(config, ServerState(), {}), server
             )

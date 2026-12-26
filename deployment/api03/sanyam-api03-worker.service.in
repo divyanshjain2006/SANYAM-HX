@@ -1,0 +1,25 @@
+[Unit]
+Description=SANYAM synthetic grouped worker @STORE@
+Requisite=sanyam-api03-controller@@STORE@.service
+After=sanyam-api03-controller@@STORE@.service
+
+[Service]
+Type=exec
+ExitType=main
+User=@WORKER_UID@
+Group=@WORKER_GID@
+WorkingDirectory=@SOURCE@
+ExecStart=@PYTHON@ -B -m backend.app.services.experiment_launcher worker @STORE@
+RuntimeMaxSec=240s
+RuntimeRandomizedExtraSec=0
+TimeoutStopSec=2s
+KillMode=control-group
+Restart=no
+NotifyAccess=none
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectControlGroups=yes
+ReadWritePaths=@STORAGE@
+InaccessiblePaths=-/run/dbus/system_bus_socket -/run/systemd/private
+RestrictAddressFamilies=AF_UNIX
+UnsetEnvironment=PYTHONPATH PYTHONHOME

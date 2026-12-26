@@ -21,11 +21,12 @@ def temporary_read() -> ProblemError:
 
 
 @contextmanager
-def translate_read_errors() -> Iterator[None]:
+def translate_read_errors(*, storage_full: bool = False) -> Iterator[None]:
     try:
         yield
     except sqlite3.Error as error:
-        if getattr(error, "sqlite_errorcode", 0) & 0xFF in _TRANSIENT:
+        code = getattr(error, "sqlite_errorcode", 0) & 0xFF
+        if code in _TRANSIENT or (storage_full and code == sqlite3.SQLITE_FULL):
             raise temporary_read() from None
         raise
 

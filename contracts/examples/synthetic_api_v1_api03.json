@@ -1,0 +1,1763 @@
+{
+  "notice": "Proposed responses, not server transcripts. Grid inputs and verified artifacts use an accepted single-run synthetic feasibility fixture. Experiment IDs, receipt, aggregate states and Problems are illustrative.",
+  "capability": [
+    {
+      "key": "grouped-sensitivity",
+      "status": "AVAILABLE",
+      "reason": null
+    },
+    {
+      "key": "grouped-sensitivity",
+      "status": "DISABLED",
+      "reason": "Grouped sensitivity is disabled for this deployment."
+    }
+  ],
+  "cases": [
+    {
+      "name": "atomic_acceptance",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-worked-example"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC",
+          "Location": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "PLANNED",
+          "member_count": 16
+        }
+      },
+      "precondition": "Enabled trusted synthetic profile. The dataset revision and effective binding are eligible and the scoped key is unused."
+    },
+    {
+      "name": "receipt_replay_after_execution",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-worked-example"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC",
+          "Location": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "PLANNED",
+          "member_count": 16
+        }
+      },
+      "precondition": "Replay the request after atomic_acceptance commits and its members progress or finish."
+    },
+    {
+      "name": "planned_group",
+      "operation_id": "getExperiment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "PLANNED",
+          "manifest": {
+            "version": "alg01-sensitivity-experiment-v1",
+            "data_origin": "SYNTHETIC",
+            "dataset_id": "dataset:api03-prep-grid",
+            "dataset_revision": {
+              "ref": "be01:dataset:api03-prep-grid:revision",
+              "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+            },
+            "preset": {
+              "id": "alg01-research-baseline",
+              "version": "1"
+            },
+            "grid": {
+              "id": "alg01-sensitivity-grid",
+              "version": "1"
+            },
+            "dataset_manifest": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "qualification": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "method": {
+              "algorithm": "HAVERSINE_BASELINE",
+              "version": "alg-01-v1",
+              "source_commit": "24fe18da05d2d0f9ad7f74a5b76bd7074e68fa2a",
+              "dependency_versions": {
+                "jsonschema": "4.26.0",
+                "python": "3.12.16",
+                "referencing": "0.37.0",
+                "rfc8785": "0.1.4"
+              }
+            },
+            "selected_qc_ids": [],
+            "cells": [
+              {
+                "config_id": "config:ca29e138fe12ad1c56334276b39ed74739ec51544c4e03316aaf27b53cda6283",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 1,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:5f6306c79008ce52f1ee3584c7ed1f297443ffbde45bb547822d37d7fee7d28b",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 2,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:5889cfc185673fdedc815bb70b00fa3a2d80426e7b04bd92ac8f03481de98ead",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 3,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:e1df07af36c326c73e46c4b7402af4ca0987ab3fe238e352c8ec6a4f7e58bc8d",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 4,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:24c1244b64669b509056345f135302a7b770e5158f68c7a9b3ef24e7b883d9b3",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 5,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:733e1ea2ef8d83f49fa9c2d79bee6d1b405d5c3d7cc014c3ebcd6a4980d78db0",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 6,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:cd3c3a80e14c099f2c25b756e5a397a5c0b89bc53b2cd1317ef9008f0641901a",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 7,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:6165845eb797b73dc77b8064afdcca85fb944f50cbd648095f3e7442e0880980",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 8,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:c04390e19ea5c406bf34370ec7f846b0454b46d23b27394d3f36bc29e85c29e7",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 9,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:a3d85e092b8ef6df72e8b88cf9c9acfc501dd4dc43d52e5e1c285f9eabf11691",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 10,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 11,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:accb1477035f5e81a3b8660975dc09841db484a646762f414e578ae2ad101d12",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 12,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:85151b3e9a43a1e0681c66006d261f2c0a016a1296d3db6427159faf641f9889",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 13,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:2a969addda329732fa8178108556117e242289a16d28f4ee90410ff84794eef6",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 14,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:d85051f12221a1a5e304071b0c8a98ccd01bfd0326be44a0440e32442785fa8c",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 15,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:610bdc137daf6db659d3871e43820a7017975726d030d92e4c2d7212a5769c72",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 16,
+                "time_s": 3600
+              }
+            ]
+          },
+          "members": [
+            {
+              "ordinal": 1,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000064",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 2,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000065",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 3,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000066",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 4,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000067",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 5,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000068",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 6,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000069",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 7,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006a",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 8,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006b",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 9,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006c",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 10,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006d",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 11,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006e",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 12,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-00000000006f",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 13,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000070",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 14,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000071",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 15,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000072",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            },
+            {
+              "ordinal": 16,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000073",
+              "run_status": "PLANNED",
+              "scientific_result": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "active_group",
+      "operation_id": "getExperiment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "RUNNING",
+          "manifest": {
+            "version": "alg01-sensitivity-experiment-v1",
+            "data_origin": "SYNTHETIC",
+            "dataset_id": "dataset:api03-prep-grid",
+            "dataset_revision": {
+              "ref": "be01:dataset:api03-prep-grid:revision",
+              "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+            },
+            "preset": {
+              "id": "alg01-research-baseline",
+              "version": "1"
+            },
+            "grid": {
+              "id": "alg01-sensitivity-grid",
+              "version": "1"
+            },
+            "dataset_manifest": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "qualification": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "method": {
+              "algorithm": "HAVERSINE_BASELINE",
+              "version": "alg-01-v1",
+              "source_commit": "24fe18da05d2d0f9ad7f74a5b76bd7074e68fa2a",
+              "dependency_versions": {
+                "jsonschema": "4.26.0",
+                "python": "3.12.16",
+                "referencing": "0.37.0",
+                "rfc8785": "0.1.4"
+              }
+            },
+            "selected_qc_ids": [],
+            "cells": [
+              {
+                "config_id": "config:ca29e138fe12ad1c56334276b39ed74739ec51544c4e03316aaf27b53cda6283",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 1,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:5f6306c79008ce52f1ee3584c7ed1f297443ffbde45bb547822d37d7fee7d28b",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 2,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:5889cfc185673fdedc815bb70b00fa3a2d80426e7b04bd92ac8f03481de98ead",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 3,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:e1df07af36c326c73e46c4b7402af4ca0987ab3fe238e352c8ec6a4f7e58bc8d",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 4,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:24c1244b64669b509056345f135302a7b770e5158f68c7a9b3ef24e7b883d9b3",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 5,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:733e1ea2ef8d83f49fa9c2d79bee6d1b405d5c3d7cc014c3ebcd6a4980d78db0",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 6,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:cd3c3a80e14c099f2c25b756e5a397a5c0b89bc53b2cd1317ef9008f0641901a",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 7,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:6165845eb797b73dc77b8064afdcca85fb944f50cbd648095f3e7442e0880980",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 8,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:c04390e19ea5c406bf34370ec7f846b0454b46d23b27394d3f36bc29e85c29e7",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 9,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:a3d85e092b8ef6df72e8b88cf9c9acfc501dd4dc43d52e5e1c285f9eabf11691",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 10,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 11,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:accb1477035f5e81a3b8660975dc09841db484a646762f414e578ae2ad101d12",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 12,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:85151b3e9a43a1e0681c66006d261f2c0a016a1296d3db6427159faf641f9889",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 13,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:2a969addda329732fa8178108556117e242289a16d28f4ee90410ff84794eef6",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 14,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:d85051f12221a1a5e304071b0c8a98ccd01bfd0326be44a0440e32442785fa8c",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 15,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:610bdc137daf6db659d3871e43820a7017975726d030d92e4c2d7212a5769c72",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 16,
+                "time_s": 3600
+              }
+            ]
+          },
+          "members": [
+            {
+              "ordinal": 1,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000064",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000064:scientific-result",
+                "sha256": "225b9c820a193795abb4b284dbda519cb8255c9e1c0b7a8c65bf84a149eb2400"
+              }
+            },
+            {
+              "ordinal": 2,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000065",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000065:scientific-result",
+                "sha256": "171b7b8fcc193322d5f626ba658013480aae2bda6970bf616ab384e530b257ef"
+              }
+            },
+            {
+              "ordinal": 3,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000066",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000066:scientific-result",
+                "sha256": "7a8acf04db54da429eeb7a24aef6f97f0250a8a387d268be7421db12cc603089"
+              }
+            },
+            {
+              "ordinal": 4,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000067",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000067:scientific-result",
+                "sha256": "9130d21da054f2ed2439c0a2f264973e8257bef45a5b97431edaef75465a759f"
+              }
+            },
+            {
+              "ordinal": 5,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000068",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000068:scientific-result",
+                "sha256": "ce1411e20c922e8e8e8261d1c72976888dacbb24853e84538f9e5be96fb0c7be"
+              }
+            },
+            {
+              "ordinal": 6,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000069",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000069:scientific-result",
+                "sha256": "8f38bf010a580f9f88f691389a08ead22bdf5eca40b128d6887ee9f051009fb6"
+              }
+            },
+            {
+              "ordinal": 7,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006a",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006a:scientific-result",
+                "sha256": "112b53cace58384ab3943229fd7c7f73752124b3e2841f94d85715402de4ff9a"
+              }
+            },
+            {
+              "ordinal": 8,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006b",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006b:scientific-result",
+                "sha256": "2f9982e73ff90bf8e7027f1bdb070bd780803c667ee0f152b562813b1e105845"
+              }
+            },
+            {
+              "ordinal": 9,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006c",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006c:scientific-result",
+                "sha256": "b4f7f3e58a750055cd8ed80e9dda1d3216da9f42634cff44a5a4e19fdc85b66b"
+              }
+            },
+            {
+              "ordinal": 10,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006d",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006d:scientific-result",
+                "sha256": "1f24d2d40e9acc21605dc2516f2dda7f23c8c94fd20562f3306f1184eb5ab63d"
+              }
+            },
+            {
+              "ordinal": 11,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006e",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006e:scientific-result",
+                "sha256": "28efb606af23a87925d24bf0af50411d7f33aa96149527ce860bb53a0c47aac9"
+              }
+            },
+            {
+              "ordinal": 12,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006f",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006f:scientific-result",
+                "sha256": "daef347027293ebee8d214f91f892da47f681c9e6e445b9ed46c278de0472e47"
+              }
+            },
+            {
+              "ordinal": 13,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000070",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000070:scientific-result",
+                "sha256": "c00fc8f4ec2106fa529f5c3221fd2aaa54e3eb6080dcd79ca56fc18884ed6498"
+              }
+            },
+            {
+              "ordinal": 14,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000071",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000071:scientific-result",
+                "sha256": "df0dcab2a57dbdee933bc77bda67ae47b05b3c55bb8f0225761af45f399a2e45"
+              }
+            },
+            {
+              "ordinal": 15,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000072",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000072:scientific-result",
+                "sha256": "ef6128a424487d3ffb9e4b24affae8f7cb78b45613bc4837ccf6f0b8b33a6216"
+              }
+            },
+            {
+              "ordinal": 16,
+              "result_state": "PENDING",
+              "run_id": "run:00000000-0000-4000-8000-000000000073",
+              "run_status": "RUNNING",
+              "scientific_result": null
+            }
+          ]
+        }
+      },
+      "precondition": "Members 1 through 15 have verified publications. Member 16 is RUNNING in the same committed snapshot."
+    },
+    {
+      "name": "fully_verified_group",
+      "operation_id": "getExperiment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "COMPLETED",
+          "manifest": {
+            "version": "alg01-sensitivity-experiment-v1",
+            "data_origin": "SYNTHETIC",
+            "dataset_id": "dataset:api03-prep-grid",
+            "dataset_revision": {
+              "ref": "be01:dataset:api03-prep-grid:revision",
+              "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+            },
+            "preset": {
+              "id": "alg01-research-baseline",
+              "version": "1"
+            },
+            "grid": {
+              "id": "alg01-sensitivity-grid",
+              "version": "1"
+            },
+            "dataset_manifest": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "qualification": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "method": {
+              "algorithm": "HAVERSINE_BASELINE",
+              "version": "alg-01-v1",
+              "source_commit": "24fe18da05d2d0f9ad7f74a5b76bd7074e68fa2a",
+              "dependency_versions": {
+                "jsonschema": "4.26.0",
+                "python": "3.12.16",
+                "referencing": "0.37.0",
+                "rfc8785": "0.1.4"
+              }
+            },
+            "selected_qc_ids": [],
+            "cells": [
+              {
+                "config_id": "config:ca29e138fe12ad1c56334276b39ed74739ec51544c4e03316aaf27b53cda6283",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 1,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:5f6306c79008ce52f1ee3584c7ed1f297443ffbde45bb547822d37d7fee7d28b",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 2,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:5889cfc185673fdedc815bb70b00fa3a2d80426e7b04bd92ac8f03481de98ead",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 3,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:e1df07af36c326c73e46c4b7402af4ca0987ab3fe238e352c8ec6a4f7e58bc8d",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 4,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:24c1244b64669b509056345f135302a7b770e5158f68c7a9b3ef24e7b883d9b3",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 5,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:733e1ea2ef8d83f49fa9c2d79bee6d1b405d5c3d7cc014c3ebcd6a4980d78db0",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 6,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:cd3c3a80e14c099f2c25b756e5a397a5c0b89bc53b2cd1317ef9008f0641901a",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 7,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:6165845eb797b73dc77b8064afdcca85fb944f50cbd648095f3e7442e0880980",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 8,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:c04390e19ea5c406bf34370ec7f846b0454b46d23b27394d3f36bc29e85c29e7",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 9,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:a3d85e092b8ef6df72e8b88cf9c9acfc501dd4dc43d52e5e1c285f9eabf11691",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 10,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 11,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:accb1477035f5e81a3b8660975dc09841db484a646762f414e578ae2ad101d12",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 12,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:85151b3e9a43a1e0681c66006d261f2c0a016a1296d3db6427159faf641f9889",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 13,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:2a969addda329732fa8178108556117e242289a16d28f4ee90410ff84794eef6",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 14,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:d85051f12221a1a5e304071b0c8a98ccd01bfd0326be44a0440e32442785fa8c",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 15,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:610bdc137daf6db659d3871e43820a7017975726d030d92e4c2d7212a5769c72",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 16,
+                "time_s": 3600
+              }
+            ]
+          },
+          "members": [
+            {
+              "ordinal": 1,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000064",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000064:scientific-result",
+                "sha256": "225b9c820a193795abb4b284dbda519cb8255c9e1c0b7a8c65bf84a149eb2400"
+              }
+            },
+            {
+              "ordinal": 2,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000065",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000065:scientific-result",
+                "sha256": "171b7b8fcc193322d5f626ba658013480aae2bda6970bf616ab384e530b257ef"
+              }
+            },
+            {
+              "ordinal": 3,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000066",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000066:scientific-result",
+                "sha256": "7a8acf04db54da429eeb7a24aef6f97f0250a8a387d268be7421db12cc603089"
+              }
+            },
+            {
+              "ordinal": 4,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000067",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000067:scientific-result",
+                "sha256": "9130d21da054f2ed2439c0a2f264973e8257bef45a5b97431edaef75465a759f"
+              }
+            },
+            {
+              "ordinal": 5,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000068",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000068:scientific-result",
+                "sha256": "ce1411e20c922e8e8e8261d1c72976888dacbb24853e84538f9e5be96fb0c7be"
+              }
+            },
+            {
+              "ordinal": 6,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000069",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000069:scientific-result",
+                "sha256": "8f38bf010a580f9f88f691389a08ead22bdf5eca40b128d6887ee9f051009fb6"
+              }
+            },
+            {
+              "ordinal": 7,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006a",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006a:scientific-result",
+                "sha256": "112b53cace58384ab3943229fd7c7f73752124b3e2841f94d85715402de4ff9a"
+              }
+            },
+            {
+              "ordinal": 8,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006b",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006b:scientific-result",
+                "sha256": "2f9982e73ff90bf8e7027f1bdb070bd780803c667ee0f152b562813b1e105845"
+              }
+            },
+            {
+              "ordinal": 9,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006c",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006c:scientific-result",
+                "sha256": "b4f7f3e58a750055cd8ed80e9dda1d3216da9f42634cff44a5a4e19fdc85b66b"
+              }
+            },
+            {
+              "ordinal": 10,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006d",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006d:scientific-result",
+                "sha256": "1f24d2d40e9acc21605dc2516f2dda7f23c8c94fd20562f3306f1184eb5ab63d"
+              }
+            },
+            {
+              "ordinal": 11,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006e",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006e:scientific-result",
+                "sha256": "28efb606af23a87925d24bf0af50411d7f33aa96149527ce860bb53a0c47aac9"
+              }
+            },
+            {
+              "ordinal": 12,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006f",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006f:scientific-result",
+                "sha256": "daef347027293ebee8d214f91f892da47f681c9e6e445b9ed46c278de0472e47"
+              }
+            },
+            {
+              "ordinal": 13,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000070",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000070:scientific-result",
+                "sha256": "c00fc8f4ec2106fa529f5c3221fd2aaa54e3eb6080dcd79ca56fc18884ed6498"
+              }
+            },
+            {
+              "ordinal": 14,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000071",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000071:scientific-result",
+                "sha256": "df0dcab2a57dbdee933bc77bda67ae47b05b3c55bb8f0225761af45f399a2e45"
+              }
+            },
+            {
+              "ordinal": 15,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000072",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000072:scientific-result",
+                "sha256": "ef6128a424487d3ffb9e4b24affae8f7cb78b45613bc4837ccf6f0b8b33a6216"
+              }
+            },
+            {
+              "ordinal": 16,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000073",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000073:scientific-result",
+                "sha256": "04503de913bc2121781e8264b7c4bb09d59df138b715925b9121d52cd360b5ac"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "terminal_partial_group",
+      "operation_id": "getExperiment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Cache-Control": "no-store",
+          "X-Sanyam-Data-Origin": "SYNTHETIC"
+        },
+        "body": {
+          "experiment_id": "experiment:00000000-0000-4000-8000-000000000001",
+          "recipe_id": "experiment-recipe:1b6b25aa5cc51a48f2f0bb58a6d2f60016eaffb7068acad6b0fc1bdf5f10daf1",
+          "data_origin": "SYNTHETIC",
+          "submitted_at": "2000-01-01T00:00:00Z",
+          "status": "PARTIAL",
+          "manifest": {
+            "version": "alg01-sensitivity-experiment-v1",
+            "data_origin": "SYNTHETIC",
+            "dataset_id": "dataset:api03-prep-grid",
+            "dataset_revision": {
+              "ref": "be01:dataset:api03-prep-grid:revision",
+              "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+            },
+            "preset": {
+              "id": "alg01-research-baseline",
+              "version": "1"
+            },
+            "grid": {
+              "id": "alg01-sensitivity-grid",
+              "version": "1"
+            },
+            "dataset_manifest": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "qualification": {
+              "ref": "alg01-synthetic:manifest",
+              "sha256": "251f8059652c15a40f5221b6391084f47ac5732db4a3a6a5fb8fa9996264b652"
+            },
+            "method": {
+              "algorithm": "HAVERSINE_BASELINE",
+              "version": "alg-01-v1",
+              "source_commit": "24fe18da05d2d0f9ad7f74a5b76bd7074e68fa2a",
+              "dependency_versions": {
+                "jsonschema": "4.26.0",
+                "python": "3.12.16",
+                "referencing": "0.37.0",
+                "rfc8785": "0.1.4"
+              }
+            },
+            "selected_qc_ids": [],
+            "cells": [
+              {
+                "config_id": "config:ca29e138fe12ad1c56334276b39ed74739ec51544c4e03316aaf27b53cda6283",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 1,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:5f6306c79008ce52f1ee3584c7ed1f297443ffbde45bb547822d37d7fee7d28b",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 2,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:5889cfc185673fdedc815bb70b00fa3a2d80426e7b04bd92ac8f03481de98ead",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 3,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:e1df07af36c326c73e46c4b7402af4ca0987ab3fe238e352c8ec6a4f7e58bc8d",
+                "distance_m": 500,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 4,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:24c1244b64669b509056345f135302a7b770e5158f68c7a9b3ef24e7b883d9b3",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 5,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:733e1ea2ef8d83f49fa9c2d79bee6d1b405d5c3d7cc014c3ebcd6a4980d78db0",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 6,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:cd3c3a80e14c099f2c25b756e5a397a5c0b89bc53b2cd1317ef9008f0641901a",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 7,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:6165845eb797b73dc77b8064afdcca85fb944f50cbd648095f3e7442e0880980",
+                "distance_m": 1000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 8,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:c04390e19ea5c406bf34370ec7f846b0454b46d23b27394d3f36bc29e85c29e7",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 9,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:a3d85e092b8ef6df72e8b88cf9c9acfc501dd4dc43d52e5e1c285f9eabf11691",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 10,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:db900b91e4a503f37f6fc9d30d5d0adafdbbf52bd4d18d1bbea8bfe27e66625b",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 11,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:accb1477035f5e81a3b8660975dc09841db484a646762f414e578ae2ad101d12",
+                "distance_m": 2000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 12,
+                "time_s": 3600
+              },
+              {
+                "config_id": "config:85151b3e9a43a1e0681c66006d261f2c0a016a1296d3db6427159faf641f9889",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 13,
+                "time_s": 300
+              },
+              {
+                "config_id": "config:2a969addda329732fa8178108556117e242289a16d28f4ee90410ff84794eef6",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 14,
+                "time_s": 900
+              },
+              {
+                "config_id": "config:d85051f12221a1a5e304071b0c8a98ccd01bfd0326be44a0440e32442785fa8c",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 15,
+                "time_s": 1800
+              },
+              {
+                "config_id": "config:610bdc137daf6db659d3871e43820a7017975726d030d92e4c2d7212a5769c72",
+                "distance_m": 5000,
+                "input_fingerprint": {
+                  "encoding": "RFC8785-jsonl-by-record-id-v1",
+                  "sha256": "4a569360a147ef0962c3189542413246b116a62d1768ed81c8857159c21dc67d"
+                },
+                "ordinal": 16,
+                "time_s": 3600
+              }
+            ]
+          },
+          "members": [
+            {
+              "ordinal": 1,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000064",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000064:scientific-result",
+                "sha256": "225b9c820a193795abb4b284dbda519cb8255c9e1c0b7a8c65bf84a149eb2400"
+              }
+            },
+            {
+              "ordinal": 2,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000065",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000065:scientific-result",
+                "sha256": "171b7b8fcc193322d5f626ba658013480aae2bda6970bf616ab384e530b257ef"
+              }
+            },
+            {
+              "ordinal": 3,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000066",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000066:scientific-result",
+                "sha256": "7a8acf04db54da429eeb7a24aef6f97f0250a8a387d268be7421db12cc603089"
+              }
+            },
+            {
+              "ordinal": 4,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000067",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000067:scientific-result",
+                "sha256": "9130d21da054f2ed2439c0a2f264973e8257bef45a5b97431edaef75465a759f"
+              }
+            },
+            {
+              "ordinal": 5,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000068",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000068:scientific-result",
+                "sha256": "ce1411e20c922e8e8e8261d1c72976888dacbb24853e84538f9e5be96fb0c7be"
+              }
+            },
+            {
+              "ordinal": 6,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000069",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000069:scientific-result",
+                "sha256": "8f38bf010a580f9f88f691389a08ead22bdf5eca40b128d6887ee9f051009fb6"
+              }
+            },
+            {
+              "ordinal": 7,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006a",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006a:scientific-result",
+                "sha256": "112b53cace58384ab3943229fd7c7f73752124b3e2841f94d85715402de4ff9a"
+              }
+            },
+            {
+              "ordinal": 8,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006b",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006b:scientific-result",
+                "sha256": "2f9982e73ff90bf8e7027f1bdb070bd780803c667ee0f152b562813b1e105845"
+              }
+            },
+            {
+              "ordinal": 9,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006c",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006c:scientific-result",
+                "sha256": "b4f7f3e58a750055cd8ed80e9dda1d3216da9f42634cff44a5a4e19fdc85b66b"
+              }
+            },
+            {
+              "ordinal": 10,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006d",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006d:scientific-result",
+                "sha256": "1f24d2d40e9acc21605dc2516f2dda7f23c8c94fd20562f3306f1184eb5ab63d"
+              }
+            },
+            {
+              "ordinal": 11,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006e",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006e:scientific-result",
+                "sha256": "28efb606af23a87925d24bf0af50411d7f33aa96149527ce860bb53a0c47aac9"
+              }
+            },
+            {
+              "ordinal": 12,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-00000000006f",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-00000000006f:scientific-result",
+                "sha256": "daef347027293ebee8d214f91f892da47f681c9e6e445b9ed46c278de0472e47"
+              }
+            },
+            {
+              "ordinal": 13,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000070",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000070:scientific-result",
+                "sha256": "c00fc8f4ec2106fa529f5c3221fd2aaa54e3eb6080dcd79ca56fc18884ed6498"
+              }
+            },
+            {
+              "ordinal": 14,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000071",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000071:scientific-result",
+                "sha256": "df0dcab2a57dbdee933bc77bda67ae47b05b3c55bb8f0225761af45f399a2e45"
+              }
+            },
+            {
+              "ordinal": 15,
+              "result_state": "VERIFIED",
+              "run_id": "run:00000000-0000-4000-8000-000000000072",
+              "run_status": "COMPLETED",
+              "scientific_result": {
+                "ref": "run:00000000-0000-4000-8000-000000000072:scientific-result",
+                "sha256": "ef6128a424487d3ffb9e4b24affae8f7cb78b45613bc4837ccf6f0b8b33a6216"
+              }
+            },
+            {
+              "ordinal": 16,
+              "result_state": "UNAVAILABLE",
+              "run_id": "run:00000000-0000-4000-8000-000000000073",
+              "run_status": "FAILED",
+              "scientific_result": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "changed_request_under_existing_key",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-worked-example"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "IDEMPOTENCY_CONFLICT",
+          "message": "The key is bound to another submission.",
+          "status": 409,
+          "request_id": "api03-prep-example",
+          "issues": []
+        }
+      },
+      "precondition": "atomic_acceptance already committed under this same scoped key. Its canonical request differs."
+    },
+    {
+      "name": "disabled_capability",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-worked-example"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "CAPABILITY_UNAVAILABLE",
+          "message": "Grouped sensitivity is unavailable.",
+          "status": 409,
+          "request_id": "api03-prep-example",
+          "issues": []
+        }
+      }
+    },
+    {
+      "name": "stale_revision",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-stale-unused"
+        }
+      },
+      "response": {
+        "status": 422,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INVALID_PARAMETER",
+          "message": "Resolve the current dataset revision before submission.",
+          "status": 422,
+          "request_id": "api03-prep-example",
+          "issues": []
+        }
+      },
+      "precondition": "The scoped key is unused, the dataset is visible and the requested revision digest differs from its authoritative revision."
+    },
+    {
+      "name": "queue_capacity",
+      "operation_id": "submitExperiment",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/experiments",
+        "body": {
+          "dataset_id": "dataset:api03-prep-grid",
+          "dataset_revision": {
+            "ref": "be01:dataset:api03-prep-grid:revision",
+            "sha256": "082bfc3a90f0b8e53f4bcd0a93fba0eccdce38029054dd11f21c33bf7cade262"
+          },
+          "preset": {
+            "id": "alg01-research-baseline",
+            "version": "1"
+          },
+          "grid": {
+            "id": "alg01-sensitivity-grid",
+            "version": "1"
+          }
+        },
+        "headers": {
+          "Idempotency-Key": "api03-prep-worked-example"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "TEMPORARY_LIMITATION",
+          "message": "The grouped work queue is full.",
+          "status": 503,
+          "request_id": "api03-prep-example",
+          "issues": []
+        }
+      },
+      "precondition": "The scoped key is unused and the request is otherwise eligible. Four active groups are already committed and retention headroom remains."
+    },
+    {
+      "name": "corrupt_publication",
+      "operation_id": "getExperiment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/experiments/experiment:00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "Cache-Control": "no-store"
+        },
+        "body": {
+          "code": "INTERNAL_ERROR",
+          "message": "The experiment could not be verified.",
+          "status": 500,
+          "request_id": "api03-prep-example",
+          "issues": []
+        }
+      },
+      "precondition": "As in active_group, except member 1 has corrupted stored scientific artifact bytes. Member 16 is still RUNNING."
+    }
+  ]
+}
