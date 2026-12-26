@@ -114,7 +114,7 @@ def test_migration_registration_integrity_and_restart(provision):
     with pytest.raises(ScientificError):
         reopened.qualify(DATASET, METHOD, dict(detail["item"]["manifest"], sha256="0" * 64))
     with sqlite3.connect(file) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (2,)
+        assert db.execute("PRAGMA user_version").fetchone() == (5,)
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []
     assert reopened.qualification(DATASET, METHOD) is None
 

@@ -104,4 +104,41 @@ MIGRATIONS = (
             for event in ("UPDATE", "DELETE")
         ),
     ),
+    (
+        """CREATE TABLE experiments (
+            id TEXT PRIMARY KEY NOT NULL,
+            dataset_id TEXT NOT NULL REFERENCES datasets(id),
+            submitted_at TEXT NOT NULL, manifest BLOB NOT NULL,
+            assignment BLOB NOT NULL, assignment_sha256 TEXT NOT NULL
+        )""",
+        """CREATE TABLE experiment_members (
+            experiment_id TEXT NOT NULL REFERENCES experiments(id),
+            ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 1 AND 16),
+            run_id TEXT NOT NULL UNIQUE REFERENCES processing_runs(id),
+            config_id TEXT NOT NULL,
+            PRIMARY KEY (experiment_id, ordinal), UNIQUE (experiment_id, config_id)
+        )""",
+        """CREATE TABLE experiment_receipts (
+            scope TEXT NOT NULL, key_digest TEXT NOT NULL, request_digest TEXT NOT NULL,
+            experiment_id TEXT NOT NULL UNIQUE REFERENCES experiments(id),
+            assignment_sha256 TEXT NOT NULL, receipt BLOB NOT NULL, location TEXT NOT NULL,
+            PRIMARY KEY (scope, key_digest)
+        )""",
+        """CREATE TABLE experiment_control (
+            id INTEGER PRIMARY KEY CHECK (id = 1), generation INTEGER NOT NULL,
+            active_claim BLOB
+        )""",
+        "INSERT INTO experiment_control VALUES (1, 0, NULL)",
+        *(
+            f"""CREATE TRIGGER immutable_{table}_{event.lower()} BEFORE {event} ON {table}
+            BEGIN SELECT RAISE(ABORT, 'immutable experiment record'); END"""
+            for table in ("experiments", "experiment_members", "experiment_receipts")
+            for event in ("UPDATE", "DELETE")
+        ),
+    ),
+    ("ALTER TABLE experiment_control ADD COLUMN pending_publication BLOB",),
+    (
+        "ALTER TABLE experiment_control ADD COLUMN pending_admission BLOB",
+        "ALTER TABLE experiment_control ADD COLUMN pending_transition BLOB",
+    ),
 )

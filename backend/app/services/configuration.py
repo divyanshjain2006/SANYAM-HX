@@ -159,7 +159,14 @@ class Configurations:
             row["id"]: row["configuration"] for row in repository.catalog("listPresets")
         }
 
-    def _review(self, dataset: DatasetSnapshot, configuration: dict, field: str) -> dict:
+    def _review(
+        self,
+        dataset: DatasetSnapshot,
+        configuration: dict,
+        field: str,
+        *,
+        available_in_snapshot: bool | None = None,
+    ) -> dict:
         try:
             resolved = validate_configuration(configuration).to_dict()
         except ScientificError as error:
@@ -171,10 +178,13 @@ class Configurations:
             }
 
         constraint = _dataset_issue(resolved, dataset, self._algorithms, field)
-        if (
-            constraint is None
-            and self._can_execute is not None
-            and self._can_execute(dataset.detail["item"]["id"], resolved)
+        if constraint is None and (
+            available_in_snapshot
+            if available_in_snapshot is not None
+            else (
+                self._can_execute is not None
+                and self._can_execute(dataset.detail["item"]["id"], resolved)
+            )
         ):
             return {
                 "configuration": resolved,
@@ -203,9 +213,16 @@ class Configurations:
         return self._review(dataset, candidate, "/selection/overrides")
 
     def submission(
-        self, dataset: DatasetSnapshot, configuration: dict, *, allow_replay: bool = False
+        self,
+        dataset: DatasetSnapshot,
+        configuration: dict,
+        *,
+        allow_replay: bool = False,
+        available_in_snapshot: bool | None = None,
     ) -> dict:
-        result = self._review(dataset, configuration, "/configuration")
+        result = self._review(
+            dataset, configuration, "/configuration", available_in_snapshot=available_in_snapshot
+        )
         if result["verdict"] == "ADMISSIBLE" or (allow_replay and result["verdict"] == "BLOCKED"):
             return result["configuration"]
         problem = result["issues"][0]

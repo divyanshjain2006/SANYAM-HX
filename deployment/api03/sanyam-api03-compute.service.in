@@ -1,0 +1,35 @@
+[Unit]
+Description=SANYAM synthetic grouped compute @STORE@
+Requisite=sanyam-api03-worker@@STORE@.service
+After=sanyam-api03-worker@@STORE@.service
+StopPropagatedFrom=sanyam-api03-worker@@STORE@.service
+
+[Service]
+Type=exec
+ExitType=main
+User=@COMPUTE_UID@
+Group=@COMPUTE_GID@
+WorkingDirectory=@SOURCE@
+ExecStart=@PYTHON@ -B -m backend.app.services.experiment_launcher compute @STORE@
+Slice=sanyam-api03-@STORE@.slice
+MemoryMax=512M
+MemorySwapMax=0
+TasksMax=16
+TimeoutStartSec=10s
+RuntimeMaxSec=10s
+RuntimeRandomizedExtraSec=0
+TimeoutStopSec=2s
+KillMode=control-group
+KillSignal=SIGKILL
+SendSIGKILL=yes
+Restart=no
+NotifyAccess=none
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectControlGroups=yes
+Delegate=no
+PrivateNetwork=yes
+PrivateTmp=yes
+InaccessiblePaths=@STORAGE@ /etc/sanyam-hx -/run/dbus/system_bus_socket -/run/systemd/private
+RestrictAddressFamilies=AF_UNIX
+UnsetEnvironment=PYTHONPATH PYTHONHOME

@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable, Sequence
 from contextlib import suppress
 from threading import Event
+from time import monotonic
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
@@ -15,6 +16,7 @@ from starlette.requests import ClientDisconnect
 
 from backend.app.config import TRUSTED_LOCAL_SYNTHETIC, Settings
 from backend.app.persistence.repository import DurableRepository
+from backend.app.persistence.grouped_budget import ADMISSION_SECONDS, busy, require_time
 from backend.app.persistence.sqlite import SQLiteStore
 from backend.app.repositories import CATALOG_KEYS, RESULT_KEYS, ReadRepository
 from backend.app.repositories.fixtures import FixtureRepository
@@ -23,6 +25,7 @@ from backend.app.services.catalog import Catalog
 from backend.app.services.configuration import Configurations, resolve_research_preset
 from backend.app.services.errors import ProblemError, not_found
 from backend.app.services.execution import Execution, Method
+from backend.app.services.experiments import Experiments
 from backend.app.services.pagination import Pages
 from backend.app.services.run_discovery import RunDiscovery, unavailable
 from backend.scientific_core import SCHEMA_VERSION
@@ -74,11 +77,13 @@ class Operations:
         *,
         discovery: RunDiscovery | None = None,
         resolver: DurableRepository | None = None,
+        experiments: Experiments | None = None,
     ) -> None:
         self.contract = contract
         self.execution = execution
         self.resolver = resolver
         self.discovery = discovery
+        self.experiments = experiments
         self.catalog = Catalog(repository, pages)
         self.configurations = execution.configurations if execution else Configurations(repository)
 
@@ -128,6 +133,17 @@ class Operations:
                             ),
                         }
                         for route, capability in _OPT_IN.items()
+                    ]
+                    + [
+                        {
+                            "key": "grouped-sensitivity",
+                            "status": "AVAILABLE" if trusted and self.experiments else "DISABLED",
+                            "reason": (
+                                None
+                                if trusted and self.experiments
+                                else "Grouped sensitivity is disabled for this deployment."
+                            ),
+                        }
                     ],
                 }
             case "getDataset":
@@ -187,16 +203,60 @@ async def _discover(request: Request, ops: Operations, query: dict, trusted: boo
             await watcher
 
 
+async def _submit_experiment(request: Request, ops: Operations) -> Response:
+    deadline = monotonic() + ADMISSION_SECONDS
+    try:
+        async with asyncio.timeout(max(0, deadline - monotonic())):
+            parameters(request, "submitExperiment", ops.contract)
+            body = await request_body(request, "submitExperiment", ops.contract)
+            trusted = request.scope.get("extensions", {}).get(TRUSTED_LOCAL_SYNTHETIC) is True
+            if not trusted or ops.experiments is None:
+                raise unavailable()
+            encoded, uri = await asyncio.to_thread(
+                ops.experiments.admit,
+                body,
+                request.headers["idempotency-key"],
+                deadline=deadline,
+            )
+            response = Response(
+                encoded,
+                status_code=202,
+                media_type="application/json",
+                headers={
+                    "Cache-Control": "no-store",
+                    "X-Sanyam-Data-Origin": "SYNTHETIC",
+                    "Location": uri,
+                },
+            )
+            require_time(deadline)
+            return response
+    except TimeoutError:
+        # A synchronous writer retains ownership until SQLite has settled.
+        raise busy() from None
+
+
 def _endpoint(operation: str, ops: Operations) -> Callable:
     contract = ops.contract
 
     async def handle(request: Request) -> Response:
         request_id = new_request_id()
         try:
+            if operation == "submitExperiment":
+                return await _submit_experiment(request, ops)
             query = parameters(request, operation, contract)
             body = await request_body(request, operation, contract)
             key = request.headers.get("idempotency-key") if operation == "submitRun" else None
             trusted = request.scope.get("extensions", {}).get(TRUSTED_LOCAL_SYNTHETIC) is True
+            if operation == "getExperiment":
+                if not trusted or ops.experiments is None:
+                    raise unavailable()
+                headers = {"Cache-Control": "no-store", "X-Sanyam-Data-Origin": "SYNTHETIC"}
+                encoded = await run_in_threadpool(
+                    ops.experiments.inspect, request.path_params["id"]
+                )
+                return Response(
+                    encoded, status_code=200, media_type="application/json", headers=headers
+                )
             if operation == "listRuns":
                 result = await _discover(request, ops, query, trusted)
             else:
@@ -246,6 +306,7 @@ def create_app(
     pages: Pages | None = None,
     store: SQLiteStore | None = None,
     methods: Sequence[Method] = (),
+    experiments: Experiments | None = None,
 ) -> FastAPI:
     """Construct the loopback synthetic application without database or network access."""
     settings = settings if settings is not None else Settings()
@@ -259,12 +320,15 @@ def create_app(
             store, reads, {(method.algorithm, method.version) for method in methods if method.ready}
         )
         execution = Execution(reads, methods)
+    if experiments is not None and experiments.store is not store:
+        raise ValueError("Grouped operations require the same explicitly provisioned store.")
     durable = reads if isinstance(reads, DurableRepository) else None
     ops = Operations(
         contract,
         reads,
         pages or Pages(settings.cursor_ttl_seconds),
         execution,
+        experiments=experiments,
         resolver=durable if settings.configuration_resolution else None,
         discovery=RunDiscovery(durable) if durable is not None and settings.run_discovery else None,
     )

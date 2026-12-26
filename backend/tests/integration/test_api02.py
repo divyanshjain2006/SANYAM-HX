@@ -53,7 +53,7 @@ class LoopbackProtocol(WireTargetHTTPProtocol):
         self.client = ("127.0.0.1", 60000)
 
 
-def wire(app, target, *, method="GET", body=None, headers=None, trusted=True):
+def wire(app, target, *, method="GET", body=None, headers=None, trusted=True, timeout=5):
     if isinstance(body, dict):
         body = json.dumps(body).encode()
     fields = {"Host": "127.0.0.1", "Connection": "close"} | (headers or {})
@@ -65,6 +65,7 @@ def wire(app, target, *, method="GET", body=None, headers=None, trusted=True):
         app,
         "\r\n".join(head).encode("ascii") + (body or b""),
         protocol=LoopbackProtocol if trusted else WireTargetHTTPProtocol,
+        timeout=timeout,
     )
     return httpx.Response(status, headers=dict(received.items()), content=raw)
 

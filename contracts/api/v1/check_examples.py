@@ -29,6 +29,7 @@ science_path = ROOT / "contracts/schemas/common_observation_0.1.0.schema.json"
 api, science = load(api_path), load(science_path)
 fixtures = load(ROOT / "contracts/examples/synthetic_api_v1.json")
 api02_fixtures = load(ROOT / "contracts/examples/synthetic_api_v1_api02.json")
+api03_fixtures = load(ROOT / "contracts/examples/synthetic_api_v1_api03.json")
 bundle = load(ROOT / "contracts/examples/synthetic_observation_bundle.json")
 docs = {api_path.as_uri(): api, science_path.as_uri(): science}
 base = api_path.as_uri()
@@ -106,7 +107,11 @@ def verify_inventory():
             assert len({(p["in"], p["name"]) for p in params}) == len(params)
             requirements = operation["x-requirement-ids"]
             assert requirements and set(requirements) <= ids
-            assert operation["x-priority"] == "P0" and operation["x-implementation-milestone"]
+            expected_priority = "P1" if op_id in {"submitExperiment", "getExperiment"} else "P0"
+            assert (
+                operation["x-priority"] == expected_priority
+                and operation["x-implementation-milestone"]
+            )
             assert (
                 f"| {method.upper()} {route} | {op_id} | {', '.join(requirements)} |" in inventory
             )
@@ -236,7 +241,11 @@ def main():
         raise RuntimeError("Run API checks without -O")
     reference_counts = {uri: verify_refs(doc, uri) for uri, doc in docs.items()}
     operations = verify_inventory()
-    cases = fixtures["cases"] + api02_fixtures["cases"]
+    cases = (
+        fixtures["cases"]
+        + api02_fixtures["cases"]
+        + [{"data_origin": "SYNTHETIC", **case} for case in api03_fixtures["cases"]]
+    )
     named = {case["name"]: verify_exchange(case, operations) for case in cases}
     assert len(named) == len(cases)
     assert set(operations) == {case["operation_id"] for case in cases}

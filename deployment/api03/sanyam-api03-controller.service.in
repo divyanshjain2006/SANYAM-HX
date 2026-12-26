@@ -1,0 +1,14 @@
+[Unit]
+Description=SANYAM synthetic grouped controller @STORE@
+Requires=sanyam-api03-@STORE@.slice
+After=sanyam-api03-@STORE@.slice
+
+[Service]
+Type=exec
+User=root
+Group=root
+WorkingDirectory=@SOURCE@
+ExecStart=@PYTHON@ -B -m backend.app.services.experiment_launcher controller @STORE@
+Restart=no
+NoNewPrivileges=yes
+UnsetEnvironment=DBUS_SYSTEM_BUS_ADDRESS PYTHONPATH PYTHONHOME

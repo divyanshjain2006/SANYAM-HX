@@ -373,31 +373,40 @@ class SQLiteStore:
         """Read verified inputs, revision and qualification in one snapshot."""
         with read_connection(self.filename, timeout=0.1) as db:
             db.execute("BEGIN")
-            row = db.execute(
-                "SELECT detail FROM datasets WHERE id = ? AND origin = 'SYNTHETIC'",
-                (dataset_id,),
-            ).fetchone()
-            if row is None:
-                return None
-            detail = parse_json(row[0])
-            verified = self._inputs(db, dataset_id)
-            bundle = verified.to_dict()
-            if (
-                detail["item"]["id"] != dataset_id
-                or detail["item"]["data_origin"] != "SYNTHETIC"
-                or bundle["data_origin"] != "SYNTHETIC"
-            ):
-                raise ValueError("Dataset origin or identity disagrees with the read scope.")
-            ref = _revision_ref(dataset_id)
-            revision = {"ref": ref, "sha256": checksum(verified.artifacts[ref])}
-            qualification = self._qualification(db, dataset_id, method)
-            if qualification is not None:
-                verify_bytes(verified.artifacts[qualification["ref"]], qualification["sha256"])
-            elif db.execute(
-                "SELECT 1 FROM qualifications WHERE dataset_id = ? AND algorithm = ? AND version = ?",
-                (dataset_id, *method),
-            ).fetchone():
-                raise ValueError("Stored qualification disagrees with its admitted evidence.")
+            snapshot = self._resolution_inputs(db, dataset_id, method)
+        if snapshot is None:
+            return None
+        dataset, revision, qualification, verified = snapshot
+        return dataset, revision, qualification is not None, verified
+
+    def _resolution_inputs(
+        self, db: sqlite3.Connection, dataset_id: str, method: tuple[str, str]
+    ) -> tuple[DatasetSnapshot, dict, dict | None, ScientificBundle] | None:
+        row = db.execute(
+            "SELECT detail FROM datasets WHERE id = ? AND origin = 'SYNTHETIC'",
+            (dataset_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        detail = parse_json(row[0])
+        verified = self._inputs(db, dataset_id)
+        bundle = verified.to_dict()
+        if (
+            detail["item"]["id"] != dataset_id
+            or detail["item"]["data_origin"] != "SYNTHETIC"
+            or bundle["data_origin"] != "SYNTHETIC"
+        ):
+            raise ValueError("Dataset origin or identity disagrees with the read scope.")
+        ref = _revision_ref(dataset_id)
+        revision = {"ref": ref, "sha256": checksum(verified.artifacts[ref])}
+        qualification = self._qualification(db, dataset_id, method)
+        if qualification is not None:
+            verify_bytes(verified.artifacts[qualification["ref"]], qualification["sha256"])
+        elif db.execute(
+            "SELECT 1 FROM qualifications WHERE dataset_id = ? AND algorithm = ? AND version = ?",
+            (dataset_id, *method),
+        ).fetchone():
+            raise ValueError("Stored qualification disagrees with its admitted evidence.")
         dataset = DatasetSnapshot(
             detail,
             bundle["observations"],
@@ -405,7 +414,7 @@ class SQLiteStore:
             {item["record_id"]: item for item in bundle["source_records"]},
             {item["observation_id"]: item for item in bundle["geometries"]},
         )
-        return dataset, revision, qualification is not None, verified
+        return dataset, revision, qualification, verified
 
     def inputs(self, dataset_id: str) -> ScientificBundle:
         """Reload and verify the exact persisted graph before an adapter runs."""
@@ -434,8 +443,15 @@ class SQLiteStore:
                 raise ValueError("Unknown processing attempt.")
             return self._attempt_inputs(db, parse_json(row[0]))
 
-    def _attempt_inputs(self, db: sqlite3.Connection, view: dict) -> AttemptInputs:
-        bundle = self._inputs(db, view["dataset_id"])
+    def _attempt_inputs(
+        self,
+        db: sqlite3.Connection,
+        view: dict,
+        *,
+        bundle: ScientificBundle | None = None,
+    ) -> AttemptInputs:
+        if bundle is None:
+            bundle = self._inputs(db, view["dataset_id"])
         run = view["run"]
         entries = run["inputs"]
         config = view["configuration"]
@@ -537,8 +553,22 @@ class SQLiteStore:
         *,
         input_pin: AttemptPin | None = None,
     ) -> dict:
-        run = view["run"]
         binding = (scope, "submitRun", checksum(key.encode()))
+        receipt = self._validate_admission(view, input_pin)
+        with self.transaction(write=True) as db:
+            previous = self._receipt(db, binding, digest)
+            if previous is not None:
+                return previous
+            self._insert_admission(db, view, label, input_pin, receipt=receipt)
+            db.execute(
+                "INSERT INTO idempotency_records VALUES (?, ?, ?, ?, ?, ?)",
+                (*binding, digest, receipt["run_id"], _json(receipt)),
+            )
+        return receipt
+
+    @staticmethod
+    def _validate_admission(view: dict, input_pin: AttemptPin | None) -> dict:
+        run = view["run"]
         receipt = {
             "run_id": run["run_id"],
             "status": "PLANNED",
@@ -564,29 +594,36 @@ class SQLiteStore:
             or input_pin.revision not in run["inputs"]
         ):
             raise ValueError("The input pin disagrees with the admission.")
-        with self.transaction(write=True) as db:
-            previous = self._receipt(db, binding, digest)
-            if previous is not None:
-                return previous
+        return receipt
+
+    def _insert_admission(
+        self,
+        db: sqlite3.Connection,
+        view: dict,
+        label: str | None,
+        input_pin: AttemptPin | None,
+        *,
+        bundle: ScientificBundle | None = None,
+        receipt: dict | None = None,
+    ) -> dict:
+        if receipt is None:
+            receipt = self._validate_admission(view, input_pin)
+        run = view["run"]
+        db.execute(
+            "INSERT INTO processing_runs VALUES (?, ?, ?, ?, ?)",
+            (run["run_id"], view["dataset_id"], "PLANNED", _json(view), label),
+        )
+        if input_pin is not None:
             db.execute(
-                "INSERT INTO processing_runs VALUES (?, ?, ?, ?, ?)",
-                (run["run_id"], view["dataset_id"], "PLANNED", _json(view), label),
+                "INSERT INTO run_artifacts VALUES (?, ?, ?)",
+                (run["run_id"], input_pin.artifact["ref"], input_pin.to_bytes()),
             )
-            if input_pin is not None:
-                db.execute(
-                    "INSERT INTO run_artifacts VALUES (?, ?, ?)",
-                    (run["run_id"], input_pin.artifact["ref"], input_pin.to_bytes()),
-                )
-                self._attempt_inputs(db, view)
-            db.execute(
-                "INSERT INTO run_events VALUES (?, ?, ?)",
-                (run["run_id"], "PLANNED", run["created_at"]),
-            )
-            db.execute(
-                "INSERT INTO idempotency_records VALUES (?, ?, ?, ?, ?, ?)",
-                (*binding, digest, run["run_id"], _json(receipt)),
-            )
-            self._insert_results(db, view, _admission_rows(run))
+            self._attempt_inputs(db, view, bundle=bundle)
+        db.execute(
+            "INSERT INTO run_events VALUES (?, ?, ?)",
+            (run["run_id"], "PLANNED", run["created_at"]),
+        )
+        self._insert_results(db, view, _admission_rows(run))
         return receipt
 
     @staticmethod
@@ -646,7 +683,11 @@ class SQLiteStore:
             return view, self._result_rows(db, operation, run_id) if operation else ()
 
     def _verify_completed_publication(
-        self, db: sqlite3.Connection, view: dict
+        self,
+        db: sqlite3.Connection,
+        view: dict,
+        *,
+        bundle: ScientificBundle | None = None,
     ) -> dict[str, list[dict]]:
         run = view["run"]
         run_id = run["run_id"]
@@ -660,7 +701,7 @@ class SQLiteStore:
         ):
             raise ValueError("Completed publication disagrees with its admitted recipe.")
 
-        admitted = self._attempt_inputs(db, view)
+        admitted = self._attempt_inputs(db, view, bundle=bundle)
         pin = admitted.pin
         if pin is None:
             raise ValueError("Verified publication requires pinned inputs.")
@@ -710,7 +751,7 @@ class SQLiteStore:
             return tuple(
                 row[0]
                 for row in db.execute(
-                    "SELECT id FROM processing_runs WHERE status = 'PLANNED' AND id > ? ORDER BY id LIMIT ?",
+                    "SELECT id FROM processing_runs WHERE status = 'PLANNED' AND id > ? AND NOT EXISTS (SELECT 1 FROM experiment_members m WHERE m.run_id = processing_runs.id) ORDER BY id LIMIT ?",
                     (after, limit),
                 )
             )
@@ -751,12 +792,18 @@ class SQLiteStore:
         )
         db.execute("INSERT INTO run_events VALUES (?, ?, ?)", (run_id, state, at))
 
+    @staticmethod
+    def _assert_standalone(db: sqlite3.Connection, run_id: str) -> None:
+        if db.execute("SELECT 1 FROM experiment_members WHERE run_id = ?", (run_id,)).fetchone():
+            raise StateConflict("Grouped attempts require the managed execution fence.")
+
     def transition(self, previous: str, view: dict) -> None:
         """Commit a lifecycle change with no final publication."""
         run = view["run"]
         if run["status"] == "COMPLETED" or run["outputs"] or view["summary"] is not None:
             raise ValueError("Completion requires a single validated publication.")
         with self.transaction(write=True) as db:
+            self._assert_standalone(db, run["run_id"])
             old = self._current(db, run["run_id"], previous)
             mutable = {"status", "started_at", "finished_at", "failures", "missing_reasons"}
             if any(old[k] != view[k] for k in ("dataset_id", "configuration", "warnings")) or {
@@ -778,56 +825,74 @@ class SQLiteStore:
     ) -> dict:
         """Atomically derive and publish all projections from one verified method result."""
         with self.transaction(write=True) as db:
-            view = self._current(db, run_id, "RUNNING")
-            run = view["run"]
-            validate_execution_origin(view)
-            profile = run.get("execution_parameters", {}).get("publication_profile", "synthetic")
-            has_verifier = verify_fingerprint is not None or verify_selected_fingerprint is not None
-            if profile != ("verified-method" if has_verifier else "synthetic"):
-                raise ValueError("Publication does not match the pinned verification profile.")
-            config = view["configuration"]
-            method = config["algorithm"], config["algorithm_version"]
-            qualification = self._qualification(db, view["dataset_id"], method)
-            if qualification is None or qualification not in run["inputs"]:
-                raise ValueError("Publication requires the pinned dataset qualification.")
-            admitted = self._attempt_inputs(db, view)
-            resolver = verify_fingerprint
-            qc_ids: tuple[str, ...] = ()
-            if admitted.pin is not None:
-                if verify_selected_fingerprint is None or verify_fingerprint is not None:
-                    raise ValueError("INT-01 completion requires the scoped fingerprint verifier.")
-                pin = admitted.pin
-                qc_ids = pin.qc_ids
-
-                def verify_pin(bundle: ScientificBundle, config_record: Record) -> tuple[str, str]:
-                    fingerprint = verify_selected_fingerprint(bundle, config_record, pin.qc_ids)
-                    if fingerprint != pin.fingerprint:
-                        raise ValueError(
-                            "Method input fingerprint no longer matches the attempt pin."
-                        )
-                    return fingerprint
-
-                resolver = verify_pin
-            elif verify_selected_fingerprint is not None:
-                raise ValueError("Scoped fingerprint verification requires an attempt input pin.")
-
-            run.update(status="COMPLETED", finished_at=finished_at)
-            run["missing_reasons"].pop("/finished_at")
-            rows, artifacts = prepare_publication(
-                view,
-                admitted.bundle,
+            self._assert_standalone(db, run_id)
+            return self._complete(
+                db,
+                run_id,
+                finished_at,
                 output,
-                resolver,
-                attempt_evidence=admitted.evidence(),
-                qc_ids=qc_ids,
+                verify_fingerprint=verify_fingerprint,
+                verify_selected_fingerprint=verify_selected_fingerprint,
             )
-            view["summary"] = publication_summary(
-                rows["listAssociations"], rows["listDispositions"]
-            )
-            self._write_transition(db, view)
-            self._insert_results(db, view, rows)
-            db.executemany(
-                "INSERT INTO run_artifacts VALUES (?, ?, ?)",
-                ((run_id, ref, content) for ref, content in artifacts.items()),
-            )
+
+    def _complete(
+        self,
+        db: sqlite3.Connection,
+        run_id: str,
+        finished_at: str,
+        output: AssociationOutput,
+        *,
+        verify_fingerprint: FingerprintVerifier | None = None,
+        verify_selected_fingerprint: ScopedFingerprintVerifier | None = None,
+        bundle: ScientificBundle | None = None,
+    ) -> dict:
+        """Publish using the caller's verified revision from this transaction when supplied."""
+        view = self._current(db, run_id, "RUNNING")
+        run = view["run"]
+        validate_execution_origin(view)
+        profile = run.get("execution_parameters", {}).get("publication_profile", "synthetic")
+        has_verifier = verify_fingerprint is not None or verify_selected_fingerprint is not None
+        if profile != ("verified-method" if has_verifier else "synthetic"):
+            raise ValueError("Publication does not match the pinned verification profile.")
+        config = view["configuration"]
+        method = config["algorithm"], config["algorithm_version"]
+        qualification = self._qualification(db, view["dataset_id"], method)
+        if qualification is None or qualification not in run["inputs"]:
+            raise ValueError("Publication requires the pinned dataset qualification.")
+        admitted = self._attempt_inputs(db, view, bundle=bundle)
+        resolver = verify_fingerprint
+        qc_ids: tuple[str, ...] = ()
+        if admitted.pin is not None:
+            if verify_selected_fingerprint is None or verify_fingerprint is not None:
+                raise ValueError("INT-01 completion requires the scoped fingerprint verifier.")
+            pin = admitted.pin
+            qc_ids = pin.qc_ids
+
+            def verify_pin(bundle: ScientificBundle, config_record: Record) -> tuple[str, str]:
+                fingerprint = verify_selected_fingerprint(bundle, config_record, pin.qc_ids)
+                if fingerprint != pin.fingerprint:
+                    raise ValueError("Method input fingerprint no longer matches the attempt pin.")
+                return fingerprint
+
+            resolver = verify_pin
+        elif verify_selected_fingerprint is not None:
+            raise ValueError("Scoped fingerprint verification requires an attempt input pin.")
+
+        run.update(status="COMPLETED", finished_at=finished_at)
+        run["missing_reasons"].pop("/finished_at")
+        rows, artifacts = prepare_publication(
+            view,
+            admitted.bundle,
+            output,
+            resolver,
+            attempt_evidence=admitted.evidence(),
+            qc_ids=qc_ids,
+        )
+        view["summary"] = publication_summary(rows["listAssociations"], rows["listDispositions"])
+        self._write_transition(db, view)
+        self._insert_results(db, view, rows)
+        db.executemany(
+            "INSERT INTO run_artifacts VALUES (?, ?, ?)",
+            ((run_id, ref, content) for ref, content in artifacts.items()),
+        )
         return view

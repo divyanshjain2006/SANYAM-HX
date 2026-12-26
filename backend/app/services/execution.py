@@ -265,6 +265,22 @@ class Execution:
             qc_ids, fingerprint = self._prepare_alg01_inputs(method, bundle, config, qc_ids)
             pin = AttemptPin(dataset_id, revision["ref"], revision["sha256"], qc_ids, fingerprint)
             inputs.append(pin.artifact)
+        view = self._admission_view(
+            dataset_id, item["data_origin"], config, method, manifest, inputs
+        )
+        # A single trusted loopback deployment is the only admitted caller scope.
+        return self.store.admit(scope, key, digest, view, label, input_pin=pin)
+
+    def _admission_view(
+        self,
+        dataset_id: str,
+        data_origin: str,
+        config: dict,
+        method: Method,
+        manifest: dict,
+        inputs: list[dict],
+    ) -> dict:
+        selected_method = method_for(config)
         parameters = {"publication_profile": method.publication_profile}
         origin = execution_origin(selected_method, method.publication_profile)
         if origin is not None:
@@ -272,7 +288,7 @@ class Execution:
         run = {
             "run_id": new_run_id(),
             "schema_version": SCHEMA_VERSION,
-            "data_origin": item["data_origin"],
+            "data_origin": data_origin,
             "purpose": "ASSOCIATION",
             "config_id": config["config_id"],
             "manifest": manifest,
@@ -292,7 +308,7 @@ class Execution:
         }
         run["recipe_id"] = recipe_id(run)
         Record("ProcessingRun", run)
-        view = {
+        return {
             "run": run,
             "dataset_id": dataset_id,
             "configuration": config,
@@ -300,8 +316,6 @@ class Execution:
             "warnings": [],
             "failure": None,
         }
-        # A single trusted loopback deployment is the only admitted caller scope.
-        return self.store.admit(scope, key, digest, view, label, input_pin=pin)
 
     def execute(self, run_id: str) -> dict:
         """Claim PLANNED once. Cancellation or another claim wins by compare-and-set."""
