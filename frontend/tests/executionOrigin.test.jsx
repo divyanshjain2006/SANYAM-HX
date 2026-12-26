@@ -278,6 +278,7 @@ it('keeps keyboard focus and comparison state through continuation and reset, pr
 
 it('invalidates the comparison and ignores an older page when another continuation returns an integrity error', async () => {
   const older = Promise.withResolvers();
+  const olderAborted = Promise.withResolvers();
   let olderSignal;
   const fetchImpl = vi.fn(async (url, options) => {
     const address = new URL(url);
@@ -286,6 +287,7 @@ it('invalidates the comparison and ignores an older page when another continuati
       if (address.searchParams.has('cursor')) {
         if (path.endsWith('/associations')) {
           olderSignal = options.signal;
+          olderSignal.addEventListener('abort', () => olderAborted.resolve(), { once: true });
           return older.promise;
         }
         return publicationFailure();
@@ -304,6 +306,7 @@ it('invalidates the comparison and ignores an older page when another continuati
   fireEvent.click(within(screen.getByRole('region', { name: /Observation Dispositions/ }))
     .getByRole('button', { name: 'Load next page' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 500');
+  await olderAborted.promise;
   expect(olderSignal.aborted).toBe(true);
   await act(async () => {
     older.resolve(jsonResponse(publicationResponses[`${runPath}/associations`]));
