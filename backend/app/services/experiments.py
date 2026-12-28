@@ -487,7 +487,12 @@ class Experiments:
                     states.append(status)
                     result = None
                     if status == "COMPLETED":
-                        self.store._verify_completed_publication(db, view, bundle=bundle)
+                        self.store._verify_completed_publication(
+                            db,
+                            view,
+                            bundle=bundle,
+                            result_payloads=rows.result_payloads(run_id, dataset),
+                        )
                         [result] = [
                             item
                             for item in run["outputs"]

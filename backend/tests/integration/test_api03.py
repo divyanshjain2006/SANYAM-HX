@@ -635,3 +635,150 @@ def test_publication_budget_rolls_back_outputs(context, tmp_path, monkeypatch):
             .fetchone()[0]
             .startswith("int01-inputs:")
         )
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        ("run_results", "UPDATE run_results SET payload = '{}' WHERE run_id = ?"),
+        ("run_events", "DELETE FROM run_events WHERE run_id = ? AND status = 'COMPLETED'"),
+        (
+            "experiment_members",
+            "UPDATE experiment_members SET config_id = 'wrong' WHERE run_id = ?",
+        ),
+    ],
+)
+def test_grouped_publication_evidence_is_required(context, tmp_path, mutation):
+    from time import monotonic
+
+    env, grouped, app, body = context
+    accepted = wire(app, ROUTE, method="POST", body=body, headers=KEY)
+    assert accepted.status_code == 202
+    worker = _test_worker(grouped, tmp_path)
+    claim = worker.claim(monotonic() + 8)
+    assert claim is not None
+    worker.execute(claim, monotonic() + 240)
+    location = accepted.headers["location"]
+    detail = wire(app, location)
+    assert detail.status_code == 200
+    assert detail.json()["members"][0]["result_state"] == "VERIFIED"
+
+    table, update = mutation
+    event = "delete" if update.startswith("DELETE") else "update"
+    with env.store.transaction(write=True) as db:
+        db.execute(f"DROP TRIGGER immutable_{table}_{event}")
+        db.execute(update, (detail.json()["members"][0]["run_id"],))
+    rejected = wire(app, location)
+    assert rejected.status_code == 500
+    assert rejected.headers["content-type"] == "application/json"
+    problem = rejected.json()
+    assert set(problem) == {"code", "message", "status", "request_id", "issues"}
+    assert problem["code"] == "INTERNAL_ERROR" and problem["status"] == 500
+
+
+def test_grouped_inspection_uses_one_snapshot_under_concurrent_publication(
+    context, tmp_path, monkeypatch
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from time import monotonic
+
+    from backend.app.services import experiments as inspection
+
+    _, grouped, app, body = context
+    accepted = wire(app, ROUTE, method="POST", body=body, headers=KEY)
+    assert accepted.status_code == 202
+    worker = _test_worker(grouped, tmp_path)
+    first = worker.claim(monotonic() + 8)
+    assert first is not None
+    worker.execute(first, monotonic() + 240)
+    sibling = worker.claim(monotonic() + 8)
+    assert sibling is not None
+    location = accepted.headers["location"]
+    captured, resume = Event(), Event()
+    capture = inspection.capture
+
+    def hold_snapshot(*args, **kwargs):
+        snapshot = capture(*args, **kwargs)
+        captured.set()
+        assert resume.wait(12)
+        return snapshot
+
+    with monkeypatch.context() as scope, ThreadPoolExecutor(max_workers=1) as pool:
+        scope.setattr(inspection, "capture", hold_snapshot)
+        request = pool.submit(wire, app, location, timeout=24)
+        try:
+            assert captured.wait(5)
+            busy = wire(app, location)
+            assert busy.status_code == 503 and "members" not in busy.json()
+            worker.execute(sibling, monotonic() + 240)
+        finally:
+            resume.set()
+        original = request.result(timeout=24)
+    assert original.status_code == 200
+    members = original.json()["members"]
+    assert [(row["run_status"], row["result_state"]) for row in members[:2]] == [
+        ("COMPLETED", "VERIFIED"),
+        ("RUNNING", "PENDING"),
+    ]
+    current = wire(app, location)
+    assert current.status_code == 200
+    assert current.json()["members"][0] == members[0]
+    assert current.json()["members"][1]["result_state"] == "VERIFIED"
+    assert wire(app, location).content == current.content
+    replay = wire(app, ROUTE, method="POST", body=body, headers=KEY)
+    assert replay.content == accepted.content and replay.headers["location"] == location
+
+
+def test_grouped_projection_reuse_preserves_exact_read_budget(context, tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from time import monotonic
+
+    from backend.app.persistence import experiments as records
+
+    _, grouped, app, body = context
+    accepted = wire(app, ROUTE, method="POST", body=body, headers=KEY)
+    assert accepted.status_code == 202
+    worker = _test_worker(grouped, tmp_path)
+    claim = worker.claim(monotonic() + 8)
+    assert claim is not None
+    worker.execute(claim, monotonic() + 240)
+    uri = accepted.headers["location"]
+    detached = records.CapturedRows.detached
+    work = 0
+
+    @contextmanager
+    def measure(snapshot, deadline):
+        nonlocal work
+        assert snapshot.projections[claim.run_id]
+        work = snapshot.bytes
+        with detached(snapshot, deadline) as db:
+            cursor = db.cursor()
+            cursor.row_factory = None
+            assert cursor.execute(
+                "SELECT count(*) FROM sqlite_master WHERE name = 'run_results'"
+            ).fetchone() == (0,)
+            account = db.row_factory
+
+            def count(cursor, row):
+                nonlocal work
+                work += sum(
+                    len(value) if isinstance(value, bytes) else len(str(value).encode())
+                    for value in row
+                )
+                return account(cursor, row)
+
+            db.row_factory = count
+            yield db
+
+    with monkeypatch.context() as probe:
+        probe.setattr(records.CapturedRows, "detached", measure)
+        expected = wire(app, uri)
+        assert expected.status_code == 200
+        assert expected.json()["members"][0]["result_state"] == "VERIFIED"
+
+    monkeypatch.setattr(records, "MAX_VERIFY_BYTES", work)
+    assert wire(app, uri).content == expected.content
+    monkeypatch.setattr(records, "MAX_VERIFY_BYTES", work - 1)
+    rejected = wire(app, uri)
+    assert rejected.status_code == 503 and "members" not in rejected.json()

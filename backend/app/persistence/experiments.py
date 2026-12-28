@@ -3,7 +3,7 @@
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from backend.app.services.errors import not_found
@@ -323,6 +323,18 @@ def verify_registry(
 class CapturedRows:
     rows: dict[str, list[tuple]]
     bytes: int = 0
+    projections: dict[str, list[tuple]] = field(default_factory=dict)
+
+    def result_payloads(self, run_id: str, dataset_id: str) -> dict[str, list[str]]:
+        """Index the already charged projection payloads without copying their contents."""
+        by_kind: dict[str, list[tuple[str, str]]] = {}
+        for owner, dataset, kind, identifier, payload, _, _ in self.projections[run_id]:
+            integrity(
+                owner == run_id and dataset == dataset_id,
+                "A result projection disagrees with its admitted assignment.",
+            )
+            by_kind.setdefault(kind, []).append((identifier, payload))
+        return {kind: [payload for _, payload in sorted(rows)] for kind, rows in by_kind.items()}
 
     def read(self, db, budget, table, key, value, limit, amount, *, field_bytes=None):
         require_time(budget.deadline)
@@ -348,7 +360,10 @@ class CapturedRows:
         )
         rows = db.execute("SELECT " + ", ".join(columns) + scope, args).fetchall()
         integrity(len(rows) == count, "Experiment snapshot cardinality changed.")
-        self.rows.setdefault(table, []).extend(rows)
+        if table == "run_results":
+            self.projections[value] = rows
+        else:
+            self.rows.setdefault(table, []).extend(rows)
         require_time(budget.deadline)
         return rows, size
 
@@ -356,15 +371,22 @@ class CapturedRows:
     def detached(self, deadline: float) -> Iterator[sqlite3.Connection]:
         budget = TaskBudget(deadline)
         read_bytes = self.bytes
+        if read_bytes > MAX_VERIFY_BYTES:
+            raise busy()
         with translate_read_errors(), closing(sqlite3.connect(":memory:")) as db:
             db.set_progress_handler(budget.progress, 1)
-            for table, columns in COLUMNS.items():
+            # Projection payloads already live in this snapshot. Keep them out
+            # of the SQLite copy so the verifier can use the captured values.
+            tables = {
+                table: columns for table, columns in COLUMNS.items() if table != "run_results"
+            }
+            for table, columns in tables.items():
                 db.execute(f"CREATE TABLE {table} ({', '.join(columns)})")
                 if rows := self.rows.get(table):
                     db.executemany(
                         f"INSERT INTO {table} VALUES ({', '.join('?' for _ in columns)})", rows
                     )
-            for table, columns in COLUMNS.items():
+            for table, columns in tables.items():
                 db.execute(f"CREATE INDEX {table}_key ON {table} ({columns[0]})")
 
             def account(cursor, row):
