@@ -1,5 +1,5 @@
 /**
- * Client-side bindings for the 16 P0 operations defined in contracts/api/v1/openapi.json.
+ * Client-side bindings for the supported operations defined in contracts/api/v1/openapi.json.
  * Query serialization and path construction follow OpenAPI 3.1.2 parameter definitions.
  */
 
@@ -101,6 +101,21 @@ export const OPERATIONS = {
     method: 'POST',
     pathTemplate: '/api/v1/configurations/validate',
     pathParams: [],
+    queryParams: [],
+  },
+  submitExperiment: {
+    operationId: 'submitExperiment',
+    method: 'POST',
+    pathTemplate: '/api/v1/experiments',
+    pathParams: [],
+    queryParams: [],
+    requiredHeaders: ['Idempotency-Key'],
+  },
+  getExperiment: {
+    operationId: 'getExperiment',
+    method: 'GET',
+    pathTemplate: '/api/v1/experiments/{id}',
+    pathParams: ['id'],
     queryParams: [],
   },
   submitRun: {

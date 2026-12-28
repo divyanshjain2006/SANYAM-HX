@@ -4,6 +4,7 @@ import { Identifier } from '@/components/Identifier.jsx';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
 import { createLatestRequestGuard } from '@/services/apiClient.js';
 import { isAbortError } from '@/services/apiErrors.js';
+import { usePublicationIntegrityState } from '@/features/experiments/experimentContext.js';
 
 function comparisonFields(view) {
   return [
@@ -18,9 +19,11 @@ function comparisonFields(view) {
   ];
 }
 
-export function RunComparison({ client, primary }) {
+export function RunComparison({ client, primary, requirePublication = false }) {
   const [guard] = useState(() => createLatestRequestGuard());
   const [state, setState] = useState({ view: null, loading: false, error: null });
+  const verificationState = usePublicationIntegrityState(client.publicationIntegrity);
+  const comparison = !requirePublication || state.revision === verificationState?.revision ? state.view : null;
   useEffect(() => () => guard.abort(), [guard]);
 
   async function loadComparison(event) {
@@ -31,14 +34,15 @@ export function RunComparison({ client, primary }) {
     setState({ view: null, loading: true, error: null });
     try {
       const view = await client.getRun(runId, { signal });
-      if (isCurrent(seq)) setState({ view, loading: false, error: null });
+      const proof = requirePublication ? await client.verifyPublication(view, signal) : null;
+      if (isCurrent(seq)) setState({ view, revision: proof?.revision, loading: false, error: null });
     } catch (error) {
       if (isCurrent(seq) && !isAbortError(error)) setState({ view: null, loading: false, error });
     }
   }
 
   const left = comparisonFields(primary);
-  const right = state.view ? comparisonFields(state.view) : [];
+  const right = comparison ? comparisonFields(comparison) : [];
 
   return (
     <section className="panel stack-sm" aria-labelledby="compare-runs-heading">
@@ -53,9 +57,9 @@ export function RunComparison({ client, primary }) {
       </form>
       {state.loading && <p className="field__hint" role="status">Loading comparison run…</p>}
       {state.error && <ErrorBanner error={state.error} contextLabel="Comparison run unavailable" />}
-      {state.view && (
+      {comparison && (
         <>
-          {state.view.dataset_id !== primary.dataset_id && (
+          {comparison.dataset_id !== primary.dataset_id && (
             <p className="notice-box notice-box--info">These runs use different dataset revisions. Their counts describe different observation sets.</p>
           )}
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Run comparison table">

@@ -11,10 +11,11 @@ import { EXAMPLE_RUN_ID, EXAMPLE_RUN_QUERY } from '@/hooks/useExampleRun.js';
 import { useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
 import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
+import { useGroupedRun } from '@/features/experiments/experimentContext.js';
 
 export function EvidencePage() {
   const { client, isSynthetic, scenarioId } = useApiClient();
-  const { runId: activeRunId, draftId, blocked, wantsExample, exampleLoading,
+  const { runId: activeRunId, draftId, blocked, isGrouped, wantsExample, exampleLoading,
     exampleAvailable, selectRun, discoveryId, linkTo } = useRunSelection();
   const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
 
@@ -24,7 +25,7 @@ export function EvidencePage() {
     e.preventDefault();
     const trimmed = String(new FormData(e.currentTarget).get('runId')).trim();
     if (!trimmed) return;
-    if (trimmed === activeRunId) {
+    if (!isGrouped && trimmed === activeRunId) {
       setReload((previous) => previous + 1);
     } else {
       selectRun(trimmed);
@@ -91,6 +92,7 @@ export function EvidencePage() {
 }
 
 function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }) {
+  const publication = useGroupedRun()?.publication;
   const [effective, setEffective] = useState({ loading: true, error: null, runView: null });
 
   useEffect(() => {
@@ -99,7 +101,7 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
 
     Promise.all([
       client.getRun(activeRunId, options),
-      client.listEvidence(activeRunId, {}, options),
+      publication ? { items: publication.evidenceItems, next_cursor: null } : client.listEvidence(activeRunId, {}, options),
       client.listExports(activeRunId, {}, options),
     ])
       .then(([runView, evidence, exports]) => {
@@ -121,7 +123,7 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
       });
 
     return () => controller.abort();
-  }, [client, activeRunId]);
+  }, [client, activeRunId, publication]);
 
   return (
     <>

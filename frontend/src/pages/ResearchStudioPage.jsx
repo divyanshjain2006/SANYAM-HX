@@ -517,6 +517,7 @@ function ResearchStudio() {
     <div className="stack-md">
       <div className="page-header">
         <h2>Research Studio Foundation</h2>
+        <Link to="/studio/experiments" className="btn">Grouped sensitivity experiments</Link>
         <p>
           Discover supported association algorithms, review maturity and verification gates, edit
           applicable parameters, and validate configurations against the authoritative API contract.

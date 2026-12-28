@@ -24,6 +24,7 @@ export function ApiClientProvider({
   const [submissionAttempts, setSubmissionAttempts] = useState(() => new Map());
   const [scenarioId, setScenarioId] = useState(initialScenario);
   const [refreshEpoch, setRefreshEpoch] = useState(0);
+  const [groupAuthorizationEpoch, setGroupAuthorizationEpoch] = useState(0);
 
   const [syntheticTransport] = useState(() =>
     createSyntheticTransport({ initialScenario })
@@ -78,6 +79,9 @@ export function ApiClientProvider({
             capabilities,
             error: null,
           });
+          if (!hasApi02Capability(client, { capabilities }, 'grouped-sensitivity')) {
+            setGroupAuthorizationEpoch((epoch) => epoch + 1);
+          }
           // A cached or superseded capability cannot release a discovery revocation.
           if (hasApi02Capability(client, { capabilities }, 'run-discovery')) {
             setDiscoveryRevocation((revoked) =>
@@ -89,6 +93,7 @@ export function ApiClientProvider({
       })
       .catch((err) => {
         if (active && !controller.signal.aborted) {
+          setGroupAuthorizationEpoch((epoch) => epoch + 1);
           setSystemStatusState({
             scopeKey: systemStatusScopeKey,
             refreshEpoch,
@@ -195,6 +200,7 @@ export function ApiClientProvider({
       discoveryRevocationError,
       verifiedDatasetRevisions,
       refreshEpoch,
+      groupAuthorizationEpoch,
       switchMode,
       scenarioId,
       selectScenario,
@@ -215,6 +221,7 @@ export function ApiClientProvider({
       discoveryRevocationError,
       verifiedDatasetRevisions,
       refreshEpoch,
+      groupAuthorizationEpoch,
       switchMode,
       scenarioId,
       selectScenario,

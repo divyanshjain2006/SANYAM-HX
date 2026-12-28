@@ -25,7 +25,7 @@ const LIFECYCLE_STATES = ['PLANNED', 'RUNNING', 'COMPLETED', 'FAILED', 'ABORTED'
 export function RunsPage() {
   const { client, isSynthetic, scenarioId, selectScenario } = useApiClient();
   const { search, state: historyState } = useLocation();
-  const { runId: activeRunId, draftId, blocked, poll: pollEnabled, wantsExample,
+  const { runId: activeRunId, draftId, blocked, isGrouped, poll: pollEnabled, wantsExample,
     exampleAvailable, exampleLoading, selectRun, linkTo, discoveryId } = useRunSelection();
   const isReadOnlyExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID &&
     (!isSynthetic || !pollEnabled || wantsExample);
@@ -143,20 +143,6 @@ export function RunsPage() {
     [activeRunId, client, dispGuard, outputScopeKey]
   );
 
-  useEffect(() => {
-    if (!activeRunId) return undefined;
-    const timer = setTimeout(() => {
-      loadAssocPage({ cursor: null, append: false, pageNumber: 1, targetScope: outputScopeKey });
-      loadDispPage({ cursor: null, append: false, pageNumber: 1, targetScope: outputScopeKey });
-    }, 0);
-
-    return () => {
-      clearTimeout(timer);
-      assocGuard.abort();
-      dispGuard.abort();
-    };
-  }, [activeRunId, outputScopeKey, loadAssocPage, loadDispPage, assocGuard, dispGuard]);
-
   function handleInspectRun(e) {
     e.preventDefault();
     const trimmed = String(new FormData(e.currentTarget).get('runId')).trim();
@@ -192,13 +178,33 @@ export function RunsPage() {
   const claimedComputed = run?.status === 'COMPLETED' &&
     run.execution_parameters?.execution_origin_v1 === 'ALG01_COMPUTED';
   const resultReadError = effectiveAssoc.error || effectiveDisp.error;
-  const publicationUnavailable = Boolean(error || resultReadError || run?.run_id !== activeRunId);
-  const publication = usePublicationEvidence(client, runView, loading || publicationUnavailable);
+  const runReadUnavailable = Boolean(error || run?.run_id !== activeRunId);
+  const publicationUnavailable = runReadUnavailable || Boolean(resultReadError);
+  const publication = usePublicationEvidence(client, runView,
+    loading || runReadUnavailable || (!isGrouped && Boolean(resultReadError)));
+  const publicationVerified = hasPublicationEvidence(runView, publication.items);
+  const canReadResultPages = !isGrouped || publicationVerified;
   const resultUnavailable = run?.status === 'COMPLETED' &&
     (error?.status === 500 || resultReadError?.status === 500);
   const publicationReadFailed = resultUnavailable ||
-    (claimedComputed && Boolean(error || resultReadError || publication.error));
-  const showResults = !resultUnavailable && (!claimedComputed || hasPublicationEvidence(runView, publication.items));
+    ((isGrouped || claimedComputed) && Boolean(error || resultReadError || publication.error));
+  const showResults = !resultUnavailable && (isGrouped
+    ? publicationVerified && !resultReadError
+    : !claimedComputed || publicationVerified);
+
+  useEffect(() => {
+    if (!activeRunId || !canReadResultPages) return undefined;
+    const timer = setTimeout(() => {
+      loadAssocPage({ cursor: null, append: false, pageNumber: 1, targetScope: outputScopeKey });
+      loadDispPage({ cursor: null, append: false, pageNumber: 1, targetScope: outputScopeKey });
+    }, 0);
+
+    return () => {
+      clearTimeout(timer);
+      assocGuard.abort();
+      dispGuard.abort();
+    };
+  }, [activeRunId, canReadResultPages, outputScopeKey, loadAssocPage, loadDispPage, assocGuard, dispGuard]);
 
   useEffect(() => {
     if (publicationReadFailed) {
@@ -209,7 +215,7 @@ export function RunsPage() {
 
   async function refreshRun() {
     const refreshed = await refresh();
-    if (refreshed && publicationReadFailed) {
+    if (refreshed && !isGrouped && publicationReadFailed) {
       void loadAssocPage();
       void loadDispPage();
     }
@@ -348,7 +354,7 @@ export function RunsPage() {
             ) : null}
             <RunExecutionOrigin runView={runView} builtInMock={isSynthetic} evidenceItems={publication.items}
               unavailable={publicationUnavailable || Boolean(publication.error)} />
-            <ErrorBanner error={publication.error || (!showResults ? resultReadError : null)}
+            <ErrorBanner error={publication.error || publication.verificationError || (!showResults ? resultReadError : null)}
               onRetry={refreshRun} contextLabel="Failed to verify publication evidence" />
             {showResults && <nav className="row-wrap" aria-label="Run results sections">
               <Link to={{ search, hash: '#run-assoc-heading' }} state={historyState}
@@ -429,7 +435,8 @@ export function RunsPage() {
             </div>
           </section>
 
-          {showResults && <RunComparison key={`${client.scopeKey}::${activeRunId}`} client={client} primary={runView} />}
+          {showResults && <RunComparison key={`${client.scopeKey}::${activeRunId}`} client={client}
+            primary={runView} requirePublication={isGrouped} />}
 
           {showResults && <div className="grid-2">
             <section className="panel stack-sm" aria-labelledby="run-assoc-heading">
