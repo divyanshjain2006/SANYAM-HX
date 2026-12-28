@@ -5,7 +5,7 @@ import os
 import re
 import sqlite3
 import stat
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -688,6 +688,7 @@ class SQLiteStore:
         view: dict,
         *,
         bundle: ScientificBundle | None = None,
+        result_payloads: Mapping[str, Sequence[str]] | None = None,
     ) -> dict[str, list[dict]]:
         run = view["run"]
         run_id = run["run_id"]
@@ -737,7 +738,11 @@ class SQLiteStore:
         expected["listExports"] = initial["listExports"]
         for kind, rows in expected.items():
             (identifier,) = RESULT_KEYS[kind]
-            actual = self._result_rows(db, kind, run_id)
+            actual = (
+                self._result_rows(db, kind, run_id)
+                if result_payloads is None
+                else [parse_json(payload) for payload in result_payloads.get(kind, ())]
+            )
             if not same_json(actual, sorted(rows, key=lambda row: row[identifier])):
                 raise ValueError("Stored result rows disagree with their canonical publication.")
             expected[kind] = actual
