@@ -1,3 +1,6 @@
+import { ExperimentProvider } from '@/features/experiments/ExperimentProvider.jsx';
+import { GroupedRunBoundary } from '@/features/experiments/GroupedRunBoundary.jsx';
+import { ExperimentsPage } from '@/features/experiments/ExperimentsPage.jsx';
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiClientProvider } from '@/hooks/ApiClientProvider.jsx';
@@ -18,20 +21,21 @@ export function AppRoutes() {
   }, [pathname, setDiscovery]);
 
   return (
-    <AppShell>
+    <ExperimentProvider><AppShell>
       {/* Remount routes when changing the transport or applied endpoint. */}
       {client ? <div key={transportScopeKey}>
         <Routes>
           <Route path="/" element={<OverviewPage />} />
-          <Route path="/explorer" element={<ExplorerPage />} />
+          <Route path="/explorer" element={<GroupedRunBoundary><ExplorerPage /></GroupedRunBoundary>} />
           <Route path="/studio" element={<ResearchStudioPage />} />
-          <Route path="/runs" element={<RunsPage />} />
+          <Route path="/studio/experiments" element={<ExperimentsPage />} />
+          <Route path="/runs" element={<GroupedRunBoundary><RunsPage /></GroupedRunBoundary>} />
           <Route path="/historical" element={<HistoricalActivityPage />} />
-          <Route path="/evidence" element={<EvidencePage />} />
+          <Route path="/evidence" element={<GroupedRunBoundary><EvidencePage /></GroupedRunBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div> : null}
-    </AppShell>
+    </AppShell></ExperimentProvider>
   );
 }
 

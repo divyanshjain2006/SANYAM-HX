@@ -113,12 +113,9 @@ describe('OpenAPI 3.1.2 & Draft 2020-12 contract compatibility', () => {
     return { valid, errors: validator.errors };
   }
 
-  it('accounts for all 18 client bindings and the two API-03 server operations', () => {
-    const serverOnlyOperations = ['getExperiment', 'submitExperiment'];
-    expect([...Object.keys(OPERATIONS), ...serverOnlyOperations].sort()).toEqual(
-      Object.keys(openApiOps).sort()
-    );
-    expect(Object.keys(OPERATIONS)).toHaveLength(18);
+  it('binds all 20 integrated API operations', () => {
+    expect(Object.keys(OPERATIONS).sort()).toEqual(Object.keys(openApiOps).sort());
+    expect(Object.keys(OPERATIONS)).toHaveLength(20);
 
     for (const [opId, clientOp] of Object.entries(OPERATIONS)) {
       const specOp = openApiOps[opId];

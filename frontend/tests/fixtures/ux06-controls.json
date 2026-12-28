@@ -1,0 +1,74 @@
+{
+  "capture": "ux06-synthetic.json",
+  "navigation": [
+    {
+      "id": "F07a",
+      "variants": ["endpoint-reapply", "A-B-A", "mode-switch"],
+      "revocation": "generation",
+      "restore_grouped_available": true,
+      "expect_old_history": "retired"
+    },
+    {
+      "id": "F07b",
+      "variants": ["grouped-disabled", "grouped-409"],
+      "revocation": "capability",
+      "restore_grouped_available": true,
+      "expect_old_history": "retired"
+    },
+    {
+      "id": "F07c",
+      "variants": ["missing-route-state", "missing-provider-record", "changed-member"],
+      "revocation": "authorization",
+      "restore_grouped_available": true,
+      "expect_old_history": "blocked-entry-or-retired-grant"
+    },
+    {
+      "id": "F07d",
+      "variants": ["resolver-disabled"],
+      "revocation": "none",
+      "restore_grouped_available": true,
+      "expect_old_history": "fresh-group-read-required"
+    }
+  ],
+  "admission": [
+    {"id": "F02a", "initial_delivery": "timeout-after-commit", "commit_before_delivery": true, "retry_503": [], "expected_posts": 2},
+    {"id": "F02b", "initial_delivery": "stop-waiting", "commit_before_delivery": false, "retry_503": [12, null], "expected_posts": 4},
+    {"id": "F02c", "initial_delivery": "ambiguous-500", "commit_before_delivery": true, "retry_503": [], "expected_posts": 2},
+    {
+      "id": "F02d",
+      "initial_delivery": "defer-past-scope-change",
+      "commit_before_delivery": true,
+      "blocked_targets": ["different-endpoint", "different-mode", "different-caller", "original-scope-unconfirmed", "grouped-unavailable"],
+      "retry_503": [],
+      "expected_posts": 2
+    },
+    {"id": "F02e", "initial_delivery": "valid-202-then-detail-503", "commit_before_delivery": true, "retry_503": [], "expected_posts": 1},
+    {"id": "F10a", "initial_delivery": "missing-location", "commit_before_delivery": true, "retry_503": [], "expected_posts": 2},
+    {
+      "id": "F10b",
+      "initial_delivery": "wrong-id",
+      "location": "/api/v1/experiments/experiment:00000000-0000-4000-8000-ffffffffffff",
+      "commit_before_delivery": true,
+      "retry_503": [],
+      "expected_posts": 2
+    },
+    {
+      "id": "F10c",
+      "initial_delivery": "foreign-location",
+      "location": "https://foreign.invalid/api/v1/experiments/experiment:00000000-0000-4000-8000-ffffffffffff",
+      "commit_before_delivery": true,
+      "retry_503": [],
+      "expected_posts": 2
+    },
+    {"id": "F10d", "initial_delivery": "invalid-json", "raw_response": "{", "commit_before_delivery": true, "retry_503": [], "expected_posts": 2},
+    {
+      "id": "F10e",
+      "initial_delivery": "invalid-schema-or-location-suffix",
+      "invalid_member_count": 15,
+      "location_suffixes": ["?unexpected=1", "#unexpected"],
+      "commit_before_delivery": true,
+      "retry_503": [],
+      "expected_posts": 2
+    }
+  ]
+}

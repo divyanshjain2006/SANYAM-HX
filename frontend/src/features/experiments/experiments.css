@@ -1,0 +1,116 @@
+.experiment-table,
+.experiment-heatmap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.experiment-table th,
+.experiment-table td,
+.experiment-heatmap th,
+.experiment-heatmap td {
+  padding: .4rem;
+  text-align: start;
+  border-bottom: 1px solid var(--border-default, #8294a6);
+}
+
+.experiment-table caption,
+.experiment-heatmap caption {
+  text-align: start;
+  padding-block: .4rem;
+}
+
+.experiment-table {
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+
+.experiment-heatmap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.experiment-cell {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+}
+
+.experiment-cell:focus-visible,
+.experiment-heatmap:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.experiment-cell[aria-pressed="true"],
+.experiment-heatmap td[data-baseline="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.experiment-heatmap td {
+  color: #102736;
+  background: repeating-linear-gradient(135deg, #edf0f2, #edf0f2 5px, #dce3e7 5px, #dce3e7 8px);
+}
+
+.experiment-heatmap td[data-numeric="true"] {
+  background: color-mix(in srgb, #70b5c2 calc(var(--metric-strength) * 100%), #eff9fb);
+}
+
+.experiment-json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.experiment-lifecycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.experiment-provenance {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: .4rem 1rem;
+}
+
+.experiment-provenance dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .experiment-provenance {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .experiment-table th,
+  .experiment-table td {
+    padding: .2rem;
+  }
+
+  .experiment-table .experiment-cell {
+    min-width: 32px;
+  }
+}
+
+.experiment-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .experiment-panes {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

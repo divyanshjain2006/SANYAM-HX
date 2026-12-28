@@ -1,3 +1,4 @@
+import { useGroupedRun } from '@/features/experiments/experimentContext.js';
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRunSelection } from '@/hooks/useRunSelection.js';
@@ -108,6 +109,7 @@ export function ExplorerPage() {
   const { client, isSynthetic, scenarioId } = useApiClient();
   const { runId: activeOverlayRunId, draftId: overlayRunDraft, blocked: overlayBlocked,
     selectRun: selectOverlay, discoveryId } = useRunSelection();
+  const groupedRun = useGroupedRun();
   const transportScope = client.scopeKey;
 
   const [queryGuard] = useState(() => createLatestRequestGuard());
@@ -120,7 +122,7 @@ export function ExplorerPage() {
     products.items.map((product) => [product.descriptor_id, product])
   ), [products.items]);
 
-  const initialLiveDatasetId = !isSynthetic ? datasets.items[0]?.id : null;
+  const initialLiveDatasetId = !isSynthetic ? groupedRun?.datasetId ?? datasets.items[0]?.id : null;
   const initialLiveQuery = useMemo(() => initialLiveDatasetId
     ? buildApiQueryFromForm({ ...LIVE_INITIAL_FORM, dataset_id: initialLiveDatasetId }).query : null,
   [initialLiveDatasetId]);

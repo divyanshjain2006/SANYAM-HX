@@ -1,5 +1,5 @@
 import { ApiClientError, toProblemError } from './apiErrors.js';
-import { getExpectedSuccessStatuses, matchesProblemResponse, validateOperationResponse } from './contractValidator.js';
+import { getExpectedSuccessStatuses, matchesProblemResponse, matchesRequestBody, validateOperationResponse } from './contractValidator.js';
 import { validateAndNormalizeEndpoint } from './endpointConfig.js';
 import { buildPath, buildQueryString, OPERATIONS } from './operations.js';
 import { createSyntheticTransport } from './syntheticTransport.js';
@@ -103,8 +103,10 @@ async function executeLiveHttp({ operationId, method, path, query, headers, body
     Accept: 'application/json',
     ...headers,
   };
+  const grouped = operationId === 'submitExperiment' || operationId === 'getExperiment';
   const init = {
     method,
+    ...(grouped ? { cache: 'no-store' } : {}),
     headers: requestHeaders,
     signal: options.signal,
     credentials: 'omit',
@@ -207,6 +209,20 @@ async function executeLiveHttp({ operationId, method, path, query, headers, body
   const location = response.headers?.get?.('location');
   if (location) normalizedHeaders.location = location;
 
+  if (grouped) {
+    const origin = response.headers.get('x-sanyam-data-origin');
+    if (response.headers.get('cache-control') !== 'no-store' ||
+        (origin !== null && origin !== 'SYNTHETIC') ||
+        (operationId === 'submitExperiment' && location !== buildPath(
+          OPERATIONS.getExperiment.pathTemplate, { id: parsedBody.experiment_id }
+        ))) {
+      throw new ApiClientError({
+        status: response.status, code: 'CONTRACT_VIOLATION', operationId,
+        message: 'The experiment response has inconsistent cache, origin or receipt headers.',
+      });
+    }
+  }
+
   if (operationId === 'submitRun') {
     if (!location || !/^\/api\/v1\/runs\/run:/.test(location)) {
       throw new ApiClientError({
@@ -226,7 +242,7 @@ async function executeLiveHttp({ operationId, method, path, query, headers, body
 }
 
 /**
- * Create a unified SANYAM-HX API client covering all 16 OpenAPI P0 operations.
+ * Create a unified SANYAM-HX API client for the versioned OpenAPI operations.
  */
 export function createApiClient({
   mode = TRANSPORT_MODES.SYNTHETIC_MOCK,
@@ -372,6 +388,21 @@ export function createApiClient({
       }
       // Preserve the supplied JSON so the server can reject duplicate keys and check its identity.
       const res = await execute('validateConfiguration', { jsonText }, options);
+      return res.data;
+    },
+    async submitExperiment(jsonText, idempotencyKey, options) {
+      if (mode !== TRANSPORT_MODES.LIVE_HTTP ||
+          typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9._~-]{16,128}$/.test(idempotencyKey) ||
+          typeof jsonText !== 'string' || !matchesRequestBody('submitExperiment', JSON.parse(jsonText))) {
+        throw new ApiClientError({ code: 'INVALID_REQUEST', message: 'Invalid grouped submission.' });
+      }
+      const res = await execute('submitExperiment', {
+        jsonText, headers: { 'Idempotency-Key': idempotencyKey },
+      }, options);
+      return { ...res.data, location: res.headers.location };
+    },
+    async getExperiment(id, options) {
+      const res = await execute('getExperiment', { pathParams: { id } }, options);
       return res.data;
     },
     async submitRun(body, idempotencyKey = generateIdempotencyKey(), options) {
