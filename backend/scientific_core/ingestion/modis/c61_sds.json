@@ -1,0 +1,880 @@
+{
+  "fire": {
+    "FP_AdjCloud": {
+      "type_code": 21,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_AdjWater": {
+      "type_code": 21,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_CMG_col": {
+      "type_code": 22,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_CMG_row": {
+      "type_code": 22,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_MAD_DT": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_MAD_R2": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_MAD_T21": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_MAD_T31": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_MeanDT": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_MeanR2": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_MeanT21": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_MeanT31": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_NumValid": {
+      "type_code": 22,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_R2": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_RelAzAng": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ]
+      }
+    },
+    "FP_SolZenAng": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ]
+      }
+    },
+    "FP_T21": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_T31": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "kelvins"
+        ]
+      }
+    },
+    "FP_ViewZenAng": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ]
+      }
+    },
+    "FP_WinSize": {
+      "type_code": 21,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_confidence": {
+      "type_code": 21,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "%"
+        ]
+      }
+    },
+    "FP_land": {
+      "type_code": 21,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_latitude": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ]
+      }
+    },
+    "FP_line": {
+      "type_code": 22,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "FP_longitude": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ]
+      }
+    },
+    "FP_power": {
+      "type_code": 5,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "MW"
+        ]
+      }
+    },
+    "FP_sample": {
+      "type_code": 22,
+      "shape": [
+        "fire_count"
+      ],
+      "axes": [
+        "number_of_active_fires"
+      ],
+      "encoding": {}
+    },
+    "algorithm QA": {
+      "type_code": 25,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "number_of_scan_lines",
+        "pixels_per_scan_line"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "bit field"
+        ]
+      }
+    },
+    "fire mask": {
+      "type_code": 21,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "number_of_scan_lines",
+        "pixels_per_scan_line"
+      ],
+      "encoding": {
+        "valid_range": [
+          21,
+          [
+            0,
+            9
+          ]
+        ]
+      }
+    }
+  },
+  "geolocation": {
+    "EV center time": {
+      "type_code": 6,
+      "shape": [
+        203
+      ],
+      "axes": [
+        "nscans"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "seconds"
+        ],
+        "_FillValue": [
+          6,
+          [
+            -2000000000.0
+          ]
+        ]
+      }
+    },
+    "EV frames": {
+      "type_code": 23,
+      "shape": [
+        203
+      ],
+      "axes": [
+        "nscans"
+      ],
+      "encoding": {
+        "valid_range": [
+          23,
+          [
+            0,
+            1400
+          ]
+        ]
+      }
+    },
+    "EV start time": {
+      "type_code": 6,
+      "shape": [
+        203
+      ],
+      "axes": [
+        "nscans"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "seconds"
+        ],
+        "_FillValue": [
+          6,
+          [
+            -2000000000.0
+          ]
+        ]
+      }
+    },
+    "Geo scan quality": {
+      "type_code": 20,
+      "shape": [
+        203,
+        4
+      ],
+      "axes": [
+        "nscans",
+        "numqual"
+      ],
+      "encoding": {
+        "_FillValue": [
+          20,
+          [
+            -127
+          ]
+        ]
+      }
+    },
+    "Height": {
+      "type_code": 22,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "meters"
+        ],
+        "valid_range": [
+          22,
+          [
+            -400,
+            10000
+          ]
+        ],
+        "_FillValue": [
+          22,
+          [
+            -32767
+          ]
+        ]
+      }
+    },
+    "L1 scan quality": {
+      "type_code": 24,
+      "shape": [
+        203,
+        4
+      ],
+      "axes": [
+        "nscans",
+        "numqual"
+      ],
+      "encoding": {
+        "_FillValue": [
+          24,
+          [
+            -1
+          ]
+        ]
+      }
+    },
+    "Land/SeaMask": {
+      "type_code": 21,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "valid_range": [
+          21,
+          [
+            0,
+            7
+          ]
+        ],
+        "_FillValue": [
+          21,
+          [
+            221
+          ]
+        ]
+      }
+    },
+    "Latitude": {
+      "type_code": 5,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          5,
+          [
+            -90.0,
+            90.0
+          ]
+        ],
+        "_FillValue": [
+          5,
+          [
+            -999.0
+          ]
+        ]
+      }
+    },
+    "Longitude": {
+      "type_code": 5,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          5,
+          [
+            -180.0,
+            180.0
+          ]
+        ],
+        "_FillValue": [
+          5,
+          [
+            -999.0
+          ]
+        ]
+      }
+    },
+    "Mirror side": {
+      "type_code": 23,
+      "shape": [
+        203
+      ],
+      "axes": [
+        "nscans"
+      ],
+      "encoding": {
+        "valid_range": [
+          23,
+          [
+            0,
+            1
+          ]
+        ],
+        "_FillValue": [
+          23,
+          [
+            65535
+          ]
+        ]
+      }
+    },
+    "Range": {
+      "type_code": 23,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "meters"
+        ],
+        "valid_range": [
+          23,
+          [
+            27000,
+            65535
+          ]
+        ],
+        "_FillValue": [
+          23,
+          [
+            0
+          ]
+        ],
+        "scale_factor": [
+          6,
+          [
+            25.0
+          ]
+        ]
+      }
+    },
+    "Scan Type": {
+      "type_code": 4,
+      "shape": [
+        203,
+        10
+      ],
+      "axes": [
+        "nscans",
+        "Scan Type"
+      ],
+      "encoding": {}
+    },
+    "Scan number": {
+      "type_code": 22,
+      "shape": [
+        203
+      ],
+      "axes": [
+        "nscans"
+      ],
+      "encoding": {
+        "_FillValue": [
+          22,
+          [
+            0
+          ]
+        ]
+      }
+    },
+    "SensorAzimuth": {
+      "type_code": 22,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          22,
+          [
+            -18000,
+            18000
+          ]
+        ],
+        "_FillValue": [
+          22,
+          [
+            -32767
+          ]
+        ],
+        "scale_factor": [
+          6,
+          [
+            0.01
+          ]
+        ]
+      }
+    },
+    "SensorZenith": {
+      "type_code": 22,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          22,
+          [
+            0,
+            18000
+          ]
+        ],
+        "_FillValue": [
+          22,
+          [
+            -32767
+          ]
+        ],
+        "scale_factor": [
+          6,
+          [
+            0.01
+          ]
+        ]
+      }
+    },
+    "SolarAzimuth": {
+      "type_code": 22,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          22,
+          [
+            -18000,
+            18000
+          ]
+        ],
+        "_FillValue": [
+          22,
+          [
+            -32767
+          ]
+        ],
+        "scale_factor": [
+          6,
+          [
+            0.01
+          ]
+        ]
+      }
+    },
+    "SolarZenith": {
+      "type_code": 22,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "units": [
+          4,
+          "degrees"
+        ],
+        "valid_range": [
+          22,
+          [
+            0,
+            18000
+          ]
+        ],
+        "_FillValue": [
+          22,
+          [
+            -32767
+          ]
+        ],
+        "scale_factor": [
+          6,
+          [
+            0.01
+          ]
+        ]
+      }
+    },
+    "WaterPresent": {
+      "type_code": 21,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "valid_range": [
+          21,
+          [
+            0,
+            8
+          ]
+        ],
+        "_FillValue": [
+          21,
+          [
+            255
+          ]
+        ]
+      }
+    },
+    "gflags": {
+      "type_code": 21,
+      "shape": [
+        2030,
+        1354
+      ],
+      "axes": [
+        "nscans*10:MODIS_Swath_Type_GEO",
+        "mframes:MODIS_Swath_Type_GEO"
+      ],
+      "encoding": {
+        "_FillValue": [
+          21,
+          [
+            255
+          ]
+        ]
+      }
+    }
+  }
+}
