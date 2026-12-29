@@ -1,0 +1,1247 @@
+{
+  "cases": [
+    {
+      "areas": {
+        "VALID_NON_DETECTION": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "clear-full",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            10,
+            19
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "FIRE_DETECTED": 16
+      },
+      "complete": false,
+      "envelope": null,
+      "exact": true,
+      "id": "fire-full",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "FIRE",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "OUTSIDE_SWATH": 8,
+        "VALID_NON_DETECTION": 8
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          2,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "partial-known-outside",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            2,
+            4
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "UNKNOWN": 8,
+        "VALID_NON_DETECTION": 8
+      },
+      "complete": false,
+      "envelope": null,
+      "exact": false,
+      "id": "partial-unknown",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            2,
+            4
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "CLOUD_OBSCURED": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "cloud-exact-zero",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLOUD",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "OUTSIDE_SWATH": 16
+      },
+      "complete": true,
+      "envelope": [],
+      "exact": true,
+      "id": "outside-exact-zero",
+      "rows": []
+    },
+    {
+      "areas": {
+        "OUTSIDE_SWATH": 16
+      },
+      "complete": false,
+      "envelope": [],
+      "exact": true,
+      "id": "known-outside-incomplete-inventory",
+      "rows": []
+    },
+    {
+      "areas": {
+        "UNKNOWN": 16
+      },
+      "complete": false,
+      "envelope": null,
+      "exact": false,
+      "id": "absent-zero-confirmed",
+      "rows": []
+    },
+    {
+      "areas": {
+        "MISSING_OBSERVATION": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "localized-missing",
+      "rows": [
+        [
+          "a",
+          "slot1",
+          "MISSING",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            12,
+            12
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "UNKNOWN": 12,
+        "VALID_NON_DETECTION": 4
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "missing-and-zero-area-support",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          null,
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "FIRE",
+          [
+            2,
+            0,
+            2,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "c",
+          "p3",
+          "CLEAR",
+          [
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ],
+      "support": {
+        "a": "SUPPORT_UNKNOWN",
+        "b": "SUPPORT_INVALID",
+        "c": "SUPPORTED"
+      }
+    },
+    {
+      "areas": {
+        "FIRE_DETECTED": 8,
+        "VALID_NON_DETECTION": 8
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "valid-fire-clear-overlap",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            3,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "FIRE",
+          [
+            2,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "CLOUD_OBSCURED": 8,
+        "VALID_NON_DETECTION": 8
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "qualified-over-cloud",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLOUD",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "CLEAR",
+          [
+            1,
+            0,
+            3,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "OUTSIDE_SWATH": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          4,
+          0,
+          5,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "boundary-only",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            4,
+            0,
+            5,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "VALID_NON_DETECTION": 16
+      },
+      "complete": true,
+      "counts": [
+        2,
+        1
+      ],
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "exact-copy-and-alias",
+      "rows": [
+        [
+          "b",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "VALID_NON_DETECTION": 16
+      },
+      "complete": true,
+      "counts": [
+        2,
+        2
+      ],
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "distinct-identical-footprints",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "complete": false,
+      "envelope": null,
+      "id": "contradictory-alias",
+      "reject": "LOCATOR_CONFLICT",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "FIRE",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "complete": false,
+      "envelope": null,
+      "id": "reused-occurrence",
+      "reject": "OCCURRENCE_CONFLICT",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "a",
+          "p2",
+          "CLEAR",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "FIRE_DETECTED": 4,
+        "UNKNOWN": 8,
+        "VALID_NON_DETECTION": 4
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "temporal-boundaries",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            1,
+            4
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "FIRE",
+          [
+            1,
+            0,
+            2,
+            4
+          ],
+          [
+            19,
+            19
+          ]
+        ],
+        [
+          "c",
+          "p3",
+          "CLEAR",
+          [
+            2,
+            0,
+            3,
+            4
+          ],
+          [
+            19,
+            20
+          ]
+        ],
+        [
+          "d",
+          "p4",
+          "FIRE",
+          [
+            3,
+            0,
+            4,
+            4
+          ],
+          [
+            20,
+            20
+          ]
+        ],
+        [
+          "e",
+          "p5",
+          "CLEAR",
+          [
+            3,
+            0,
+            4,
+            4
+          ],
+          [
+            9,
+            10
+          ]
+        ],
+        [
+          "f",
+          "p6",
+          "CLEAR",
+          [
+            3,
+            0,
+            4,
+            4
+          ],
+          [
+            0,
+            9
+          ]
+        ]
+      ],
+      "time": {
+        "a": "IN",
+        "b": "IN",
+        "c": "UNRESOLVED",
+        "d": "OUT",
+        "e": "UNRESOLVED",
+        "f": "OUT"
+      }
+    },
+    {
+      "areas": {
+        "UNKNOWN": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "unknown-and-invalid-time",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "FIRE",
+          [
+            0,
+            0,
+            2,
+            4
+          ],
+          null
+        ],
+        [
+          "b",
+          "p2",
+          "CLEAR",
+          [
+            2,
+            0,
+            4,
+            4
+          ],
+          [
+            12,
+            11
+          ]
+        ]
+      ],
+      "time": {
+        "a": "UNKNOWN",
+        "b": "INVALID"
+      }
+    },
+    {
+      "areas": {
+        "CLOUD_OBSCURED": 4,
+        "INVALID_OBSERVATION": 8,
+        "UNKNOWN": 4
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "mixed-unqualified",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLOUD",
+          [
+            0,
+            0,
+            2,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "INVALID",
+          [
+            1,
+            0,
+            3,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "c",
+          "p3",
+          "DELETED",
+          [
+            3,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "INVALID_OBSERVATION": 8,
+        "UNQUALIFIED": 8
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "unqualified-and-deleted",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "UNQUALIFIED",
+          [
+            0,
+            0,
+            2,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        [
+          "b",
+          "p2",
+          "DELETED",
+          [
+            2,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "annotations": 1,
+      "areas": {
+        "UNKNOWN": 16
+      },
+      "complete": false,
+      "envelope": null,
+      "exact": false,
+      "id": "detection-only",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "DETECTION_ONLY",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "OUTSIDE_SWATH": 4,
+        "VALID_NON_DETECTION": 12
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          2,
+          4
+        ],
+        [
+          1,
+          0,
+          3,
+          4
+        ]
+      ],
+      "exact": true,
+      "id": "envelope-union",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            3,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "id": "envelope-conflict-outside-target",
+      "reject": "ENVELOPE_CONTRADICTION",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "CLEAR",
+          [
+            0,
+            0,
+            5,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    },
+    {
+      "areas": {
+        "UNKNOWN": 16
+      },
+      "complete": true,
+      "envelope": [
+        [
+          0,
+          0,
+          4,
+          4
+        ]
+      ],
+      "exact": false,
+      "id": "explicit-unknown-class",
+      "rows": [
+        [
+          "a",
+          "p1",
+          "UNKNOWN",
+          [
+            0,
+            0,
+            4,
+            4
+          ],
+          [
+            11,
+            11
+          ]
+        ]
+      ]
+    }
+  ],
+  "golden_authority": {
+    "chart": {
+      "axis_order": [
+        "x",
+        "y"
+      ],
+      "id": "plane-1",
+      "unit": "m"
+    },
+    "envelope_evidence_ref": "fixture-envelope-1",
+    "envelope_m": [
+      [
+        0,
+        0,
+        2,
+        4
+      ],
+      [
+        2,
+        0,
+        4,
+        4
+      ]
+    ],
+    "inventory": {
+      "complete": true,
+      "evidence_ref": "fixture-inventory-1"
+    },
+    "occurrences": [
+      {
+        "interval_us": [
+          10,
+          11
+        ],
+        "locator": "p1",
+        "occurrence": "a",
+        "raw_code": "CLEAR",
+        "raw_evidence_ref": "fixture-source-a",
+        "support_m": [
+          0,
+          0,
+          3,
+          4
+        ]
+      },
+      {
+        "interval_us": [
+          10,
+          11
+        ],
+        "locator": "p1",
+        "occurrence": "b",
+        "raw_code": "CLEAR",
+        "raw_evidence_ref": "fixture-source-b",
+        "support_m": [
+          0,
+          0,
+          3,
+          4
+        ]
+      },
+      {
+        "interval_us": [
+          11,
+          12
+        ],
+        "locator": "p2",
+        "occurrence": "c",
+        "raw_code": "FIRE",
+        "raw_evidence_ref": "fixture-source-c",
+        "support_m": [
+          2,
+          0,
+          4,
+          4
+        ]
+      },
+      {
+        "interval_us": [
+          11,
+          12
+        ],
+        "locator": "p2",
+        "occurrence": "d",
+        "raw_code": "FIRE",
+        "raw_evidence_ref": "fixture-source-d",
+        "support_m": [
+          2,
+          0,
+          4,
+          4
+        ]
+      }
+    ],
+    "origin": "SYNTHETIC",
+    "policies": [
+      "synthetic-mask-v1",
+      "half-open-query-v1",
+      "rect-union-v1",
+      "fixed-target-v1",
+      "exact-alias-v1",
+      "evidence-completeness-v1"
+    ],
+    "target_m": [
+      0,
+      0,
+      4,
+      4
+    ],
+    "visit": [
+      "fixture-provider",
+      "platform-a",
+      "instrument-a",
+      "mask-product",
+      "c1",
+      "build1",
+      "synthetic",
+      "orbit-7",
+      "pass-1",
+      "2000-01-01T00:00:00Z"
+    ],
+    "window_us": [
+      10,
+      20
+    ]
+  },
+  "qgis_hand_areas": {
+    "absent-zero-confirmed": {
+      "UNKNOWN": 16
+    },
+    "boundary-only": {
+      "OUTSIDE_SWATH": 16
+    },
+    "clear-full": {
+      "VALID_NON_DETECTION": 16
+    },
+    "cloud-exact-zero": {
+      "CLOUD_OBSCURED": 16
+    },
+    "detection-only": {
+      "UNKNOWN": 16
+    },
+    "distinct-identical-footprints": {
+      "VALID_NON_DETECTION": 16
+    },
+    "envelope-union": {
+      "OUTSIDE_SWATH": 4,
+      "VALID_NON_DETECTION": 12
+    },
+    "exact-copy-and-alias": {
+      "VALID_NON_DETECTION": 16
+    },
+    "explicit-unknown-class": {
+      "UNKNOWN": 16
+    },
+    "fire-full": {
+      "FIRE_DETECTED": 16
+    },
+    "known-outside-incomplete-inventory": {
+      "OUTSIDE_SWATH": 16
+    },
+    "localized-missing": {
+      "MISSING_OBSERVATION": 16
+    },
+    "missing-and-zero-area-support": {
+      "UNKNOWN": 12,
+      "VALID_NON_DETECTION": 4
+    },
+    "mixed-unqualified": {
+      "CLOUD_OBSCURED": 4,
+      "INVALID_OBSERVATION": 8,
+      "UNKNOWN": 4
+    },
+    "outside-exact-zero": {
+      "OUTSIDE_SWATH": 16
+    },
+    "partial-known-outside": {
+      "OUTSIDE_SWATH": 8,
+      "VALID_NON_DETECTION": 8
+    },
+    "partial-unknown": {
+      "UNKNOWN": 8,
+      "VALID_NON_DETECTION": 8
+    },
+    "qualified-over-cloud": {
+      "CLOUD_OBSCURED": 8,
+      "VALID_NON_DETECTION": 8
+    },
+    "temporal-boundaries": {
+      "FIRE_DETECTED": 4,
+      "UNKNOWN": 8,
+      "VALID_NON_DETECTION": 4
+    },
+    "unknown-and-invalid-time": {
+      "UNKNOWN": 16
+    },
+    "unqualified-and-deleted": {
+      "INVALID_OBSERVATION": 8,
+      "UNQUALIFIED": 8
+    },
+    "valid-fire-clear-overlap": {
+      "FIRE_DETECTED": 8,
+      "VALID_NON_DETECTION": 8
+    }
+  },
+  "target": [
+    0,
+    0,
+    4,
+    4
+  ],
+  "window_us": [
+    10,
+    20
+  ],
+  "zero_coverage": [
+    "absent-zero-confirmed",
+    "localized-missing",
+    "explicit-unknown-class",
+    "unknown-and-invalid-time",
+    "detection-only",
+    "cloud-exact-zero",
+    "outside-exact-zero",
+    "unqualified-and-deleted",
+    "known-outside-incomplete-inventory"
+  ]
+}
