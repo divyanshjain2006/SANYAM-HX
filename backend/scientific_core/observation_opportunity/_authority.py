@@ -13,6 +13,9 @@ HERE = Path(__file__).resolve().parent
 MASK_QUALITY = "synthetic-mask-v1"
 # These pins are part of the protected verifier release, outside registry data.
 TRUSTED_REGISTRY_PATH = HERE / "trusted-registry.json"
+HISTORICAL_REGISTRY_PATH = HERE / "trusted-registry-agg003.json"
+HISTORICAL_REGISTRY_SIZE = 13623
+HISTORICAL_REGISTRY_SHA256 = "210dadeebd539fab3969388d9c47049bba69b4fcdd3a9ba9f835775a03abbb41"
 TRUSTED_REGISTRY_CAP = 32768
 TRUSTED_REGISTRY_SIZE = 11289
 TRUSTED_REGISTRY_SHA256 = "c0594cc0149c52113dd8b88b585450a5c21590425142cf395e06746a90980881"
@@ -176,26 +179,31 @@ class Registry:
     certificates_by_ref: MappingProxyType
 
 
-def registry_anchor():
-    expected = TRUSTED_REGISTRY_SHA256
+def registry_anchor(*, historical=False):
+    expected, size = (
+        (HISTORICAL_REGISTRY_SHA256, HISTORICAL_REGISTRY_SIZE)
+        if historical
+        else (TRUSTED_REGISTRY_SHA256, TRUSTED_REGISTRY_SIZE)
+    )
     if expected is None:
         raise ValueError("REGISTRY_IDENTITY_REQUIRED")
     if (
         type(expected) is not str
         or len(expected) != 64
         or any(char not in "0123456789abcdef" for char in expected)
-        or type(TRUSTED_REGISTRY_SIZE) is not int
-        or not 0 < TRUSTED_REGISTRY_SIZE <= TRUSTED_REGISTRY_CAP
+        or type(size) is not int
+        or not 0 < size <= TRUSTED_REGISTRY_CAP
     ):
         raise ValueError("REGISTRY_ANCHOR_INVALID")
-    return expected, TRUSTED_REGISTRY_SIZE
+    return expected, size
 
 
-def read_registry(size):
+def read_registry(size, *, historical=False):
     # One descriptor, fixed release path, regular file only, bounded byte read.
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     try:
-        descriptor = os.open(TRUSTED_REGISTRY_PATH, flags)
+        path = HISTORICAL_REGISTRY_PATH if historical else TRUSTED_REGISTRY_PATH
+        descriptor = os.open(path, flags)
         with os.fdopen(descriptor, "rb", buffering=0) as source:
             info = os.fstat(source.fileno())
             if not stat.S_ISREG(info.st_mode):

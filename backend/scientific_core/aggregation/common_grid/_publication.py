@@ -6,6 +6,9 @@ from threading import Event
 
 from ._authority import (
     BASE,
+    HISTORICAL_CONTEXT_PREFIX,
+    HISTORICAL_OBS_PIN,
+    HISTORICAL_REGISTRY_DIGEST,
     METHODS,
     OBS_PIN,
     REGISTRY_DIGEST,
@@ -42,7 +45,8 @@ class StagedAggregation:
 
 def derive(meter, context, slots):
     streams = preflight(meter, context, slots)
-    registry = load_registry(meter)
+    historical = context.startswith(HISTORICAL_CONTEXT_PREFIX)
+    registry = load_registry(meter, historical=True) if historical else load_registry(meter)
     meter.charge("trusted-scenario-lookup", 16)
     require(context in registry["scenarios"], "UNVERIFIABLE_CONTEXT")
     scenario = registry["scenarios"][context]
@@ -57,7 +61,12 @@ def derive(meter, context, slots):
     roles = {role: pins[index] for role, index in references.items()}
     check_streams(meter, streams, roles)
     joined = {
-        role: checked_child(meter, role, streams[role], roles[role]) for role in sorted(roles)
+        role: (
+            checked_child(meter, role, streams[role], roles[role], historical=True)
+            if historical
+            else checked_child(meter, role, streams[role], roles[role])
+        )
+        for role in sorted(roles)
     }
     meter.charge("optional-map-normalization", 16)
     scope = {**scenario["scope"], "owner_links": scenario["scope"].get("owner_links", {})}
@@ -73,8 +82,8 @@ def derive(meter, context, slots):
             "accounting": "AGG002-WORK-1",
             "context": context,
             "source_git": BASE,
-            "registry_sha256": REGISTRY_DIGEST,
-            "obs_registry_sha256": OBS_PIN,
+            "registry_sha256": HISTORICAL_REGISTRY_DIGEST if historical else REGISTRY_DIGEST,
+            "obs_registry_sha256": HISTORICAL_OBS_PIN if historical else OBS_PIN,
             "upstream_methods": METHODS,
             "scope": scope,
             "roles": roles,

@@ -243,14 +243,20 @@ def registry_work(size):
     )
 
 
-def load_registry(witness):
+def load_registry(witness, *, historical=False):
     operation = "registry-anchor"
     try:
         witness.charge(operation, 2)
-        expected, size = science.registry_anchor()
+        expected, size = (
+            science.registry_anchor(historical=True) if historical else science.registry_anchor()
+        )
         operation = "registry-read"
         witness.consume(registry_read_charges(size))
-        raw = science.read_registry(size)
+        raw = (
+            science.read_registry(size, historical=True)
+            if historical
+            else science.read_registry(size)
+        )
         witness.charge("registry-hash", blocks(size))
         actual = sha256(raw).hexdigest()
         operation = "registry-identity"
@@ -342,10 +348,12 @@ def _ledger(meter, authority, costs, recipe_digest):
     )
 
 
-def _start(meter, authority):
+def _start(meter, authority, *, historical=False):
     meter.require_active("registry-anchor")
+    if type(historical) is not bool:
+        raise Stopped("INVALID_SYNTHETIC_PROFILE", "registry-anchor")
     _checked_bytes(meter, "authority-extent", authority, MAX_AUTHORITY_BYTES)
-    registry = load_registry(meter)
+    registry = load_registry(meter, historical=True) if historical else load_registry(meter)
     evaluation, costs = _admit(meter, authority, registry)
     recipe, recipe_digest = _recipe(meter, evaluation, costs)
     ledger, ledger_digest = _ledger(meter, evaluation, costs, recipe_digest)
@@ -353,12 +361,12 @@ def _start(meter, authority):
 
 
 def stage_opportunity(
-    authority: bytes, *, budget: int, cancel: Event | None = None
+    authority: bytes, *, budget: int, cancel: Event | None = None, historical: bool = False
 ) -> StagedOpportunity | OpportunityFailure:
-    """Derive provisional canonical artifacts from one registered authority."""
+    """Derive provisional artifacts using the default or compiled AGG-003 pins."""
     meter = _meter(budget, 64, cancel)
     try:
-        _, recipe, _, ledger, _ = _start(meter, authority)
+        _, recipe, _, ledger, _ = _start(meter, authority, historical=historical)
         meter.require_active("stage-result")
         meter.charge("stage-result", FINISH_WORK)
     except Stopped as stopped:
@@ -376,6 +384,7 @@ def publish_opportunity(
     replay_authority: bytes | None = None,
     chunk_size: int = 64,
     cancel: Event | None = None,
+    historical: bool = False,
 ) -> PublishedOpportunity | OpportunityFailure:
     """Verify one publication attempt and return both artifacts together on completion.
 
@@ -385,7 +394,9 @@ def publish_opportunity(
     meter = _meter(budget, chunk_size, cancel)
     replay_source = authority if replay_authority is None else replay_authority
     try:
-        registry, _, pinned_recipe, evaluation_ledger, pinned_ledger = _start(meter, authority)
+        registry, _, pinned_recipe, evaluation_ledger, pinned_ledger = _start(
+            meter, authority, historical=historical
+        )
         meter.phase = "publication"
         _checked_bytes(meter, "staged-extent", staged_ledger, MAX_ARTIFACT_BYTES)
         _checked_bytes(meter, "submitted-recipe-extent", submitted_recipe, MAX_ARTIFACT_BYTES)

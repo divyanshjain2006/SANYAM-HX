@@ -2,7 +2,7 @@
 
 from ...observation_opportunity import OpportunityFailure, OpportunityWork, StagedOpportunity
 from ...observation_opportunity import _publication as obs
-from ...observation_opportunity._authority import TRUSTED_REGISTRY_SIZE
+from ...observation_opportunity import _authority as obs_authority
 from ._work import require
 
 MISMATCH = "UPSTREAM_WORK_MISMATCH"
@@ -18,12 +18,16 @@ REGISTRY_FAILURES = {
 }
 
 
-def work_plan(streams, *, stage):
+def work_plan(streams, *, stage, historical=False, rows=ROWS, envelopes=ENVELOPES):
     """Describe the stages and interruptible reads of the fixed child call."""
-    costs = obs.phase_cost(streams["authority"]["bytes"], ROWS, ENVELOPES)
+    costs = obs.phase_cost(streams["authority"]["bytes"], rows, envelopes)
     recipe_blocks = obs.blocks(streams["recipe"]["bytes"])
     ledger_blocks = obs.blocks(streams["ledger"]["bytes"])
-    registry_size = TRUSTED_REGISTRY_SIZE
+    registry_size = (
+        obs_authority.HISTORICAL_REGISTRY_SIZE
+        if historical
+        else obs_authority.TRUSTED_REGISTRY_SIZE
+    )
     phase = "evaluation"
     trace, stops = [], {}
 
@@ -82,7 +86,9 @@ def work_plan(streams, *, stage):
     return tuple(trace), stops, failures
 
 
-def verify_work(result, ceiling, streams, completed_type):
+def verify_work(
+    result, ceiling, streams, completed_type, *, historical=False, rows=ROWS, envelopes=ENVELOPES
+):
     """Return verified work and whether an actual OBS interruption point was reached."""
     require(type(result) in (OpportunityFailure, completed_type), MISMATCH)
     work = result.work
@@ -93,7 +99,13 @@ def verify_work(result, ceiling, streams, completed_type):
         and type(work.charges) is tuple,
         MISMATCH,
     )
-    expected, stops, failures = work_plan(streams, stage=completed_type is StagedOpportunity)
+    expected, stops, failures = work_plan(
+        streams,
+        stage=completed_type is StagedOpportunity,
+        historical=historical,
+        rows=rows,
+        envelopes=envelopes,
+    )
     require(
         len(work.charges) <= len(expected)
         and sum(event.units for event in expected if event.reserved) == ceiling,
