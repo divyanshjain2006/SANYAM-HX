@@ -56,8 +56,15 @@ python -m pytest -q --require-offline-tests backend/tests/native/test_data05_vii
 ```
 
 The two sealed native pairs require a separate opt-in evidence command.
-The evidence identifies the selected wheel files and the pending Linux
-runtime and bundled-notice gates.
+Offline Linux qualification passed for the two sealed Suomi NPP
+Standard Processing pairs on source tree
+`263d884e21d64d0cc87c32fed0dc77d0e08c37d4`. The qualification verified
+the pinned runtime, dependency attribution, license notices and
+byte-identical accepted reader output. The owner accepted the exact
+zlib 1.4 archive for isolated qualification after its detached
+signature failed SHA-1 verification. Native execution remains opt-in.
+Production adoption, acquisition and dependency redistribution require
+separate authorization.
 
 - [NASA VIIRS Collection 2 active-fire product guide, Tables 1–3](https://ladsweb.modaps.eosdis.nasa.gov/archive/Document%20Archive/Science%20Data%20Product%20Documentation/VIIRS_C2_AF-375m_User_Guide_1.2.pdf#page=5)
 - [NASA TAI93 definition](https://wiki.earthdata.nasa.gov/download/attachments/202211788/UG_MTDtk.pdf?api=v2&modificationDate=1764700347149&version=1#page=101)
