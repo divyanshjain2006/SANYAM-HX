@@ -98,7 +98,8 @@ function DiscoverySearch({ selectRun }) {
   }
 
   function inspect(runId) {
-    setDiscovery({ id: snapshot.id, endpointGeneration: transportScopeKey, runId });
+    const { dataset_id: datasetId } = snapshot.rows.find((row) => row.run_id === runId);
+    setDiscovery({ id: snapshot.id, endpointGeneration: transportScopeKey, runId, datasetId });
     selectRun(runId, { fromDiscovery: snapshot.id });
   }
 

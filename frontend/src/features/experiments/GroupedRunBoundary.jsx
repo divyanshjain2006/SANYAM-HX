@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiClientContext, useApiClient } from '@/hooks/useApiClient.js';
 import { ApiClientError } from '@/services/apiErrors.js';
-import { readGroupedPublicationEvidence } from '@/services/executionOrigin.js';
+import { getComputedManifest, readGroupedPublicationEvidence, readPublicationEvidence } from '@/services/executionOrigin.js';
+import { verifyOutputManifest } from '@/services/evidenceInspection.js';
 import { ErrorBanner } from '@/components/ErrorBanner.jsx';
 import { checkExperiment, checkMemberRun, EXPERIMENT_ID, groupDetailRequest, verifiedMember } from './experimentContract.js';
 import { GroupedRunContext, useExperiments, usePublicationIntegrityState } from './experimentContext.js';
@@ -49,10 +50,37 @@ function GroupedActivation({ location, children }) {
         const group = checkExperiment(result, experimentId, grant.group);
         const member = group.members[ordinal - 1];
         // Runs verifies the exact run response used for its summary.
-        const publication = member.result_state === 'VERIFIED' && location.pathname !== '/runs'
-          ? await integrity.verify(controller.signal, () => verifiedMember(client, group, member, controller.signal))
-          : null;
-        if (!controller.signal.aborted) setOutcome({ grant, attempt, group, member, publication });
+        let publication = null;
+        let inputInspection = null;
+        if (member.result_state === 'VERIFIED' && location.pathname !== '/runs') {
+          const { signal } = controller;
+          let view;
+          try {
+            publication = await integrity.verify(signal, async () => {
+              if (location.pathname !== '/evidence') return verifiedMember(client, group, member, signal);
+              view = checkMemberRun(await client.getRun(member.run_id, { signal }), group, member);
+              const manifest = getComputedManifest(view);
+              if (!manifest) {
+                throw new ApiClientError({ code: 'PUBLICATION_EVIDENCE_UNAVAILABLE',
+                  message: 'The run lacks a verifiable output manifest reference.' });
+              }
+              const evidenceItems = await readPublicationEvidence(client, view, signal, { inspection: true });
+              try {
+                await verifyOutputManifest(view.run, manifest);
+              } catch (error) {
+                if (error.code === 'PUBLICATION_EVIDENCE_UNAVAILABLE') {
+                  error.inputEvidence = evidenceItems.filter(({ kind }) => kind === 'INPUT_MANIFEST');
+                }
+                throw error;
+              }
+              return { view, evidenceItems };
+            });
+          } catch (error) {
+            if (!error.inputEvidence || integrity.getState().error !== error) throw error;
+            inputInspection = { view, evidenceItems: error.inputEvidence, error, revision: integrity.getState().revision };
+          }
+        }
+        if (!controller.signal.aborted) setOutcome({ grant, attempt, group, member, publication, inputInspection });
       })
       .catch((error) => {
         if (controller.signal.aborted && controller.signal.reason !== 'experiment-timeout') return;
@@ -71,9 +99,11 @@ function GroupedActivation({ location, children }) {
 
   const current = grant && outcome?.grant === grant && outcome.attempt === attempt ? outcome : null;
   const member = current?.member;
-  const invalidated = current?.publication && current.publication.revision !== verificationState.revision;
+  const proof = current?.publication ?? current?.inputInspection;
+  const invalidated = proof && proof.revision !== verificationState.revision;
   const group = invalidated ? null : current?.group;
   const publication = invalidated ? null : current?.publication?.value;
+  const inputInspection = invalidated ? null : current?.inputInspection;
   const accessError = invalidated ? verificationState.error : outcome?.error;
   const scopedClient = useMemo(() => {
     if (!group) return client;
@@ -128,7 +158,8 @@ function GroupedActivation({ location, children }) {
 
   if (group) {
     return (
-      <GroupedRunContext.Provider value={{ selection: grant.selection, datasetId: group.manifest.dataset_id, publication }}>
+      <GroupedRunContext.Provider value={{ selection: grant.selection, datasetId: group.manifest.dataset_id,
+        publication, inputInspection }}>
         <ApiClientContext.Provider value={{ ...api, client: scopedClient }}>
           <nav className="panel row-wrap" aria-label="Experiment member">
             <span>Experiment member {member.ordinal}</span>

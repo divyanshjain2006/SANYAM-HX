@@ -259,6 +259,13 @@ it('keeps discovery lineage through polling and Evidence/Explorer links but reti
   const user = userEvent.setup();
   const fetch = setup('/runs', url => {
     if (url.pathname === '/api/v1/runs') return json(firstPage());
+    const selected = firstPage().items[0];
+    if (decodeURIComponent(url.pathname) === `/api/v1/runs/${selected.run_id}`) {
+      const body = fixture('run_completed').response.body;
+      body.dataset_id = selected.dataset_id;
+      body.run.run_id = selected.run_id;
+      return json(body);
+    }
   });
   await startSearch(user);
   await user.click(rowButtons()[0]);

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRunSelection } from '@/hooks/useRunSelection.js';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { createLatestRequestGuard } from '@/services/apiClient.js';
-import { isAbortError } from '@/services/apiErrors.js';
+import { ApiClientError, isAbortError } from '@/services/apiErrors.js';
 import { parseBboxInput } from '@/maps/coordinates.js';
 import { ObservationMap } from '@/maps/ObservationMap.jsx';
 import { ObservationInspector } from '@/features/explorer/ObservationInspector.jsx';
@@ -208,7 +208,7 @@ export function ExplorerPage() {
       .getDataset(activeDatasetId, { signal: controller.signal })
       .then((detail) => {
         if (active && !controller.signal.aborted) {
-          setDatasetDetailState({ scopeKey: targetScope, detail });
+          setDatasetDetailState({ scopeKey: targetScope, detail: detail.item.id === activeDatasetId ? detail : null });
         }
       })
       .catch(() => {
@@ -368,6 +368,13 @@ export function ExplorerPage() {
       .getObservation(selectedObsId, activeDatasetId, { signal: controller.signal })
       .then((detail) => {
         if (!active || controller.signal.aborted) return;
+        if (detail.observation.observation_id !== selectedObsId ||
+            detail.source_record.record_id !== detail.observation.source_record_id ||
+            (detail.geometry && detail.geometry.observation_id !== selectedObsId)) {
+          throw new ApiClientError({
+            code: 'OBSERVATION_IDENTITY_CONFLICT', message: 'Source detail does not match the selected observation.',
+          });
+        }
         setObsDetailState({
           scopeKey: targetScope,
           detail,

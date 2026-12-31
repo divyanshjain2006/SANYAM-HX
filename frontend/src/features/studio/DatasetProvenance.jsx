@@ -79,8 +79,8 @@ function DatasetDetail({ client, dataset, scenario }) {
       ) : null}
       <dl className="kv-list">
         <dt>Dataset revision</dt><dd><Identifier value={published.id} label="Dataset revision ID" /></dd>
-        <dt>Manifest reference</dt><dd>{published.manifest.ref}</dd>
-        <dt>Manifest SHA-256</dt><dd className="mono">{published.manifest.sha256}</dd>
+        <dt>Dataset manifest reference</dt><dd>{published.manifest.ref}</dd>
+        <dt>Dataset manifest SHA-256</dt><dd className="mono">{published.manifest.sha256}</dd>
         <dt>Coverage note</dt><dd>{published.source_coverage_note ?? 'Unavailable'}</dd>
       </dl>
       <ScientificNoticeList notices={current?.detail?.warnings} title="Dataset detail warnings" />

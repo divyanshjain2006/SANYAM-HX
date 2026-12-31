@@ -29,9 +29,9 @@ export function HistoricalActivityPage() {
         <h2>Historical Fire Activity</h2>
         <p>Review what a coverage-qualified calendar would need before comparing daily detections or fire radiative power.</p>
       </div>
-      <div className="notice-box notice-box--info" role="note">
+      <div className="notice-box notice-box--info" role="note" id="calendar-policy">
         API v1 does not publish historical aggregates or coverage for a chosen region and day.
-        The calendar is a planning view. A dash means data is unavailable for that day.
+        The calendar is a planning view. Each day shows the availability of activity data.
       </div>
       <div className="history-layout">
         <section className="panel stack-sm" aria-labelledby="activity-calendar-heading">
@@ -52,7 +52,7 @@ export function HistoricalActivityPage() {
             </div>
           </fieldset>
           {calendar ? (
-            <table className="activity-calendar">
+            <table className="activity-calendar" aria-describedby="calendar-policy">
               <caption>{calendar.label} · UTC</caption>
               <thead><tr>{weekdayLabels.map((day) => <th key={day} scope="col">{day}</th>)}</tr></thead>
               <tbody>
@@ -62,7 +62,7 @@ export function HistoricalActivityPage() {
                       <td key={weekdayLabels[index]}>
                         {day !== null && (
                           <>
-                            <span>{day}</span>
+                            <time dateTime={`${month}-${String(day).padStart(2, '0')}`}>{day}</time>
                             <span className="calendar-unavailable" aria-hidden="true">—</span>
                             <span className="visually-hidden">Activity data unavailable</span>
                           </>

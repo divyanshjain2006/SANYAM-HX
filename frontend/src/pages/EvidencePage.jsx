@@ -1,6 +1,6 @@
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
 import { isAbortError } from '@/services/apiErrors.js';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
@@ -12,9 +12,14 @@ import { useRunSelection } from '@/hooks/useRunSelection.js';
 import { Identifier } from '@/components/Identifier.jsx';
 import { RunExecutionOrigin } from '@/components/RunExecutionOrigin.jsx';
 import { useGroupedRun } from '@/features/experiments/experimentContext.js';
+import { inspectEvidence } from '@/services/evidenceInspection.js';
+import { VerifiedArtifact } from '@/components/VerifiedArtifact.jsx';
 
 export function EvidencePage() {
-  const { client, isSynthetic, scenarioId } = useApiClient();
+  const { client, isSynthetic, scenarioId, transportScopeKey, refreshEpoch,
+    systemStatus, discovery, evidenceDeclarations } = useApiClient();
+  const grouped = useGroupedRun();
+  const location = useLocation();
   const { runId: activeRunId, draftId, blocked, isGrouped, wantsExample, exampleLoading,
     exampleAvailable, selectRun, discoveryId, linkTo } = useRunSelection();
   const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
@@ -77,9 +82,17 @@ export function EvidencePage() {
         </div>
       ) : null}
 
-      {activeRunId ? (
+      {activeRunId && systemStatus.error ? (
+        <ErrorBanner error={systemStatus.error} contextLabel="Evidence access could not be confirmed" />
+      ) : null}
+      {activeRunId && !systemStatus.error ? (
         <EvidenceRecords
-          key={JSON.stringify([client.scopeKey, isSynthetic ? scenarioId : null, activeRunId, discoveryId, reload])}
+          key={JSON.stringify([transportScopeKey, isSynthetic ? scenarioId : null, activeRunId, discoveryId,
+            refreshEpoch, reload, location.key])}
+          ledger={evidenceDeclarations}
+          ledgerKey={JSON.stringify([client.scopeKey, isSynthetic ? scenarioId : null, activeRunId])}
+          grouped={grouped}
+          datasetId={grouped?.datasetId ?? (discoveryId ? discovery?.datasetId : undefined)}
           client={client}
           activeRunId={activeRunId}
           isSynthetic={isSynthetic}
@@ -91,51 +104,75 @@ export function EvidencePage() {
   );
 }
 
-function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }) {
-  const publication = useGroupedRun()?.publication;
-  const [effective, setEffective] = useState({ loading: true, error: null, runView: null });
+function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, datasetId,
+  grouped, ledger, ledgerKey }) {
+  const [result, setResult] = useState(null);
+  const [copyStatus, setCopyStatus] = useState(null);
+  const inspection = useRef(null);
+  const lastCopy = useRef(null);
+  const publication = grouped?.publication;
+  const inputInspection = grouped?.inputInspection;
+  const groupSelection = grouped?.selection;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const integrity = client.publicationIntegrity;
+    const revision = integrity?.getState().revision;
+    const attempt = { client, groupSelection, publication, inputInspection, datasetId };
+    inspection.current = attempt;
+    const isCurrent = () => inspection.current === attempt && !controller.signal.aborted &&
+      (!integrity || integrity.getState().revision === revision);
 
-    Promise.all([
-      client.getRun(activeRunId, options),
-      publication ? { items: publication.evidenceItems, next_cursor: null } : client.listEvidence(activeRunId, {}, options),
-      client.listExports(activeRunId, {}, options),
-    ])
-      .then(([runView, evidence, exports]) => {
-        if (controller.signal.aborted) return;
-        setEffective({
-          loading: false,
-          error: null,
-          runView,
-          evidenceItems: evidence.items || [],
-          evidenceCursor: evidence.next_cursor,
-          exportItems: exports.items || [],
-          exportCursor: exports.next_cursor,
-        });
-      })
-      .catch((error) => {
-        if (controller.signal.aborted || isAbortError(error)) return;
-        setEffective({ loading: false, error, runView: null });
-        controller.abort();
-      });
+    inspectEvidence({
+      client, runId: activeRunId, datasetId, ledger, ledgerKey, signal: controller.signal, isCurrent,
+      grouped: groupSelection ? { publication, inputInspection } : null,
+    }).then((snapshot) => {
+      if (isCurrent() && snapshot) setResult({ attempt, isCurrent, snapshot });
+    }).catch((error) => {
+      if (isCurrent() && !isAbortError(error)) setResult({ attempt, isCurrent, error });
+    });
+    return () => {
+      inspection.current = null;
+      controller.abort();
+    };
+  }, [client, activeRunId, datasetId, ledger, ledgerKey, groupSelection, publication, inputInspection]);
 
-    return () => controller.abort();
-  }, [client, activeRunId, publication]);
+  const current = result?.attempt.client === client &&
+    result.attempt.groupSelection === groupSelection &&
+    result.attempt.publication === publication && result.attempt.inputInspection === inputInspection &&
+    result.attempt.datasetId === datasetId &&
+    result.isCurrent() ? result : null;
+  const effective = current?.snapshot;
+  const run = effective?.view.run;
+  const copy = effective?.canCopy ? async (text) => {
+    if (!current.isCurrent()) return;
+    const activation = {};
+    lastCopy.current = activation;
+    setCopyStatus(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (current.isCurrent() && lastCopy.current === activation) setCopyStatus({ current, message: 'Copied.' });
+    } catch {
+      if (current.isCurrent() && lastCopy.current === activation) {
+        setCopyStatus({ current, fallback: text, message: 'Clipboard unavailable. Select the verified text to copy it.' });
+      }
+    }
+  } : null;
 
   return (
     <>
-      {effective.error ? (
-        <ErrorBanner error={effective.error} contextLabel="Failed to load evidence or export metadata" />
+      {current?.error ? (
+        <>
+          {current.error.incompleteEvidence ? <PartialPageNotice cursor collection="Evidence references" /> : null}
+          <ErrorBanner error={current.error} contextLabel="Failed to load evidence or export metadata" />
+        </>
       ) : null}
 
-      {effective.loading ? (
+      {!current ? (
         <p role="status" className="field__hint">Loading provenance and export metadata…</p>
       ) : null}
 
-      {effective.runView ? (
+      {effective ? (
         <>
           <div className="row-wrap">
             <Link {...(isExample ? { to: `/runs?${EXAMPLE_RUN_QUERY}` }
@@ -143,50 +180,71 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
             <Link {...linkTo('/explorer')} className="btn btn--sm">
               Inspect observations and geometry
             </Link>
-            {isExample && effective.runView.run.data_origin === 'SYNTHETIC' ? (
+            {isExample && run.data_origin === 'SYNTHETIC' ? (
               <span className="field__hint">Read-only evidence and export metadata for the synthetic demonstration.</span>
             ) : null}
           </div>
-          <RunExecutionOrigin runView={effective.runView} evidenceItems={effective.evidenceItems}
-            builtInMock={isSynthetic} unavailable={effective.runView.run.run_id !== activeRunId} />
-          <ScientificNoticeList notices={effective.runView.warnings} title="Run provenance warnings" />
+          <RunExecutionOrigin runView={effective.view} evidenceItems={effective.evidenceItems}
+            builtInMock={isSynthetic && effective.canShowOutputs}
+            unavailable={Boolean(effective.publicationError)} />
+          {effective.publicationError ? (
+            <ErrorBanner error={effective.publicationError} contextLabel="Published output verification unavailable" />
+          ) : null}
+          <ScientificNoticeList notices={effective.view.warnings} title="Run provenance warnings" />
 
-          <div className="grid-2">
+          {copyStatus?.current === current ? (
+            <div className="stack-sm">
+              <p role="status" className="field__hint">{copyStatus.message}</p>
+              {copyStatus.fallback ? (
+                <label className="field">Verified text for manual copy
+                  <input className="mono" type="text" readOnly value={copyStatus.fallback}
+                    onFocus={(event) => event.currentTarget.select()} />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="grid-2 evidence-layout">
             <section className="panel stack-sm" aria-labelledby="provenance-heading">
               <div className="panel__header">
                 <h3 id="provenance-heading" className="panel__title">
                   Scientific Provenance &amp; Manifests
                 </h3>
-                <StatusBadge status={effective.runView.run.data_origin} />
+                <StatusBadge status={run.data_origin} />
               </div>
 
               <dl className="kv-list">
                 <dt>Run ID</dt>
-                <dd><Identifier value={effective.runView.run.run_id} label="Run ID" /></dd>
+                <dd><Identifier value={run.run_id} label="Run ID" /></dd>
                 <dt>Recipe ID</dt>
-                <dd><Identifier value={effective.runView.run.recipe_id} label="Recipe ID" /></dd>
+                <dd><Identifier value={run.recipe_id} label="Recipe ID" /></dd>
                 <dt>Config ID</dt>
-                <dd><Identifier value={effective.runView.run.config_id} label="Config ID" /></dd>
+                <dd><Identifier value={run.config_id} label="Config ID" /></dd>
+                <dt>Dataset revision</dt>
+                <dd><Identifier value={effective.view.dataset_id} label="Dataset revision ID" /></dd>
+                <dt>Run status</dt>
+                <dd><StatusBadge status={run.status} /></dd>
                 <dt>Schema Version</dt>
-                <dd className="mono">{effective.runView.run.schema_version}</dd>
-                <dt>Manifest</dt>
-                <dd className="mono">
-                  {effective.runView.run.manifest.ref}
-                  <div className="field__hint">sha256: {effective.runView.run.manifest.sha256}</div>
-                </dd>
+                <dd className="mono">{run.schema_version}</dd>
+                <dt>Declared run manifest</dt>
+                <dd><VerifiedArtifact artifact={effective.visibleManifest} label="run manifest" /></dd>
                 <dt>Source Commit</dt>
                 <dd className="mono">
-                  {effective.runView.run.source_commit ||
-                    `null (${effective.runView.run.missing_reasons?.['/source_commit'] || 'NOT_APPLICABLE'})`}
+                  {run.source_commit ||
+                    `null (${run.missing_reasons?.['/source_commit'] || 'NOT_APPLICABLE'})`}
                 </dd>
+                <dt>Created</dt>
+                <dd><time dateTime={run.created_at}>{run.created_at}</time></dd>
+                <dt>Dependency versions</dt>
+                <dd>{run.dependency_versions && Object.keys(run.dependency_versions).length
+                  ? JSON.stringify(run.dependency_versions) : 'Unavailable'}</dd>
                 <dt>Algorithm Versions</dt>
-                <dd className="mono">{JSON.stringify(effective.runView.run.algorithm_versions)}</dd>
+                <dd className="mono">{JSON.stringify(run.algorithm_versions)}</dd>
               </dl>
 
               <div>
-                <strong>Input Artifacts ({effective.runView.run.inputs.length})</strong>
+                <strong>Declared Input Artifacts ({effective.visibleInputs.length})</strong>
                 <ul style={{ margin: '6px 0 0 0', paddingLeft: '18px' }}>
-                  {effective.runView.run.inputs.map((inp) => (
+                  {effective.visibleInputs.map((inp) => (
                     <li key={inp.ref} className="mono">
                       {inp.ref} — sha256: {inp.sha256}
                     </li>
@@ -194,13 +252,14 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
                 </ul>
               </div>
 
-              <div>
-                <strong>Output Artifacts ({effective.runView.run.outputs.length})</strong>
-                {effective.runView.run.outputs.length === 0 ? (
-                  <div className="field__hint">No output artifacts published.</div>
+              {effective.canShowOutputs ? <div>
+                <strong>Output Artifacts ({effective.visibleOutputs.length})</strong>
+                {effective.visibleOutputs.length === 0 ? (
+                  <div className="field__hint">{run.outputs.length
+                    ? 'Output artifact verification unavailable.' : 'No output artifacts published.'}</div>
                 ) : (
                   <ul style={{ margin: '6px 0 0 0', paddingLeft: '18px' }}>
-                    {effective.runView.run.outputs.map((out) => (
+                    {effective.visibleOutputs.map((out) => (
                       <li key={out.ref} className="mono">
                         {out.ref} — sha256: {out.sha256}
                       </li>
@@ -208,12 +267,13 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
                   </ul>
                 )}
               </div>
+              : <p className="field__hint">Published output details unavailable.</p>}
 
-              {effective.runView.run.limitations?.length > 0 ? (
+              {run.limitations?.length > 0 ? (
                 <div className="notice-box notice-box--warn">
                   <strong>Recorded Run Limitations:</strong>
                   <ul style={{ margin: '4px 0 0 0', paddingLeft: '18px' }}>
-                    {effective.runView.run.limitations.map((lim, i) => (
+                    {run.limitations.map((lim, i) => (
                       <li key={i}>{lim}</li>
                     ))}
                   </ul>
@@ -231,24 +291,24 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
               {effective.evidenceItems.length === 0 ? (
                 <p className="field__hint">No evidence records returned.</p>
               ) : (
-                <div className="stack-sm">
-                  {effective.evidenceItems.map((ev) => (
-                    <div key={ev.id} className="panel panel--elevated stack-sm">
-                      <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-                        <strong className="mono">{ev.id}</strong>
-                        <StatusBadge status="SOFTWARE_TESTED" label={ev.kind} />
-                      </div>
-                      <div>{ev.description}</div>
-                      <dl className="kv-list">
-                        <dt>Artifact Ref</dt>
-                        <dd className="mono">{ev.artifact.ref}</dd>
-                        <dt>Artifact SHA-256</dt>
-                        <dd className="mono">{ev.artifact.sha256}</dd>
-                        <dt>Data Origin</dt>
-                        <dd>{ev.data_origin}</dd>
-                      </dl>
-                    </div>
-                  ))}
+                <div className="table-wrap" role="region" aria-label="Evidence records table" tabIndex={0}>
+                  <table>
+                    <caption className="visually-hidden">Evidence records for this run</caption>
+                    <thead><tr><th scope="col">Record and origin</th><th scope="col">Artifact metadata</th></tr></thead>
+                    <tbody>
+                      {effective.evidenceItems.map((row) => (
+                        <tr key={row.id}>
+                          <th scope="row">
+                            {row.artifact ? <div className="mono">{row.id}</div> : null}
+                            <div>{row.kind}</div>
+                            <StatusBadge status={row.data_origin} />
+                            {row.artifact ? <p>{row.description}</p> : null}
+                          </th>
+                          <td><VerifiedArtifact artifact={row.artifact} label={row.id} copy={copy} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </section>
@@ -263,40 +323,41 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo }
             </div>
 
             <PartialPageNotice cursor={effective.exportCursor} collection="Export metadata" />
+            {grouped ? <p className="field__hint">Export metadata is unavailable in this grouped view.</p> : null}
             <div className="notice-box notice-box--info" style={{ fontSize: '0.84rem' }}>
               <strong>Export policy:</strong> Actual export file generation and artifact downloads
               require a separate approved export delivery contract. Only metadata statuses are exposed
               here.
             </div>
 
-            <div className="table-wrap">
+            <div className="table-wrap" role="region" aria-label="Export metadata table" tabIndex={0}>
               <table>
+                <caption className="visually-hidden">Declared export format metadata</caption>
                 <thead>
                   <tr>
-                    <th>Format</th>
-                    <th>Status</th>
-                    <th>Media Type / CRS</th>
-                    <th>Artifact</th>
-                    <th>Unit Note</th>
-                    <th>Limitations</th>
+                    <th scope="col">Format</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Media Type / CRS</th>
+                    <th scope="col">Artifact</th>
+                    <th scope="col">Unit Note</th>
+                    <th scope="col">Limitations</th>
                   </tr>
                 </thead>
                 <tbody>
                   {effective.exportItems.map((exp) => (
                     <tr key={exp.format}>
-                      <td className="mono">
-                        <strong>{exp.format}</strong>
-                      </td>
+                      <th scope="row">
+                        <div className="mono">{exp.format}</div>
+                        <div className="field__hint">Schema {exp.schema_version}</div>
+                      </th>
                       <td>
-                        <StatusBadge status={exp.status} />
+                        <StatusBadge status={exp.status} label={exp.status === 'AVAILABLE' ? 'Metadata available' : undefined} />
                       </td>
                       <td className="mono">
-                        {exp.media_type || 'null'} / {exp.crs || 'null'}
+                        {exp.media_type ?? 'Unavailable'} / {exp.crs ?? 'Unavailable'}
                       </td>
                       <td className="mono">
-                        {exp.artifact
-                          ? `${exp.artifact.ref} (${exp.artifact.sha256})`
-                          : 'null (unavailable)'}
+                        <VerifiedArtifact artifact={exp.artifact} label={`${exp.format} export`} copy={copy} />
                       </td>
                       <td>{exp.unit_note}</td>
                       <td>{exp.limitations.join('; ')}</td>
