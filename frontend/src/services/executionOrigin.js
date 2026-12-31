@@ -36,70 +36,135 @@ export function hasPublicationEvidence(runView, evidenceItems) {
     item.artifact.ref === manifest.ref && item.artifact.sha256 === manifest.sha256));
 }
 
-export async function readPublicationEvidence(client, runView, signal, { complete = false } = {}) {
+export async function readPublicationEvidence(client, runView, signal, {
+  complete = false, inspection = false,
+} = {}) {
   const manifest = getComputedManifest(runView);
+  const unavailable = (message) => new ApiClientError({ code: 'PUBLICATION_EVIDENCE_UNAVAILABLE', message });
+  const invalidIdentity = (message) => new ApiClientError({
+    code: inspection ? 'EVIDENCE_IDENTITY_CONFLICT' : 'PUBLICATION_EVIDENCE_UNAVAILABLE',
+    message,
+  });
 
-  function unavailable(message) {
-    return new ApiClientError({ code: 'PUBLICATION_EVIDENCE_UNAVAILABLE', message });
+  function incompleteEvidence(message) {
+    const error = invalidIdentity(message);
+    if (inspection) error.incompleteEvidence = true;
+    return error;
   }
 
-  if (!manifest) throw unavailable('The run lacks a verifiable output manifest reference.');
+  if (!manifest && !inspection) throw unavailable('The run lacks a verifiable output manifest reference.');
 
   const { run_id, data_origin, inputs, outputs } = runView.run;
   const seenCursors = new Set();
   const evidenceById = new Map();
   const artifactDigests = new Map();
+  const inputRefs = new Set([runView.run.manifest, ...inputs].map(({ ref }) => ref));
+  let outputError = null;
   let foundManifest = false;
   let cursor = null;
 
-  function reconcileArtifact({ ref, sha256 }) {
-    if (artifactDigests.has(ref) && artifactDigests.get(ref) !== sha256) {
-      throw unavailable('Publication evidence contains conflicting artifact digests.');
-    }
-    artifactDigests.set(ref, sha256);
+  function conflictsWithArtifact({ ref, sha256 }) {
+    return artifactDigests.has(ref) && artifactDigests.get(ref) !== sha256;
   }
 
-  [runView.run.manifest, ...inputs, ...outputs].forEach(reconcileArtifact);
+  function reconcileArtifact(artifact) {
+    if (conflictsWithArtifact(artifact)) {
+      throw invalidIdentity('Publication evidence contains conflicting artifact digests.');
+    }
+    artifactDigests.set(artifact.ref, artifact.sha256);
+  }
+
+  function hasOutputIdentityConflict(item) {
+    const previous = evidenceById.get(item.id);
+    if (!previous) {
+      evidenceById.set(item.id, item);
+      return;
+    }
+
+    let conflict;
+    if (previous.kind !== item.kind || previous.description !== item.description ||
+        previous.artifact.ref !== item.artifact.ref) {
+      conflict = 'Publication evidence contains conflicting records for the same ID.';
+    } else if (previous.artifact.sha256 !== item.artifact.sha256) {
+      conflict = 'An artifact digest conflicts with the previous record for the same ID.';
+    }
+    if (!conflict) return;
+
+    if (inspection && previous.kind === 'OUTPUT_MANIFEST' && item.kind === 'OUTPUT_MANIFEST') {
+      // Keep the ID for subsequent cross-role checks. Only the publication proof has failed.
+      outputError = unavailable(conflict);
+      return true;
+    }
+    throw invalidIdentity(conflict);
+  }
+
+  [runView.run.manifest, ...inputs].forEach(reconcileArtifact);
+  if (manifest) {
+    for (const artifact of outputs) {
+      if (inspection && inputRefs.has(artifact.ref)) {
+        outputError ??= unavailable('An output declaration reuses an input reference.');
+      } else if (inspection && conflictsWithArtifact(artifact)) {
+        outputError ??= unavailable('Publication evidence contains conflicting artifact digests.');
+      } else {
+        reconcileArtifact(artifact);
+      }
+    }
+  }
 
   for (let index = 0; index < MAX_EVIDENCE_PAGES; index += 1) {
     signal.throwIfAborted();
     const page = await client.listEvidence(run_id, cursor ? { cursor } : {}, { signal });
     signal.throwIfAborted();
     if (!validateOperationResponse('listEvidence', 200, page).valid) {
-      throw unavailable('A publication evidence page did not match the API contract.');
+      throw invalidIdentity('A publication evidence page did not match the API contract.');
     }
     const next = page.next_cursor;
     if (next !== null && seenCursors.has(next)) {
-      throw unavailable('Publication evidence contains a repeated continuation cursor.');
+      throw incompleteEvidence('Publication evidence contains a repeated continuation cursor.');
     }
 
     for (const item of page.items) {
       if (item.run_id !== run_id || item.data_origin !== data_origin) {
-        throw unavailable('A publication evidence page conflicts with the selected run.');
+        throw invalidIdentity('An evidence record belongs to another run or origin.');
       }
-      if (item.kind === 'OUTPUT_MANIFEST') {
+      // Record identity includes every role, even an output claim that publication verification will discard.
+      if (hasOutputIdentityConflict(item)) continue;
+
+      if (item.kind === 'OUTPUT_MANIFEST' && manifest) {
+        if (inspection && inputRefs.has(item.artifact.ref)) {
+          outputError ??= unavailable('An output declaration reuses an input reference.');
+          continue;
+        }
         if (item.artifact.ref !== manifest.ref || item.artifact.sha256 !== manifest.sha256) {
-          throw unavailable('Publication evidence conflicts with the run output manifest.');
+          const error = unavailable('Publication evidence conflicts with the run output manifest.');
+          if (!inspection) throw error;
+          outputError = error;
+          continue;
         }
         foundManifest = true;
       }
-      reconcileArtifact(item.artifact);
-      const previous = evidenceById.get(item.id);
-      if (previous) {
-        if (previous.kind !== item.kind || previous.description !== item.description ||
-            previous.artifact.ref !== item.artifact.ref) {
-          throw unavailable('Publication evidence contains conflicting records for the same ID.');
-        }
-      } else {
-        evidenceById.set(item.id, item);
+
+      if (!inspection || (manifest && (item.kind === 'INPUT_MANIFEST' || item.kind === 'OUTPUT_MANIFEST'))) {
+        reconcileArtifact(item.artifact);
+      } else if (manifest && !inputRefs.has(item.artifact.ref) && conflictsWithArtifact(item.artifact)) {
+        outputError ??= unavailable('Publication evidence contains conflicting artifact digests.');
       }
     }
-    if (foundManifest && (!complete || next === null)) return [...evidenceById.values()];
-    if (next === null) break;
+    if (next === null) {
+      const records = [...evidenceById.values()];
+      if (!outputError && (foundManifest || !manifest)) return records;
+      const error = outputError
+        ?? unavailable('A matching output manifest was unavailable within the publication evidence pages.');
+      if (inspection) error.inputEvidence = records.filter(({ kind }) => kind === 'INPUT_MANIFEST');
+      throw error;
+    }
+    if (foundManifest && !complete && !inspection) return [...evidenceById.values()];
     seenCursors.add(next);
     cursor = next;
   }
-  if (foundManifest) throw unavailable('The evidence snapshot is incomplete at the 16-page verification limit.');
+  if (inspection || foundManifest) {
+    throw incompleteEvidence('The evidence snapshot is incomplete at the 16-page verification limit.');
+  }
   throw unavailable('A matching output manifest was unavailable within the publication evidence pages.');
 }
 

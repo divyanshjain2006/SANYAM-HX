@@ -1,0 +1,22 @@
+{
+  "accepted_main": "65ced1edead436244a1262c110abbb039877376a",
+  "variants": [
+    {"id":"F10.1-evidence","source":"evidence","checks":["selectedRun","selectedOrigin","selectedInput"]},
+    {"id":"F10.1-exports","source":"exports","checks":["selectedRun","selectedOrigin","selectedConfig","artifactAbsent"]},
+    {"id":"F10.2-other-run","source":"evidence","replace":{"/items/0/run_id":"run:00000000-0000-4000-8000-000000000099"},"checks":["foreignRun","selectedOrigin"]},
+    {"id":"F10.2-wrong-origin","source":"evidence","replace":{"/items/0/data_origin":"REAL"},"checks":["selectedRun","foreignOrigin"]},
+    {"id":"F10.3-other-run","source":"availableExport","replace":{"/items/0/run_id":"run:00000000-0000-4000-8000-000000000099"},"checks":["foreignRun","selectedOutput"]},
+    {"id":"F10.3-wrong-config","source":"availableExport","replace":{"/items/0/config_id":"config:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"checks":["foreignConfig","selectedOutput"]},
+    {"id":"F10.3-wrong-origin","source":"availableExport","replace":{"/items/0/data_origin":"REAL"},"checks":["foreignOrigin","selectedOutput"]},
+    {"id":"F10.4-input-conflict","source":"evidence","replace":{"/items/0/artifact/sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"checks":["selectedRun","declaredInputConflict"]},
+    {"id":"F10.4-output-good","source":"groupedEvidence","item":1,"checks":["selectedComputedManifest"]},
+    {"id":"F10.4-output-conflict","source":"groupedEvidence","item":1,"replace":{"/items/1/artifact/sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"checks":["declaredComputedConflict"]},
+    {"id":"F10.5-wrong-run-view","source":"run","replace":{"/run/run_id":"run:00000000-0000-4000-8000-000000000099"},"checks":["foreignRun"]},
+    {"id":"F10.5-wrong-dataset","source":"run","replace":{"/dataset_id":"dataset:foreign-synthetic"},"checks":["foreignDataset"]},
+    {"id":"F10.5-wrong-input-ref","source":"evidence","replace":{"/items/0/artifact/ref":"fixture:other-input-manifest"},"checks":["unboundArtifact"]},
+    {"id":"F10.6-unbound-export","source":"availableExport","replace":{"/items/0/artifact/ref":"fixture:unbound-export"},"checks":["selectedRun","selectedOrigin","selectedConfig","unboundArtifact"]},
+    {"id":"F10.6-output-conflict","source":"availableExport","replace":{"/items/0/artifact/sha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"checks":["declaredOutputConflict"]},
+    {"id":"F10.6-duplicate-conflict","source":"duplicateConflict","checks":["selectedOutput","duplicateConflict"]},
+    {"id":"F10.7-fresh-export","source":"availableExport","checks":["selectedRun","selectedOrigin","selectedConfig","selectedOutput"]}
+  ]
+}

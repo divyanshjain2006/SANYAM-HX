@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -829,8 +830,12 @@ function memberPublication(alternate = false) {
   const view = copy(members['11'].run);
   const evidenceItems = copy(members['11'].evidence).items;
   if (alternate) {
-    view.run.outputs.find(({ ref }) => ref.endsWith(':output-manifest')).sha256 = 'f'.repeat(64);
-    evidenceItems.find(({ kind }) => kind === 'OUTPUT_MANIFEST').artifact.sha256 = 'f'.repeat(64);
+    const manifest = view.run.outputs.find(({ ref }) => ref.endsWith(':output-manifest'));
+    const entries = view.run.outputs.filter((entry) => entry !== manifest);
+    entries.find(({ ref }) => ref.endsWith(':associations')).sha256 = 'f'.repeat(64);
+    const canonicalEntries = entries.map(({ ref, sha256 }) => ({ ref, sha256 }));
+    manifest.sha256 = createHash('sha256').update(JSON.stringify(canonicalEntries)).digest('hex');
+    evidenceItems.find(({ kind }) => kind === 'OUTPUT_MANIFEST').artifact.sha256 = manifest.sha256;
     view.summary.association_count = 17;
   }
   return { view, evidenceItems };
@@ -1023,7 +1028,8 @@ it.each([
     if (!cursor) return json({ items: variant === 'missing' ? [input] : [input, output], next_cursor: 'invalid-page-two' });
     if (variant === 'cursor cycle') return json({ items: [], next_cursor: cursor });
     if (variant === 'missing') return json({ items: [], next_cursor: null });
-    return json({ items: [{ ...output, artifact: { ...output.artifact, sha256: 'f'.repeat(64) } }], next_cursor: null });
+    return json({ items: [{ ...output, id: 'distinct-output-conflict',
+      artifact: { ...output.artifact, sha256: 'f'.repeat(64) } }], next_cursor: null });
   } });
   await enterGroupedRuns(user);
   await screen.findByTestId('run-summary');
@@ -1037,7 +1043,12 @@ it.each([
   for (const route of ['Evidence', 'Explorer']) {
     const start = reads;
     await user.click(memberNavLink(route));
-    await screen.findByText('Experiment member access is unavailable.');
+    if (route === 'Evidence' && ['later conflict', 'missing'].includes(variant)) {
+      expect(await screen.findByRole('button', { name: 'Copy input-manifest reference' })).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Copy output-manifest reference' })).not.toBeInTheDocument();
+    } else {
+      await screen.findByText('Experiment member access is unavailable.');
+    }
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(reads - start).toBe(readCount);
     await user.click(screen.getByRole('button', { name: 'History back' }));
@@ -1086,9 +1097,12 @@ it.each([
 it.each([
   ['conflicting output manifest on page one', 1, 'conflicts with the run output manifest'],
   ['conflicting later output manifest', 2, 'conflicts with the run output manifest'],
+  ['multiple output conflicts', 2, 'conflicts with the run output manifest'],
   ['conflicting later input digest', 2, 'conflicting artifact digests'],
   ['changed record with the same ID', 2, 'conflicting records for the same ID'],
   ['missing output manifest', 2, 'A matching output manifest was unavailable'],
+  ['output-only duplicate', 2, 'digest conflicts with the previous record for the same ID'],
+  ['output-only duplicate reversed', 2, 'digest conflicts with the previous record for the same ID'],
   ['repeated cursor', 2, 'repeated continuation cursor'],
   ['incomplete at the page bound', 16, 'incomplete at the 16-page verification limit'],
 ])('withholds grouped Evidence for %s', async (variant, expectedReads, message) => {
@@ -1102,6 +1116,17 @@ it.each([
     reads += 1;
     if (variant === 'conflicting output manifest on page one') {
       return json({ items: [input, output, conflictingOutput], next_cursor: null });
+    }
+    if (variant === 'multiple output conflicts') {
+      return reads === 1
+        ? json({ items: [{ ...output, id: 'input-alias', artifact: input.artifact }], next_cursor: 'multiply-conflicting' })
+        : json({ items: [conflictingOutput, input], next_cursor: null });
+    }
+    if (variant.startsWith('output-only duplicate')) {
+      const disputed = { ...conflictingOutput, id: output.id };
+      const [first, second] = variant.endsWith('reversed') ? [disputed, output] : [output, disputed];
+      return reads === 1 ? json({ items: [input, first], next_cursor: 'output-duplicate' })
+        : json({ items: [second], next_cursor: null });
     }
     if (variant === 'incomplete at the page bound') {
       return json({ items: reads === 1 ? [input, output] : [], next_cursor: 'evidence-next-' + reads });
@@ -1123,8 +1148,36 @@ it.each([
   await user.click(memberNavLink('Evidence'));
   expect(await screen.findByRole('alert')).toHaveTextContent(message);
   expect(screen.queryByText(/Verified ALG-01 computation/)).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: /Evidence References/ })).not.toBeInTheDocument();
+  if (['conflicting output manifest on page one', 'conflicting later output manifest',
+    'multiple output conflicts', 'missing output manifest', 'output-only duplicate',
+    'output-only duplicate reversed'].includes(variant)) {
+    expect(screen.getByRole('button', { name: 'Copy input-manifest reference' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Copy output-manifest reference' })).not.toBeInTheDocument();
+  } else {
+    expect(screen.queryByRole('heading', { name: /Evidence References/ })).not.toBeInTheDocument();
+  }
   expect(reads).toBe(expectedReads);
+});
+
+it.each([false, true])('withholds grouped copy for a cross-role evidence ID collision (reversed: %s)', async (reverse) => {
+  const user = userEvent.setup();
+  const [input, output] = evidenceResponse.items;
+  const duplicate = { ...output, id: input.id, artifact: { ...output.artifact, sha256: 'c'.repeat(64) } };
+  const [first, second] = reverse ? [duplicate, input] : [input, duplicate];
+  let inEvidence = false;
+  harness(studio, { respond: (target) => {
+    if (!inEvidence || target.pathname !== memberEvidencePath) return;
+    return target.searchParams.has('cursor') ? json({ items: [second], next_cursor: null })
+      : json({ items: [first], next_cursor: 'conflicting-id' });
+  } });
+  await enterGroupedRuns(user);
+  await screen.findByTestId('run-summary');
+  inEvidence = true;
+  await user.click(memberNavLink('Evidence'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('conflicting records for the same ID');
+  expect(screen.queryByText(input.artifact.ref)).not.toBeInTheDocument();
+  expect(screen.queryByText(input.artifact.sha256)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Copy .*manifest/ })).not.toBeInTheDocument();
 });
 
 it.each(['capability loss', 'endpoint change', 'history back'])('discards a held grouped Evidence page after %s', async (change) => {

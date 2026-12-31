@@ -1055,3 +1055,39 @@ main :is(input, select, textarea) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.evidence-layout > section,
+.history-layout > section,
+.explorer-workspace > section {
+  min-inline-size: 0;
+}
+
+.evidence-layout .mono,
+.artifact-value {
+  overflow-wrap: anywhere;
+}
+
+.artifact-values {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.artifact-values dt {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.artifact-values dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 6px;
+  margin: 0;
+}
+
+.artifact-value {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  user-select: text;
+}

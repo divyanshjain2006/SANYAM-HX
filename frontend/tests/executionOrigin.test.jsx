@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -101,9 +102,13 @@ it('blocks malformed JSON locally and leaves spoofed fields to strict server val
   expect(screen.queryByRole('button', { name: 'Submit Run', exact: true })).toBeNull();
 });
 
-const outputs = ['scientific-result', 'method-provenance', 'output-manifest'].map((kind) => ({
+const outputs = ['scientific-result', 'method-provenance'].map((kind) => ({
   ref: `${legacy.run.run_id}:${kind}`, sha256: 'a'.repeat(64),
 }));
+outputs.push({
+  ref: `${legacy.run.run_id}:output-manifest`,
+  sha256: createHash('sha256').update(JSON.stringify(outputs)).digest('hex'),
+});
 const computed = { ...legacy, configuration, run: { ...legacy.run, outputs,
   algorithm_versions: { HAVERSINE_BASELINE: 'alg-01-v1' },
   execution_parameters: { execution_origin_v1: 'ALG01_COMPUTED', publication_profile: 'verified-method' },

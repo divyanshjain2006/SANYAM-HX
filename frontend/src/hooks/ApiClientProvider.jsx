@@ -20,6 +20,7 @@ export function ApiClientProvider({
   const [discovery, setDiscovery] = useState(null);
   const [discoveryRevocation, setDiscoveryRevocation] = useState(null);
   const [verifiedDatasetRevisions] = useState(() => new Map());
+  const [evidenceDeclarations] = useState(() => new Map());
   const [appSession] = useState(() => generateIdempotencyKey('discovery'));
   const [submissionAttempts, setSubmissionAttempts] = useState(() => new Map());
   const [scenarioId, setScenarioId] = useState(initialScenario);
@@ -199,6 +200,7 @@ export function ApiClientProvider({
       revokeDiscovery,
       discoveryRevocationError,
       verifiedDatasetRevisions,
+      evidenceDeclarations,
       refreshEpoch,
       groupAuthorizationEpoch,
       switchMode,
@@ -220,6 +222,7 @@ export function ApiClientProvider({
       revokeDiscovery,
       discoveryRevocationError,
       verifiedDatasetRevisions,
+      evidenceDeclarations,
       refreshEpoch,
       groupAuthorizationEpoch,
       switchMode,

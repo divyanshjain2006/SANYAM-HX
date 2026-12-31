@@ -27,6 +27,9 @@ export function ObservationInspector({
     );
   }
 
+  const sourceMatches = detail && detail.observation.data_origin === observation.data_origin &&
+    detail.observation.descriptor_id === observation.descriptor_id &&
+    detail.source_record.record_id === observation.source_record_id;
   const acq = formatAcquisitionTime(observation.acquisition);
   const frp = formatFrpMeasurement(observation.native_measurements);
   const conf = formatNativeConfidence(
@@ -41,7 +44,8 @@ export function ObservationInspector({
           <InstrumentGlyph instrument={product?.instrument} platform={product?.platform} />
           <div className="row-wrap">
             <StatusBadge status={observation.data_origin} />
-            <StatusBadge status={product?.verification || 'SYNTHETIC'} />
+            {product?.verification ? <StatusBadge status={product.verification} />
+              : <span className="field__hint">Product verification unavailable</span>}
           </div>
         </div>
 
@@ -58,6 +62,7 @@ export function ObservationInspector({
             <span>{product?.processing_level || '—'}</span> ·{' '}
             <span>Mode: {product?.processing_mode || 'UNKNOWN'}</span>
             <div className="field__hint mono">{observation.descriptor_id}</div>
+            {product?.source_namespace ? <div className="field__hint">Source {product.source_namespace}</div> : null}
           </dd>
 
           <dt>Collection / Version</dt>
@@ -94,6 +99,12 @@ export function ObservationInspector({
 
           <dt>Temporal Support Interval</dt>
           <dd className="mono">{acq.intervalDisplay || 'Not specified'}</dd>
+
+          <dt>Ingestion time</dt>
+          <dd>{observation.ingested_at ? <time dateTime={observation.ingested_at}>{observation.ingested_at}</time> : 'Unavailable'}</dd>
+
+          <dt>Source availability time</dt>
+          <dd>{observation.available_at ? <time dateTime={observation.available_at}>{observation.available_at}</time> : 'Unavailable'}</dd>
 
           <dt>Time Provenance</dt>
           <dd>{acq.provenance || '—'}</dd>
@@ -204,13 +215,15 @@ export function ObservationInspector({
           </div>
         ) : null}
 
-        {detail ? (
+        {sourceMatches ? (
           <div className="stack-sm">
             <dl className="kv-list">
               <dt>Source Asset ID</dt>
               <dd className="mono">{detail.source_record.asset_id}</dd>
               <dt>Source Locator</dt>
-              <dd className="mono">{JSON.stringify(detail.source_record.locator)}</dd>
+              <dd className="mono">{detail.source_record.locator ? JSON.stringify(detail.source_record.locator) : 'Unavailable'}</dd>
+              <dt>Provider record ID</dt>
+              <dd className="mono">{detail.source_record.provider_record_id ?? 'Unavailable'}</dd>
               <dt>Verbatim Native Fields</dt>
               <dd className="mono">{JSON.stringify(detail.source_record.native_fields || {})}</dd>
               <dt>Selected Geometry</dt>
@@ -233,6 +246,9 @@ export function ObservationInspector({
             </dl>
             <ScientificNoticeList notices={detail.warnings} title="Observation detail warnings" />
           </div>
+        ) : null}
+        {detail && !sourceMatches ? (
+          <p role="status" className="field__hint">Source detail unavailable because its provenance conflicts with this observation.</p>
         ) : null}
       </div>
     </div>

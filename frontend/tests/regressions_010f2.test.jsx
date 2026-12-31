@@ -462,7 +462,7 @@ it('P2-03 marks all four affected collections as partial and scopes the notices 
     getRun: vi.fn(baseCheck),
     listAssociations: partial(original.listAssociations),
     listDispositions: partial(original.listDispositions),
-    listEvidence: partial(original.listEvidence),
+    listEvidence: (id, _query, options) => partial(original.listEvidence)(id, {}, options),
     listExports: partial(original.listExports),
   };
   const explorer = renderApp('/explorer', { customClient });
@@ -474,10 +474,19 @@ it('P2-03 marks all four affected collections as partial and scopes the notices 
   expect(screen.queryByText(/Observation dispositions are partial/)).toBeNull();
   explorer.unmount();
 
-  renderApp('/evidence', { customClient });
+  const incomplete = renderApp('/evidence', { customClient });
   expect(await screen.findByText(/Evidence references are partial/)).toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('repeated continuation cursor');
+  expect(screen.queryByRole('button', { name: /Copy .*manifest/ })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Processing Run ID'), { target: { value: 'run:missing' } });
+  fireEvent.click(button('Load Evidence & Exports'));
+  expect(screen.queryByText(/Evidence references are partial/)).toBeNull();
+  await screen.findByRole('alert');
+  incomplete.unmount();
+
+  renderApp('/evidence', { customClient: { ...customClient, listEvidence: original.listEvidence } });
+  expect(await screen.findByRole('heading', { name: /Evidence References \(1 loaded\)/ })).toBeInTheDocument();
   expect(screen.getByText(/Export metadata are partial/)).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Evidence References \(1 loaded\)/ })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Processing Run ID'), { target: { value: 'run:missing' } });
   fireEvent.click(button('Load Evidence & Exports'));
   expect(screen.queryByText(/Evidence references are partial/)).toBeNull();
