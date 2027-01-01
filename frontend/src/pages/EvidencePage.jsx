@@ -25,6 +25,12 @@ export function EvidencePage() {
   const isExample = exampleAvailable && activeRunId === EXAMPLE_RUN_ID;
 
   const [reload, setReload] = useState(0);
+  const runIdInput = useRef(null);
+
+  // Sync navigation drafts without replacing the focused input on submission.
+  useLayoutEffect(() => {
+    runIdInput.current.value = draftId;
+  }, [draftId]);
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -59,7 +65,7 @@ export function EvidencePage() {
               name="runId"
               type="text"
               className="mono"
-              key={draftId}
+              ref={runIdInput}
               defaultValue={draftId}
               placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx"
             />
@@ -143,6 +149,7 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, 
     result.attempt.datasetId === datasetId &&
     result.isCurrent() ? result : null;
   const effective = current?.snapshot;
+  const empty = effective?.evidenceItems.length === 0;
   const run = effective?.view.run;
   const copy = effective?.canCopy ? async (text) => {
     if (!current.isCurrent()) return;
@@ -168,9 +175,10 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, 
         </>
       ) : null}
 
-      {!current ? (
-        <p role="status" className="field__hint">Loading provenance and export metadata…</p>
-      ) : null}
+      <p role="status" className={current ? 'visually-hidden' : 'field__hint'}>
+        {!current ? 'Loading provenance and export metadata…' :
+          empty && !effective.publicationError ? 'Evidence inspection complete. No evidence records returned.' : null}
+      </p>
 
       {effective ? (
         <>
@@ -288,7 +296,7 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, 
                 </h3>
               </div>
               <PartialPageNotice cursor={effective.evidenceCursor} collection="Evidence references" />
-              {effective.evidenceItems.length === 0 ? (
+              {empty ? (
                 <p className="field__hint">No evidence records returned.</p>
               ) : (
                 <div className="table-wrap" role="region" aria-label="Evidence records table" tabIndex={0}>
