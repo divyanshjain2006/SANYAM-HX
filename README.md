@@ -50,6 +50,9 @@ alert. Package installation requires approved registry access; the default
 synthetic UI requires no live satellite credentials. See the
 [frontend guide](frontend/README.md) for exact testing and preview commands.
 
+To compute a new ALG-01 run on the six-observation synthetic fixture, use the
+[local computed demo](docs/architecture/alg01-local-demo.md).
+
 For independent Python contract validation, follow the
 [scientific core guide](backend/scientific_core/README.md), including the
 checkout-backed installation and `validate-synthetic` command. The project
@@ -128,14 +131,18 @@ On the configured Python 3.12 and Node.js 24 runtimes, install the isolated
 development locks and run the offline-capable suite from the repository root:
 
 ```sh
-python -m venv .venv
+python3.12 -m venv .venv
 .venv/bin/python -m pip --isolated install --only-binary=:all: --require-hashes -r backend/requirements/development.lock
+.venv/bin/python -B backend/scripts/install_scientific_core.py
+.venv/bin/python -I -B backend/scripts/install_scientific_core.py --check
 npm --prefix validation/contracts ci --include=dev --ignore-scripts --no-audit --no-fund
 bash backend/scripts/verify.sh
 ```
 
-Provisioning requires approved package access. The suite uses local synthetic
-fixtures and Git objects. On a reviewed committed revision and a host with an
+Use one virtual environment per checkout. After moving the checkout, rerun
+scientific-core registration. Provisioning requires approved package access.
+The suite uses local synthetic fixtures and Git objects. Some tests need
+ephemeral IPv4 loopback sockets for local fixtures. On a reviewed committed revision and a host with an
 ordinary Docker daemon, `bash backend/scripts/verify_offline.sh` provisions
 a Linux image and then tests it with OS-level network isolation. See the
 [verification policy](docs/requirements/testing-and-quality.md) and

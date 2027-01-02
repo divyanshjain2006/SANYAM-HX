@@ -1,10 +1,12 @@
-# Task 010B application backend
+# Local API v1 application backend
 
-Implementation is open for independent review. This is a local synthetic HTTP
-service for API v1. The [OpenAPI contract](../../contracts/api/v1/openapi.json)
-and [scientific schema](../../contracts/schemas/common_observation_0.1.0.schema.json)
-remain the authorities. The [decision record](../decisions/0004-local-synthetic-backend.md)
-describes storage, the owner-approved health amendment, and HTTP admission order.
+The [OpenAPI contract](../../contracts/api/v1/openapi.json) and
+[scientific schema](../../contracts/schemas/common_observation_0.1.0.schema.json)
+define the API and record formats. The original fixture profile and health
+contract are recorded in the [Task 010B decision](../decisions/0004-local-synthetic-backend.md).
+For opt-in computed runs, see the [local ALG-01 demo](alg01-local-demo.md).
+The [managed API-03 profile](../../deployment/api03/README.md) has its own
+operational qualification.
 
 ## Run locally
 
@@ -16,6 +18,8 @@ then install the hash-pinned application closure and start the service.
 python3.12 -m venv .venv
 .venv/bin/python -m pip --isolated install --index-url https://pypi.org/simple \
   --only-binary=:all: --require-hashes -r backend/requirements/application.lock
+.venv/bin/python -B backend/scripts/install_scientific_core.py
+.venv/bin/python -I -B backend/scripts/install_scientific_core.py --check
 .venv/bin/python -B -m backend.app
 ```
 
@@ -38,7 +42,7 @@ The same ID opens its evidence and export metadata.
 
 ## Application design
 
-- The FastAPI adapter registers the 16 method and path pairs from local
+- The FastAPI adapter registers the 20 method and path pairs from local
   OpenAPI, validates external input, and renders JSON responses. Its schema
   registry contains the approved API and common observation files and denies
   resolution outside that inventory. FastAPI's generated schema routes are
@@ -73,35 +77,36 @@ The same ID opens its evidence and export metadata.
 
 ## HTTP operation coverage
 
-| Method and path | State | Current behavior |
+| Method and path | Operation ID | Behavior |
 | --- | --- | --- |
-| GET /health | Implemented | Process liveness. The owner-approved contract declares 400 for invalid requests and 413 for oversize intake, in addition to 200 and 503. |
-| GET /api/v1/capabilities | Implemented | Synthetic HTTP profile and explicit disabled capabilities. |
-| GET /api/v1/products | Implemented | Two synthetic descriptors, sorted and pageable. |
-| GET /api/v1/datasets | Implemented | Immutable synthetic dataset revision. |
-| GET /api/v1/datasets/{id} | Implemented | Source manifest, geometry index, and coverage warning. |
-| GET /api/v1/observations | Implemented | Scoped filtering and keyset pagination. Native confidence returns `UNSUPPORTED_FILTER` because neither scheme is qualified. |
-| GET /api/v1/observations/{id} | Implemented | Immutable observation, source record and selected geometry or null. |
-| GET /api/v1/algorithms | Implemented | Approved metadata and parameter hints. Both methods report `NOT_IMPLEMENTED` for execution. |
-| GET /api/v1/presets | Implemented | The two approved experimental configuration fixtures. |
-| POST /api/v1/configurations/validate | Implemented | Schema, canonical ID, preset, product and geometry checks. An otherwise compatible baseline is `BLOCKED` at the execution gate. |
-| POST /api/v1/runs | Capability-blocked | Validates again, including the required idempotency header. An otherwise compatible request yields 409 `CAPABILITY_UNAVAILABLE`. |
-| GET /api/v1/runs/{id} | Synthetic-fixture-supported | Reads the approved completed fixture. |
-| GET /api/v1/runs/{id}/associations | Synthetic-fixture-supported | Reads the six approved fixture edges, including four eligible edges with null probabilities. |
-| GET /api/v1/runs/{id}/dispositions | Synthetic-fixture-supported | Reads the six approved dispositions, preserving unmatched and unevaluated cases. |
-| GET /api/v1/runs/{id}/evidence | Synthetic-fixture-supported | Reads the approved input manifest metadata. |
-| GET /api/v1/runs/{id}/exports | Synthetic-fixture-supported | Reads the approved unavailable export metadata. |
+| GET /health | `getHealth` | Process liveness with validated intake. |
+| GET /api/v1/capabilities | `getCapabilities` | Deployment environment, feature status and limits. |
+| GET /api/v1/products | `listProducts` | Scoped product descriptors with pagination. |
+| GET /api/v1/datasets | `listDatasets` | Visible immutable dataset revisions. |
+| GET /api/v1/datasets/{id} | `getDataset` | Dataset detail, source manifest and geometry index. |
+| GET /api/v1/observations | `listObservations` | Dataset-scoped filters and keyset pagination. Unsupported native confidence schemes report `UNSUPPORTED_FILTER`. |
+| GET /api/v1/observations/{id} | `getObservation` | Observation, source record and selected geometry or null. |
+| GET /api/v1/algorithms | `listAlgorithms` | Method versions, maturity and profile-specific availability. |
+| GET /api/v1/presets | `listPresets` | Approved preset catalog. |
+| POST /api/v1/configurations/validate | `validateConfiguration` | Canonical configuration and dataset applicability review. |
+| POST /api/v1/runs | `submitRun` | Scoped idempotent admission for a qualified, enabled method. The default profile gates fresh submission. |
+| GET /api/v1/runs | `listRuns` | Bounded run discovery in the trusted HTTP profile when enabled. |
+| GET /api/v1/runs/{id} | `getRun` | Fixture or durable lifecycle, configuration and provenance. |
+| GET /api/v1/runs/{id}/associations | `listAssociations` | Published candidate edges, with readiness and scoped pagination. |
+| GET /api/v1/runs/{id}/dispositions | `listDispositions` | Published observation dispositions, including unmatched and unevaluated cases. |
+| GET /api/v1/runs/{id}/evidence | `listEvidence` | Evidence references, checksums and metadata. |
+| GET /api/v1/runs/{id}/exports | `listExports` | Export format and availability metadata. |
+| POST /api/v1/configurations/resolve | `resolveConfiguration` | Trusted, explicitly enabled ALG-01 preset resolution against a verified dataset revision. |
+| POST /api/v1/experiments | `submitExperiment` | Managed synthetic fixed-grid admission with the original byte-exact receipt and Location on replay. Default off. |
+| GET /api/v1/experiments/{id} | `getExperiment` | Managed synthetic group lifecycle and verified member references. Default off. |
 
-Capabilities use the contract's `SYNTHETIC_MOCK` environment value for the fixture
-profile over a genuine HTTP service. Successful v1 payloads carry
-`X-Sanyam-Data-Origin: SYNTHETIC`. The header also labels standalone association
-and disposition pages whose approved scientific record schemas have no origin
-field. Record-level origin, manifest checksums and null values are preserved
-where their schemas define them. All run results are existing hand-authored
-fixture artifacts. Run admission, lifecycle transitions, asynchronous workers,
-artifact generation and data ingestion remain unimplemented. Review can
-resolve an experimental configuration without enabling execution, and
-rejected submissions create neither a run ID nor an idempotency binding.
+The default profile serves approved fixtures. Its deployment reports
+`SYNTHETIC_MOCK` even over loopback HTTP. The local ALG-01 demonstration
+registers a separate qualified synthetic dataset and explicitly executes one
+admitted attempt. Successful v1 payloads carry `X-Sanyam-Data-Origin: SYNTHETIC`.
+Evidence and export endpoints supply metadata and references. See the
+[API v1 inventory](../api/v1.md) for operation limits and the
+[demo guide](alg01-local-demo.md) for receipt semantics and troubleshooting.
 
 ## Local security boundaries
 
