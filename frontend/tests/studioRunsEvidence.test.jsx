@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ApiClientProvider } from '@/hooks/ApiClientProvider.jsx';
+import { EXAMPLE_RUN_ID } from '@/hooks/useExampleRun.js';
 import { AppRoutes } from '@/App.jsx';
+import { createApiClient } from '@/services/apiClient.js';
 import { FRONTEND_SCENARIO_IDS } from '@mocks/frontendSyntheticScenarios.js';
 
 function renderApp(route = '/', providerProps = {}) {
@@ -129,6 +131,41 @@ describe('Navigation, Research Studio, Processing Runs, and Evidence Inspector',
     expect(screen.getByText('GEOPACKAGE')).toBeInTheDocument();
     expect(screen.getByText('NOT_GENERATED')).toBeInTheDocument();
     expect(screen.getByText(/Downloads not supported in Phase 1/i)).toBeInTheDocument();
+  });
+
+  it('keeps keyboard focus on the run ID and announces an empty Evidence response', async () => {
+    const user = userEvent.setup();
+    const original = createApiClient();
+    const emptyId = 'run:00000000-0000-4000-8000-000000000012';
+    const evidence = Promise.withResolvers();
+    const runInputName = 'Processing Run ID';
+    const customClient = {
+      ...original,
+      async getRun(id, options) {
+        if (id !== emptyId) return original.getRun(id, options);
+        const example = await original.getRun(EXAMPLE_RUN_ID, options);
+        return { ...example, run: { ...example.run, run_id: id } };
+      },
+      listEvidence: (id, ...args) => id === emptyId ? evidence.promise : original.listEvidence(id, ...args),
+      listExports: (id, ...args) => id === emptyId ? { items: [], next_cursor: null } : original.listExports(id, ...args),
+    };
+    renderApp('/evidence', { customClient });
+    await screen.findByText('input-manifest');
+    const input = screen.getByRole('textbox', { name: runInputName });
+    await user.clear(input);
+    await user.type(input, emptyId + '{Enter}');
+
+    const status = screen.getByText('Loading provenance and export metadata…');
+    expect(status).toHaveAttribute('role', 'status');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: /Copy input-manifest/ })).not.toBeInTheDocument();
+
+    await act(() => evidence.resolve({ items: [], next_cursor: null }));
+    expect(await screen.findByText('No evidence records returned.')).toBeVisible();
+    expect(status).toHaveTextContent('Evidence inspection complete. No evidence records returned.');
+    expect(screen.getByRole('textbox', { name: runInputName })).toBe(input);
+    expect(input).toHaveValue(emptyId);
+    expect(input).toHaveFocus();
   });
 
   it('switches to LIVE_HTTP mode without falling back to synthetic mock data on failure', async () => {
