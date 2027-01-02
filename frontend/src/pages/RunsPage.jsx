@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/WorkspacePageHeader.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
@@ -236,13 +237,10 @@ export function RunsPage() {
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>Processing-Run Explorer</h2>
-        <p>
-          Inspect immutable attempt state, configuration provenance, warnings, completed summaries, and
-          published associations/dispositions.
-        </p>
-      </div>
+      <WorkspacePageHeader title="Processing Runs"
+        actions={<Link to="/studio" className="btn">Configure a run</Link>}>
+        Inspect an attempt’s lifecycle, published results, and reproducibility details.
+      </WorkspacePageHeader>
 
       <RunDiscovery selectRun={selectRun} />
 
@@ -334,7 +332,7 @@ export function RunsPage() {
           <section className="panel stack-md" aria-labelledby="run-lifecycle-heading">
             <div className="panel__header">
               <h3 id="run-lifecycle-heading" className="panel__title">
-                Attempt Lifecycle &amp; Provenance
+                Lifecycle and results
               </h3>
               <div className="row-wrap">
                 <StatusBadge status={run.data_origin} />
@@ -371,6 +369,7 @@ export function RunsPage() {
               {LIFECYCLE_STATES.map((st) => (
                 <li
                   key={st}
+                  aria-current={run.status === st ? 'step' : undefined}
                   className={`lifecycle-step ${run.status === st ? 'lifecycle-step--active' : ''}`}
                 >
                   {st}
@@ -387,30 +386,33 @@ export function RunsPage() {
             <ScientificNoticeList notices={runView.warnings} title="Run warnings" />
 
             <div className="grid-2">
-              <dl className="kv-list">
-                <dt>Run ID</dt>
-                <dd><Identifier value={run.run_id} label="Run ID" /></dd>
-                <dt>Dataset ID</dt>
-                <dd className="mono">{runView.dataset_id}</dd>
-                <dt>Config ID</dt>
-                <dd><Identifier value={run.config_id} label="Config ID" /></dd>
-                <dt>Recipe ID</dt>
-                <dd><Identifier value={run.recipe_id} label="Recipe ID" /></dd>
-                <dt>Algorithm</dt>
-                <dd>
-                  {runView.configuration.algorithm} ({runView.configuration.algorithm_version})
-                </dd>
-                <dt>Created / Started / Finished</dt>
-                <dd className="mono">
-                  created: {run.created_at}
-                  <br />
-                  started: {run.started_at ?? 'null'}
-                  <br />
-                  finished: {run.finished_at ?? 'null'}
-                </dd>
-              </dl>
+              <details className="technical-details">
+                <summary>Run and configuration provenance</summary>
+                <dl className="kv-list">
+                  <dt>Run ID</dt>
+                  <dd><Identifier value={run.run_id} label="Run ID" /></dd>
+                  <dt>Dataset ID</dt>
+                  <dd className="mono">{runView.dataset_id}</dd>
+                  <dt>Config ID</dt>
+                  <dd><Identifier value={run.config_id} label="Config ID" /></dd>
+                  <dt>Recipe ID</dt>
+                  <dd><Identifier value={run.recipe_id} label="Recipe ID" /></dd>
+                  <dt>Algorithm</dt>
+                  <dd>
+                    {runView.configuration.algorithm} ({runView.configuration.algorithm_version})
+                  </dd>
+                  <dt>Created / Started / Finished</dt>
+                  <dd className="mono">
+                    created: {run.created_at}
+                    <br />
+                    started: {run.started_at ?? 'null'}
+                    <br />
+                    finished: {run.finished_at ?? 'null'}
+                  </dd>
+                </dl>
+              </details>
 
-              {showResults && <div className="panel panel--elevated stack-sm">
+              {showResults && <div className="panel panel--elevated stack-sm run-result-summary">
                 <strong>Completed Run Summary</strong>
                 {runView.summary ? (
                   <dl className="kv-list" data-testid="run-summary">

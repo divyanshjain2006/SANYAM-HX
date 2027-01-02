@@ -1,3 +1,4 @@
+import { openWorkspaceSettings, closeWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -125,14 +126,18 @@ describe('Task 010F Regression Suite (All 16 Findings)', () => {
     expect(await screen.findByTestId('run-summary')).toHaveTextContent('6');
 
     // Switch to LIVE_HTTP -> synthetic summary must disappear immediately (no synthetic records actionable under live mode)
+    openWorkspaceSettings();
     await user.selectOptions(screen.getByLabelText(/API transport mode/i), 'LIVE_HTTP');
+    closeWorkspaceSettings();
     await waitFor(() => {
       expect(screen.queryByTestId('run-summary')).not.toBeInTheDocument();
     });
     expect(screen.getByText(/No processing run selected/i)).toBeInTheDocument();
 
     // Switch back to SYNTHETIC_MOCK -> synthetic summary restores cleanly
+    openWorkspaceSettings();
     await user.selectOptions(screen.getByLabelText(/API transport mode/i), 'SYNTHETIC_MOCK');
+    closeWorkspaceSettings();
     expect(await screen.findByTestId('run-summary')).toHaveTextContent('6');
     unmount();
 
@@ -140,17 +145,21 @@ describe('Task 010F Regression Suite (All 16 Findings)', () => {
     renderRoutedApp('/explorer');
     expect(await screen.findByText(/Accessible Observation List \(2 loaded\)/)).toBeInTheDocument();
 
+    openWorkspaceSettings();
     await user.selectOptions(screen.getByLabelText(/API transport mode/i), 'LIVE_HTTP');
+    closeWorkspaceSettings();
     // Synthetic observations must clear immediately while live observations are pending
     await waitFor(() => {
       expect(screen.queryByText(/Accessible Observation List \(2 loaded\)/)).not.toBeInTheDocument();
     });
 
     // Switch endpoint A -> B before delayedLiveObs resolves
+    openWorkspaceSettings();
     const endpointInput = screen.getByLabelText(/API Base URL/i);
     await user.clear(endpointInput);
     await user.type(endpointInput, 'https://endpoint-b.example');
     await user.click(screen.getByRole('button', { name: /Apply Endpoint/i }));
+    closeWorkspaceSettings();
 
     expect(await screen.findByText(/Zero observations matched/i)).toBeInTheDocument();
 
@@ -564,7 +573,7 @@ describe('Task 010F Regression Suite (All 16 Findings)', () => {
     });
     expect(requestedUrls.some((u) => u.includes('synthetic-006'))).toBe(false);
     expect(requestedUrls.some((u) => u.includes('00000000-0000-4000-8000-000000000004'))).toBe(false);
-    expect(screen.queryByText(/Fixture scenarios:/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Fixture scenarios$/i)).not.toBeInTheDocument();
 
     // Switch to dataset:live-beta while alpha's observation response is still pending
     await user.selectOptions(screen.getByLabelText(/Dataset Revision/i), 'dataset:live-beta');
@@ -659,6 +668,7 @@ describe('Task 010F Regression Suite (All 16 Findings)', () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
     const initialCalls = fetchSpy.mock.calls.length;
 
+    openWorkspaceSettings();
     const input = screen.getByLabelText(/API Base URL/i);
     await user.type(input, 'https://partial');
     // Partial typing must NOT send network requests

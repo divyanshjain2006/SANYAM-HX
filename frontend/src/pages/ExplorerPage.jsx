@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/WorkspacePageHeader.jsx';
 import { useGroupedRun } from '@/features/experiments/experimentContext.js';
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -600,23 +601,29 @@ export function ExplorerPage() {
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>Fire Explorer</h2>
-        <p>
-          Inspect immutable MODIS and VIIRS observations, spatial support, candidate association edges,
-          and observation dispositions.
-        </p>
-      </div>
+      <WorkspacePageHeader title="Fire Explorer"
+        actions={<div className="row-wrap explorer-jumps">
+          <a className="btn" href="#query-controls-heading" onClick={(event) => {
+            event.preventDefault();
+            document.getElementById('query-controls-heading')?.focus();
+          }}>Filters</a>
+          <a className="btn" href="#obs-table-heading" onClick={(event) => {
+            event.preventDefault();
+            document.getElementById('obs-table-heading')?.focus();
+          }}>Observations</a>
+        </div>}>
+        Filter and inspect MODIS and VIIRS observations, geometry, and candidate associations.
+      </WorkspacePageHeader>
 
       {products.nextCursor !== null || products.error ? (
         <CatalogControls catalog={products} label="product descriptors" />
       ) : null}
 
       <div className="explorer-workspace">
-        <section className="panel stack-sm" aria-labelledby="map-section-heading">
+        <section className="panel stack-sm explorer-map-panel" aria-labelledby="map-section-heading">
           <div className="panel__header">
             <h3 id="map-section-heading" className="panel__title">
-              Spatial View (CRS84)
+              Observation map (CRS84)
             </h3>
             <div className="row-wrap" role="group" aria-label="Display layer toggles">
               <label className="row-wrap" style={{ gap: '4px', fontSize: '0.82rem' }}>
@@ -694,366 +701,7 @@ export function ExplorerPage() {
           )}
         </section>
 
-        {/* API query controls */}
-        <section className="panel stack-sm explorer-query" aria-labelledby="query-controls-heading">
-          <div className="panel__header">
-            <h3 id="query-controls-heading" className="panel__title">
-              API Observation Query Filters
-            </h3>
-            {isSynthetic ? (
-              <div className="row-wrap">
-                <span className="field__hint">Fixture scenarios:</span>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => applyFixturePreset('default_paginated')}
-                >
-                  Default 00:00–00:01Z (limit 2)
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => applyFixturePreset('empty_antimeridian_bbox')}
-                >
-                  Empty antimeridian bbox
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => applyFixturePreset('unsupported_confidence')}
-                >
-                  Unsupported confidence filter (422)
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          <form onSubmit={handleApplyQuery} className="stack-sm">
-            <div className="form-grid">
-              <div className="field">
-                <label htmlFor="explorer-dataset">Dataset Revision</label>
-                <select
-                  id="explorer-dataset"
-                  value={form.dataset_id}
-                  onChange={(e) => setForm((f) => ({ ...f, dataset_id: e.target.value }))}
-                  disabled={datasets.items.length === 0}
-                >
-                  {!selectedDatasetId && <option value="" disabled>Select a dataset revision</option>}
-                  {datasets.items.map((ds) => (
-                    <option key={ds.id} value={ds.id}>
-                      {ds.label} ({ds.id})
-                    </option>
-                  ))}
-                </select>
-                <CatalogControls catalog={datasets} label="datasets" onRestart={restartDatasetCatalog} />
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-instrument">Instrument (API query)</label>
-                <select
-                  id="explorer-instrument"
-                  value={form.instrument}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, instrument: e.target.value, nativeConfidencePreset: false }))
-                  }
-                >
-                  <option value="">Any instrument</option>
-                  <option value="MODIS">MODIS</option>
-                  <option value="VIIRS">VIIRS</option>
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-platform">Platform (API query)</label>
-                <select
-                  id="explorer-platform"
-                  value={form.platform}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, platform: e.target.value, nativeConfidencePreset: false }))
-                  }
-                >
-                  <option value="">Any platform</option>
-                  <option value="TERRA">TERRA</option>
-                  <option value="AQUA">AQUA</option>
-                  <option value="SUOMI_NPP">SUOMI_NPP</option>
-                  <option value="NOAA_20">NOAA_20</option>
-                  <option value="NOAA_21">NOAA_21</option>
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-acquired-from">Acquired From (UTC inclusive)</label>
-                <input
-                  id="explorer-acquired-from"
-                  type="text"
-                  value={form.acquired_from}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, acquired_from: e.target.value, nativeConfidencePreset: false }))
-                  }
-                  placeholder="2000-01-01T00:00:00Z"
-                />
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-acquired-to">Acquired To (UTC exclusive)</label>
-                <input
-                  id="explorer-acquired-to"
-                  type="text"
-                  value={form.acquired_to}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, acquired_to: e.target.value, nativeConfidencePreset: false }))
-                  }
-                  placeholder="2000-01-01T00:01:00Z"
-                />
-              </div>
-
-              {!isSynthetic && (
-                <div className="field">
-                  <label htmlFor="explorer-region">Study region bounds</label>
-                  <select id="explorer-region" value={REGION_BOUNDS.some(({ bounds }) => bounds === form.bboxText) ? form.bboxText : ''}
-                    aria-describedby="explorer-region-hint"
-                    onChange={(event) => setForm((draft) => ({ ...draft, bboxText: event.target.value, nativeConfidencePreset: false }))}>
-                    <option value="">Custom bounds or no region</option>
-                    {REGION_BOUNDS.map(({ label, bounds }) => <option key={bounds} value={bounds}>{label}</option>)}
-                  </select>
-                  <span className="field__hint" id="explorer-region-hint">Presets fill rectangular query bounds. They do not define coverage.</span>
-                </div>
-              )}
-              <div className="field">
-                <label htmlFor="explorer-bbox">CRS84 BBox (west,south,east,north)</label>
-                <input
-                  id="explorer-bbox"
-                  type="text"
-                  value={form.bboxText}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, bboxText: e.target.value, nativeConfidencePreset: false }))
-                  }
-                  placeholder="e.g. 179,-1,-179,1"
-                />
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-geometry">Geometry Support (API query)</label>
-                <select
-                  id="explorer-geometry"
-                  value={form.geometry}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, geometry: e.target.value, nativeConfidencePreset: false }))
-                  }
-                >
-                  <option value="">Any geometry</option>
-                  <option value="POINT_ONLY">POINT_ONLY</option>
-                  <option value="FOOTPRINT_AVAILABLE">FOOTPRINT_AVAILABLE</option>
-                  <option value="NONE">NONE</option>
-                </select>
-              </div>
-
-              <div className="field">
-                <label htmlFor="explorer-limit">Page Limit (1–200)</label>
-                <input
-                  id="explorer-limit"
-                  type="number"
-                  min="1"
-                  max="200"
-                  value={form.limit}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, limit: e.target.value, nativeConfidencePreset: false }))
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-              <div className="field__hint">
-                Display toggles filter only the loaded view and never alter scientific run configurations.
-              </div>
-              <button
-                type="submit"
-                className="btn btn--primary"
-                disabled={!form.dataset_id}
-              >
-                Execute Observation Query
-              </button>
-            </div>
-          </form>
-
-          {/* Overlay Run selection (required in live mode because OpenAPI v1 has no listRuns operation) */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              selectOverlay(String(new FormData(e.currentTarget).get('runId')).trim());
-            }}
-            className="row-wrap"
-            style={{ paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}
-          >
-            <div className="field" style={{ flex: '1 1 300px' }}>
-              <label htmlFor="explorer-overlay-run">Association Overlay Run ID</label>
-              <input
-                id="explorer-overlay-run"
-                name="runId"
-                type="text"
-                className="mono"
-                key={overlayRunDraft}
-                defaultValue={overlayRunDraft}
-                placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx (leave blank for none)"
-              />
-            </div>
-            <button type="submit" className="btn btn--sm" style={{ alignSelf: 'end' }}>
-              Apply Overlay Run
-            </button>
-            {activeOverlayRunId ? (
-              <button
-                type="button"
-                className="btn btn--sm"
-                style={{ alignSelf: 'end' }}
-                onClick={() => selectOverlay('')}
-              >
-                Clear Overlay
-              </button>
-            ) : null}
-          </form>
-          {overlayBlocked ? <p className="field__hint">Confirm the run ID for this connection by selecting Apply Overlay Run.</p> : null}
-
-          {formError ? (
-            <div role="alert" className="notice-box notice-box--error">
-              <strong>Invalid query parameter:</strong> {formError}
-            </div>
-          ) : null}
-        </section>
-
-      </div>
-
-      {effectiveOverlay.compatibilityError ? (
-        <div role="alert" className="notice-box notice-box--warn" data-testid="overlay-mismatch-notice">
-          <strong>Overlay run mismatch:</strong> {effectiveOverlay.compatibilityError}
-        </div>
-      ) : null}
-
-      {effectiveDatasetDetail?.warnings?.length > 0 ? (
-        <ScientificNoticeList
-          notices={effectiveDatasetDetail.warnings}
-          title={`Dataset warnings (${effectiveDatasetDetail.item.id})`}
-        />
-      ) : null}
-
-      {effectiveObsPage.error ? (
-        <ErrorBanner
-          error={effectiveObsPage.error}
-          onRetry={handleResetPages}
-          contextLabel="Observation query failed"
-        />
-      ) : null}
-
-      {/* Observation list and inspection */}
-      <div className="explorer-layout">
-        <div className="stack-md">
-          <section className="panel stack-sm" aria-labelledby="obs-table-heading">
-            <div className="panel__header">
-              <h3 id="obs-table-heading" className="panel__title">
-                Accessible Observation List ({loadedCount} loaded)
-              </h3>
-              {effectiveObsPage.loading ? <StatusBadge status="RUNNING" label="Loading…" /> : null}
-            </div>
-            {hasApiPage && (
-              <p className="field__hint">
-                Showing {visibleCount} after display filters. API page {effectiveObsPage.pageNumber} returned{' '}
-                {effectiveObsPage.pageItemCount} observation(s).
-              </p>
-            )}
-
-            {!activeApiQuery && !datasets.loading && !datasets.error ? (
-              <EmptyState
-                title="No dataset query active"
-                description="Select an accessible dataset revision above to query observations."
-              />
-            ) : loadedCount > 0 && visibleCount === 0 ? (
-              <EmptyState
-                title="Display filters hide all loaded observations"
-                description="Enable a sensor layer to show its loaded observations. Display filters do not change the API query."
-                safetyReminder={null}
-              />
-            ) : hasApiPage && loadedCount === 0 && !effectiveObsPage.loading && !effectiveObsPage.error ? (
-              <EmptyState
-                title={effectiveObsPage.nextCursor
-                  ? 'No observations returned so far'
-                  : 'Zero observations matched the current query'}
-                description={effectiveObsPage.nextCursor
-                  ? 'The API returned an empty page and supplied a cursor for the next page.'
-                  : 'The API returned no observations across the completed query pages.'}
-              />
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Sensor</th>
-                      <th>Observation ID</th>
-                      <th>Acquisition UTC</th>
-                      <th>CRS84 Position</th>
-                      <th>Native FRP</th>
-                      <th>Native Confidence</th>
-                      <th>Select</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleObservations.map((obs) => {
-                      const prod = productsByDescriptor[obs.descriptor_id];
-                      const acq = formatAcquisitionTime(obs.acquisition);
-                      const frp = formatFrpMeasurement(obs.native_measurements);
-                      const conf = formatNativeConfidence(obs.native_confidence);
-                      const isSelected = obs.observation_id === selectedObsId;
-
-                      return (
-                        <tr
-                          key={obs.observation_id}
-                          className={isSelected ? 'row-selected' : ''}
-                        >
-                          <td>
-                            <InstrumentGlyph
-                              instrument={prod?.instrument}
-                              platform={prod?.platform}
-                            />
-                            {!isSynthetic && obs.data_origin === 'SYNTHETIC' ? (
-                              <StatusBadge status="SYNTHETIC" />
-                            ) : null}
-                          </td>
-                          <td className="mono">{shortId(obs.observation_id)}</td>
-                          <td>
-                            <div className="mono">{acq.utcDisplay}</div>
-                            <div className="field__hint">{acq.precision}</div>
-                          </td>
-                          <td className="mono">
-                            {Array.isArray(obs.position)
-                              ? `[${obs.position[0]}, ${obs.position[1]}]`
-                              : `null (${obs.missing_reasons?.['/position'] || 'MISSING'})`}
-                          </td>
-                          <td>{frp.display}</td>
-                          <td>{conf.display}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className={`btn btn--sm ${isSelected ? 'btn--primary' : ''}`}
-                              onClick={() => {
-                                setSelectedObsId(obs.observation_id);
-                                setActiveTab('observation');
-                              }}
-                              aria-pressed={isSelected}
-                            >
-                              {isSelected ? 'Selected' : 'Inspect'}
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* Right Inspector Tabs (WAI-ARIA compliant roving tabIndex + arrow navigation) */}
-        <aside className="panel stack-sm" aria-label="Scientific inspection panel">
+        <aside className="panel stack-sm explorer-inspector" aria-label="Scientific inspection panel">
           <div role="tablist" aria-label="Inspection views" className="tabs">
             {INSPECTOR_TABS.map((tab, index) => {
               const isSelected = activeTab === tab.id;
@@ -1158,6 +806,373 @@ export function ExplorerPage() {
             </div>
           ) : null}
         </aside>
+
+        {/* API query controls */}
+        <section className="panel stack-sm explorer-query" aria-labelledby="query-controls-heading">
+          <div className="panel__header">
+            <h3 id="query-controls-heading" tabIndex={-1} className="panel__title">
+              Observation filters
+            </h3>
+            {isSynthetic ? (
+              <details className="technical-details explorer-fixtures">
+                <summary>Fixture scenarios</summary>
+                <div className="row-wrap">
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => applyFixturePreset('default_paginated')}
+                >
+                  Default 00:00–00:01Z (limit 2)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => applyFixturePreset('empty_antimeridian_bbox')}
+                >
+                  Empty antimeridian bbox
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => applyFixturePreset('unsupported_confidence')}
+                >
+                  Unsupported confidence filter (422)
+                </button>
+                </div>
+              </details>
+            ) : null}
+          </div>
+
+          <form onSubmit={handleApplyQuery} className="stack-sm">
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="explorer-dataset">Dataset Revision</label>
+                <select
+                  id="explorer-dataset"
+                  value={form.dataset_id}
+                  onChange={(e) => setForm((f) => ({ ...f, dataset_id: e.target.value }))}
+                  disabled={datasets.items.length === 0}
+                >
+                  {!selectedDatasetId && <option value="" disabled>Select a dataset revision</option>}
+                  {datasets.items.map((ds) => (
+                    <option key={ds.id} value={ds.id}>
+                      {ds.label} ({ds.id})
+                    </option>
+                  ))}
+                </select>
+                <CatalogControls catalog={datasets} label="datasets" onRestart={restartDatasetCatalog} />
+              </div>
+
+              <div className="field explorer-instrument">
+                <label htmlFor="explorer-instrument">Instrument (API query)</label>
+                <select
+                  id="explorer-instrument"
+                  value={form.instrument}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, instrument: e.target.value, nativeConfidencePreset: false }))
+                  }
+                >
+                  <option value="">Any instrument</option>
+                  <option value="MODIS">MODIS</option>
+                  <option value="VIIRS">VIIRS</option>
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="explorer-acquired-from">Acquired From (UTC inclusive)</label>
+                <input
+                  id="explorer-acquired-from"
+                  type="text"
+                  value={form.acquired_from}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, acquired_from: e.target.value, nativeConfidencePreset: false }))
+                  }
+                  placeholder="2000-01-01T00:00:00Z"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="explorer-acquired-to">Acquired To (UTC exclusive)</label>
+                <input
+                  id="explorer-acquired-to"
+                  type="text"
+                  value={form.acquired_to}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, acquired_to: e.target.value, nativeConfidencePreset: false }))
+                  }
+                  placeholder="2000-01-01T00:01:00Z"
+                />
+              </div>
+
+            </div>
+
+            <details className="technical-details">
+              <summary>Advanced query filters</summary>
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="explorer-platform">Platform (API query)</label>
+                  <select
+                    id="explorer-platform"
+                    value={form.platform}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, platform: e.target.value, nativeConfidencePreset: false }))
+                    }
+                  >
+                    <option value="">Any platform</option>
+                    <option value="TERRA">TERRA</option>
+                    <option value="AQUA">AQUA</option>
+                    <option value="SUOMI_NPP">SUOMI_NPP</option>
+                    <option value="NOAA_20">NOAA_20</option>
+                    <option value="NOAA_21">NOAA_21</option>
+                  </select>
+                </div>
+
+                {!isSynthetic && (
+                  <div className="field">
+                    <label htmlFor="explorer-region">Study region bounds</label>
+                    <select id="explorer-region" value={REGION_BOUNDS.some(({ bounds }) => bounds === form.bboxText) ? form.bboxText : ''}
+                      aria-describedby="explorer-region-hint"
+                      onChange={(event) => setForm((draft) => ({ ...draft, bboxText: event.target.value, nativeConfidencePreset: false }))}>
+                      <option value="">Custom bounds or no region</option>
+                      {REGION_BOUNDS.map(({ label, bounds }) => <option key={bounds} value={bounds}>{label}</option>)}
+                    </select>
+                    <span className="field__hint" id="explorer-region-hint">Presets fill rectangular query bounds. They do not define coverage.</span>
+                  </div>
+                )}
+                <div className="field">
+                  <label htmlFor="explorer-bbox">CRS84 BBox (west,south,east,north)</label>
+                  <input
+                    id="explorer-bbox"
+                    type="text"
+                    value={form.bboxText}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, bboxText: e.target.value, nativeConfidencePreset: false }))
+                    }
+                    placeholder="e.g. 179,-1,-179,1"
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="explorer-geometry">Geometry Support (API query)</label>
+                  <select
+                    id="explorer-geometry"
+                    value={form.geometry}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, geometry: e.target.value, nativeConfidencePreset: false }))
+                    }
+                  >
+                    <option value="">Any geometry</option>
+                    <option value="POINT_ONLY">POINT_ONLY</option>
+                    <option value="FOOTPRINT_AVAILABLE">FOOTPRINT_AVAILABLE</option>
+                    <option value="NONE">NONE</option>
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="explorer-limit">Page Limit (1–200)</label>
+                  <input
+                    id="explorer-limit"
+                    type="number"
+                    min="1"
+                    max="200"
+                    value={form.limit}
+                    onChange={(e) =>
+                      setForm((f) => ({ ...f, limit: e.target.value, nativeConfidencePreset: false }))
+                    }
+                  />
+                </div>
+              </div>
+            </details>
+
+            <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+              <div className="field__hint">
+                Display toggles filter only the loaded view and never alter scientific run configurations.
+              </div>
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={!form.dataset_id}
+              >
+                Execute Observation Query
+              </button>
+            </div>
+          </form>
+
+          {/* Overlay Run selection (required in live mode because OpenAPI v1 has no listRuns operation) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              selectOverlay(String(new FormData(e.currentTarget).get('runId')).trim());
+            }}
+            className="row-wrap"
+            style={{ paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}
+          >
+            <div className="field" style={{ flex: '1 1 300px' }}>
+              <label htmlFor="explorer-overlay-run">Association Overlay Run ID</label>
+              <input
+                id="explorer-overlay-run"
+                name="runId"
+                type="text"
+                className="mono"
+                key={overlayRunDraft}
+                defaultValue={overlayRunDraft}
+                placeholder="run:xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx (leave blank for none)"
+              />
+            </div>
+            <button type="submit" className="btn btn--sm" style={{ alignSelf: 'end' }}>
+              Apply Overlay Run
+            </button>
+            {activeOverlayRunId ? (
+              <button
+                type="button"
+                className="btn btn--sm"
+                style={{ alignSelf: 'end' }}
+                onClick={() => selectOverlay('')}
+              >
+                Clear Overlay
+              </button>
+            ) : null}
+          </form>
+          {overlayBlocked ? <p className="field__hint">Confirm the run ID for this connection by selecting Apply Overlay Run.</p> : null}
+
+          {formError ? (
+            <div role="alert" className="notice-box notice-box--error">
+              <strong>Invalid query parameter:</strong> {formError}
+            </div>
+          ) : null}
+        </section>
+
+      </div>
+
+      {effectiveOverlay.compatibilityError ? (
+        <div role="alert" className="notice-box notice-box--warn" data-testid="overlay-mismatch-notice">
+          <strong>Overlay run mismatch:</strong> {effectiveOverlay.compatibilityError}
+        </div>
+      ) : null}
+
+      {effectiveDatasetDetail?.warnings?.length > 0 ? (
+        <ScientificNoticeList
+          notices={effectiveDatasetDetail.warnings}
+          title={`Dataset warnings (${effectiveDatasetDetail.item.id})`}
+        />
+      ) : null}
+
+      {effectiveObsPage.error ? (
+        <ErrorBanner
+          error={effectiveObsPage.error}
+          onRetry={handleResetPages}
+          contextLabel="Observation query failed"
+        />
+      ) : null}
+
+      {/* Accessible observation list */}
+      <div className="explorer-layout">
+        <div className="stack-md">
+          <section className="panel stack-sm" aria-labelledby="obs-table-heading">
+            <div className="panel__header">
+              <h3 id="obs-table-heading" tabIndex={-1} className="panel__title">
+                Accessible Observation List ({loadedCount} loaded)
+              </h3>
+              {effectiveObsPage.loading ? <StatusBadge status="RUNNING" label="Loading…" /> : null}
+            </div>
+            {hasApiPage && (
+              <p className="field__hint">
+                Showing {visibleCount} after display filters. API page {effectiveObsPage.pageNumber} returned{' '}
+                {effectiveObsPage.pageItemCount} observation(s).
+              </p>
+            )}
+
+            {!activeApiQuery && !datasets.loading && !datasets.error ? (
+              <EmptyState
+                title="No dataset query active"
+                description="Select an accessible dataset revision above to query observations."
+              />
+            ) : loadedCount > 0 && visibleCount === 0 ? (
+              <EmptyState
+                title="Display filters hide all loaded observations"
+                description="Enable a sensor layer to show its loaded observations. Display filters do not change the API query."
+                safetyReminder={null}
+              />
+            ) : hasApiPage && loadedCount === 0 && !effectiveObsPage.loading && !effectiveObsPage.error ? (
+              <EmptyState
+                title={effectiveObsPage.nextCursor
+                  ? 'No observations returned so far'
+                  : 'Zero observations matched the current query'}
+                description={effectiveObsPage.nextCursor
+                  ? 'The API returned an empty page and supplied a cursor for the next page.'
+                  : 'The API returned no observations across the completed query pages.'}
+              />
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Sensor</th>
+                      <th>Observation ID</th>
+                      <th>Acquisition UTC</th>
+                      <th>CRS84 Position</th>
+                      <th>Native FRP</th>
+                      <th>Native Confidence</th>
+                      <th>Select</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleObservations.map((obs) => {
+                      const prod = productsByDescriptor[obs.descriptor_id];
+                      const acq = formatAcquisitionTime(obs.acquisition);
+                      const frp = formatFrpMeasurement(obs.native_measurements);
+                      const conf = formatNativeConfidence(obs.native_confidence);
+                      const isSelected = obs.observation_id === selectedObsId;
+
+                      return (
+                        <tr
+                          key={obs.observation_id}
+                          className={isSelected ? 'row-selected' : ''}
+                        >
+                          <td>
+                            <InstrumentGlyph
+                              instrument={prod?.instrument}
+                              platform={prod?.platform}
+                            />
+                            {!isSynthetic && obs.data_origin === 'SYNTHETIC' ? (
+                              <StatusBadge status="SYNTHETIC" />
+                            ) : null}
+                          </td>
+                          <td className="mono">{shortId(obs.observation_id)}</td>
+                          <td>
+                            <div className="mono">{acq.utcDisplay}</div>
+                            <div className="field__hint">{acq.precision}</div>
+                          </td>
+                          <td className="mono">
+                            {Array.isArray(obs.position)
+                              ? `[${obs.position[0]}, ${obs.position[1]}]`
+                              : `null (${obs.missing_reasons?.['/position'] || 'MISSING'})`}
+                          </td>
+                          <td>{frp.display}</td>
+                          <td>{conf.display}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className={`btn btn--sm ${isSelected ? 'btn--primary' : ''}`}
+                              onClick={() => {
+                                setSelectedObsId(obs.observation_id);
+                                setActiveTab('observation');
+                              }}
+                              aria-pressed={isSelected}
+                            >
+                              {isSelected ? 'Selected' : 'Inspect'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
+
       </div>
     </div>
   );

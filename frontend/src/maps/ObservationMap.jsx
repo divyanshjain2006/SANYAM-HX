@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
@@ -48,7 +48,7 @@ function addOfflineGraticule(layerGroup) {
         [lat, -180],
         [lat, 180],
       ],
-      { color: '#1f2b3a', weight: 1, dashArray: '3 5', interactive: false }
+      { color: '#51766b', weight: 1, dashArray: '3 5', interactive: false }
     ).addTo(layerGroup);
   }
   for (let lon = -150; lon <= 180; lon += 30) {
@@ -57,7 +57,7 @@ function addOfflineGraticule(layerGroup) {
         [-85, lon],
         [85, lon],
       ],
-      { color: '#1f2b3a', weight: 1, dashArray: '3 5', interactive: false }
+      { color: '#51766b', weight: 1, dashArray: '3 5', interactive: false }
     ).addTo(layerGroup);
   }
   L.polyline(
@@ -65,15 +65,23 @@ function addOfflineGraticule(layerGroup) {
       [0, -180],
       [0, 180],
     ],
-    { color: '#2b3d52', weight: 1.2, interactive: false }
+    { color: '#78a192', weight: 1.2, interactive: false }
   ).addTo(layerGroup);
   L.polyline(
     [
       [-85, 0],
       [85, 0],
     ],
-    { color: '#2b3d52', weight: 1.2, interactive: false }
+    { color: '#78a192', weight: 1.2, interactive: false }
   ).addTo(layerGroup);
+}
+
+function restoreInitialView(map, bounds) {
+  if (bounds?.isValid()) {
+    map.fitBounds(bounds, { maxZoom: 6, padding: [32, 32], animate: false });
+  } else {
+    map.setView([0, 0], 4, { animate: false });
+  }
 }
 
 export function ObservationMap({
@@ -86,9 +94,11 @@ export function ObservationMap({
   bboxFilter = null,
   layerVisibility = { observations: true, geometries: true, associations: true },
 }) {
+  const viewportId = useId();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const layersRef = useRef(null);
+  const initialBounds = useRef(null);
   const [mapInitError, setMapInitError] = useState(null);
 
   const positionedObservations = useMemo(
@@ -141,6 +151,7 @@ export function ObservationMap({
       window.removeEventListener('resize', resizeMap);
       mapRef.current = null;
       layersRef.current = null;
+      initialBounds.current = null;
       map?.remove();
       map = null;
     }
@@ -160,7 +171,7 @@ export function ObservationMap({
         boxZoom: false,
         trackResize: false,
       });
-      map.setView([0, 0], 4);
+      restoreInitialView(map);
 
       const graticuleGroup = L.layerGroup().addTo(map);
       addOfflineGraticule(graticuleGroup);
@@ -313,12 +324,9 @@ export function ObservationMap({
       }
     }
 
-    if (fitCoords.length > 0) {
-      const bounds = L.latLngBounds(fitCoords);
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { maxZoom: 6, padding: [32, 32], animate: false });
-      }
-    }
+    const bounds = L.latLngBounds(fitCoords);
+    initialBounds.current = bounds;
+    if (bounds.isValid()) restoreInitialView(map, bounds);
     // Restore the same observation only when reconstruction removed its focused marker.
     markerToRefocus?.focus({ preventScroll: true });
   }, [
@@ -334,12 +342,27 @@ export function ObservationMap({
     layerVisibility,
   ]);
 
+  function resetView() {
+    const map = mapRef.current;
+    if (map) {
+      map.stop();
+      restoreInitialView(map, initialBounds.current);
+    }
+  }
+
   const wrapsAntimeridian =
     Array.isArray(bboxFilter) && bboxFilter.length === 4 && bboxFilter[0] > bboxFilter[2];
 
   return (
-    <div className="stack-sm">
-      <div className="map-container" aria-label="Offline spatial observation map">
+    <div className="stack-sm observation-map">
+      {!mapInitError && (
+        <div className="map-view-actions">
+          <button type="button" className="btn btn--sm" aria-controls={viewportId} onClick={resetView}>
+            Reset view
+          </button>
+        </div>
+      )}
+      <div className="map-container" id={viewportId} aria-label="Offline spatial observation map">
         {mapInitError ? (
           <div className="panel" style={{ margin: '16px' }}>
             <strong>Spatial map canvas fallback:</strong> {mapInitError}
@@ -364,7 +387,7 @@ export function ObservationMap({
             style={{
               display: 'inline-block',
               width: '18px',
-              borderTop: '2px dashed #8ce09b',
+              borderTop: '2px dashed var(--accent-primary)',
             }}
           />
           <span>Candidate edge (unconfirmed pair hypothesis)</span>
@@ -376,7 +399,7 @@ export function ObservationMap({
               display: 'inline-block',
               width: '14px',
               height: '10px',
-              border: '1.5px dashed #39c5cf',
+              border: '2px dashed var(--viirs-color)',
             }}
           />
           <span>Approximate geometry (not burned area)</span>

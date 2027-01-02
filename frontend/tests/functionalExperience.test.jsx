@@ -1,3 +1,4 @@
+import { openWorkspaceSettings, closeWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { readFileSync } from 'node:fs';
 import { URL as FileURL } from 'node:url';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -102,14 +103,17 @@ it('opens read-only run results and evidence without typing an ID, then isolates
   expect(await screen.findByText(/Opening this run starts no calculations/)).toBeVisible();
   await screen.findByRole('heading', { name: 'Candidate Associations (6 of 6 loaded)' });
   expect(screen.getByRole('heading', { name: 'Observation Dispositions (6 of 6 loaded)' })).toBeVisible();
+  fireEvent.click(screen.getByText('Run and configuration provenance'));
   const identifier = screen.getByLabelText(/Run ID .*Show full identifier/i);
   fireEvent.click(identifier);
   expect(screen.getByText(exampleId, { exact: true })).toBeVisible();
   fireEvent.click(link('Open in Evidence Inspector'));
   expect(await screen.findByText(/Read-only evidence and export metadata/)).toBeVisible();
   expect(link('Back to run results')).toHaveAttribute('href', '/runs?example=1');
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API Base URL:'), { target: { value: 'http://127.0.0.1:9999' } });
   fireEvent.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   expect(screen.getByText(/synthetic example is unavailable/)).toBeVisible();
   expect(fetch.mock.calls.some(([url]) => url.includes('9999') && url.includes('/runs'))).toBe(false);
@@ -122,12 +126,16 @@ it('retains LIVE_HTTP after failure and retries the same endpoint when reapplied
   renderRoutes('/', { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: localEndpoint });
   expect(await screen.findByText('Backend unreachable')).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Explore example results' })).toBeNull();
+  openWorkspaceSettings();
   expect(screen.getByLabelText('API transport mode')).toHaveValue('LIVE_HTTP');
   fetch.mockImplementation(serve);
   fireEvent.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   expect(await screen.findByText('Backend connected')).toBeVisible();
   expect(await screen.findByRole('link', { name: 'Explore example results' })).toBeVisible();
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API transport mode'), { target: { value: 'SYNTHETIC_MOCK' } });
+  closeWorkspaceSettings();
   expect(screen.getByText('Offline demo')).toBeVisible();
   expect(screen.queryByText('Backend connected')).toBeNull();
 });
@@ -139,7 +147,9 @@ it('blocks mock-generated run lookups and polling across Back, Forward and reloa
   fireEvent.click(button(/^Authoritative completed run fixture/));
   await screen.findByTestId('run-summary');
   fireEvent.click(link('Overview'));
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API transport mode'), { target: { value: 'LIVE_HTTP' } });
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   fireEvent.click(button('History Back'));
   await screen.findByText(/Confirm the run ID for this connection/);
@@ -147,7 +157,7 @@ it('blocks mock-generated run lookups and polling across Back, Forward and reloa
   const entry = JSON.parse(screen.getByLabelText('History entry').textContent);
   expect(entry.state.runSelection).toEqual({ scope: 'SYNTHETIC_MOCK::', runId: exampleId });
   fireEvent.click(button('History Forward'));
-  await screen.findByRole('heading', { name: /Overview & System Readiness/ });
+  await screen.findByRole('heading', { name: /Explore active-fire observations/ });
   app.unmount();
   renderRoutes(entry, { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: unrelated });
   await screen.findByText('Backend connected');
@@ -188,8 +198,10 @@ it('keeps same-scope run and evidence navigation but blocks a delayed run on ano
   });
   fireEvent.click(button('Refresh Status'));
   await waitFor(() => expect(interruptedSignal).toBeDefined());
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API Base URL:'), { target: { value: unrelated } });
   fireEvent.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   expect(interruptedSignal.aborted).toBe(true);
   await act(async () => { release(); await delayed; });
@@ -216,8 +228,10 @@ it('retains the scope of generated Runs and Evidence links across remount and Ba
   renderRoutes(entry, { initialMode: 'LIVE_HTTP', initialLiveBaseUrl: endpoint });
   fireEvent.click(await screen.findByRole('link', { name: 'Back to run results' }));
   await screen.findByTestId('run-summary');
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API Base URL:'), { target: { value: unrelated } });
   fireEvent.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   fireEvent.click(button('History Back'));
   await screen.findByText(/selecting Load Evidence & Exports/);
@@ -232,10 +246,12 @@ it('scopes a Studio receipt when opening the monitoring route', async () => {
   fireEvent.click(button('Validate Configuration'));
   fireEvent.click(await screen.findByRole('button', { name: 'Submit Simulated Run' }));
   fireEvent.click(await screen.findByRole('button', { name: /Monitor Run/ }));
-  await screen.findByRole('heading', { name: 'Processing-Run Explorer' });
+  await screen.findByRole('heading', { name: 'Processing Runs' });
   expect(JSON.parse(screen.getByLabelText('History entry').textContent).state.runSelection)
     .toEqual({ scope: 'SYNTHETIC_MOCK::', runId: exampleId });
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API transport mode'), { target: { value: 'LIVE_HTTP' } });
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   expect(screen.getByText(/Confirm the run ID for this connection/)).toBeVisible();
   expect(button('Enable Polling')).toBeDisabled();
@@ -275,14 +291,16 @@ it('shows scoped catalog and fixture counts and retains the chosen theme across 
   expect(await screen.findByText('Published synthetic run summary')).toBeVisible();
   expect(screen.getByText('Published synthetic run summary').closest('dd')).toHaveTextContent('6');
   expect(screen.getByRole('link', { name: 'View example results' })).toHaveAttribute('href', '/runs?example=1');
-  fireEvent.click(button('Light theme'));
-  expect(button('Light theme')).toHaveAttribute('aria-pressed', 'true');
-  fireEvent.click(button('Menu'));
-  expect(button('Close menu')).toHaveAttribute('aria-expanded', 'true');
+  openWorkspaceSettings();
+  expect(button('Close settings')).toHaveFocus();
+  fireEvent.click(button('Dark'));
+  expect(button('Dark')).toHaveAttribute('aria-pressed', 'true');
+  closeWorkspaceSettings();
+  expect(button('Settings')).toHaveFocus();
   fireEvent.click(link('Historical Activity'));
-  expect(await screen.findByRole('heading', { name: 'Historical Fire Activity' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Historical Activity' })).toBeVisible();
   expect(screen.getByRole('main')).toHaveFocus();
-  expect(button('Light theme').closest('[data-theme]')).toHaveAttribute('data-theme', 'light');
+  expect(button('Switch to light theme').closest('[data-theme]')).toHaveAttribute('data-theme', 'dark');
 });
 
 it('renders a UTC leap-month calendar with missing activity instead of zero and makes no aggregate requests', async () => {
@@ -362,8 +380,10 @@ it('loads a comparison only on explicit request and aborts it when switching end
   fireEvent.click(button('Load comparison'));
   await screen.findByText('Loading comparison run…');
   const unrelated = 'http://127.0.0.1:9999';
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API Base URL:'), { target: { value: unrelated } });
   fireEvent.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   await screen.findByText('Backend connected');
   expect(pendingSignal.aborted).toBe(true);
   await act(async () => { release(); await delayed; });
@@ -485,7 +505,8 @@ it('keeps skip-link text contrast at or above 4.5:1 in both themes', async () =>
   }
 
   const style = document.createElement('style');
-  style.textContent = readFileSync(new FileURL('../src/index.css', import.meta.url), 'utf8');
+  style.textContent = ['index.css', 'workspace.css'].map((file) =>
+    readFileSync(new FileURL(`../src/${file}`, import.meta.url), 'utf8')).join('\n');
   document.head.append(style);
   try {
     renderRoutes('/historical');
@@ -496,7 +517,7 @@ it('keeps skip-link text contrast at or above 4.5:1 in both themes', async () =>
       return (Math.max(...contrast) + 0.05) / (Math.min(...contrast) + 0.05);
     }
     expect(skipContrast()).toBeGreaterThanOrEqual(4.5);
-    fireEvent.click(button('Light theme'));
+    fireEvent.click(button('Switch to dark theme'));
     expect(skipContrast()).toBeGreaterThanOrEqual(4.5);
   } finally {
     style.remove();

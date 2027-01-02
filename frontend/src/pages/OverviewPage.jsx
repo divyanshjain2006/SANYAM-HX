@@ -44,22 +44,20 @@ export function OverviewPage() {
     <div className="stack-md">
       <section className="dashboard-hero" aria-labelledby="overview-heading">
         <div className="page-header">
-          <p className="section-label">MODIS + VIIRS · Active-fire observations</p>
-          <h2 id="overview-heading">SANYAM-HX Overview &amp; System Readiness</h2>
-          <p>Explore satellite detections, review association methods, and trace results to their source observations.</p>
+          <h2 id="overview-heading">Explore active-fire observations</h2>
+          <p>Inspect MODIS and VIIRS records, configure reproducible association experiments, and trace results to their scientific evidence.</p>
           <div className="row-wrap dashboard-actions">
             <Link to="/explorer" className="btn btn--primary">Open Fire Explorer</Link>
             <Link to="/studio" className="btn">Configure an experiment</Link>
             {exampleAvailable && <Link to={`/runs?${EXAMPLE_RUN_QUERY}`} className="dashboard-text-link">View example results</Link>}
           </div>
         </div>
-        <div className="dashboard-sources">
-          <h3>Observation sources</h3>
-          {sources.length ? <ul>{sources.map((source) => <li key={source}>{source}</li>)}</ul>
-            : <p>{products.loading ? 'Discovering products…' : products.error ? 'Product discovery unavailable.' : 'No product descriptors available.'}</p>}
+        <div className="hero-orbits" aria-hidden="true">
+          {[24, 38, 52, 67, 82, 98, 114].map((size) => <span key={size} style={{ '--orbit-size': `${size}%` }} />)}
         </div>
       </section>
 
+      <h3 className="overview-summary-title">Workspace at a glance</h3>
       <dl className="metric-grid" aria-label="Loaded catalog and fixture counts">
         <div className="metric-card"><dt>Dataset revisions loaded</dt>
           <dd>{datasets.items.length || (!datasets.loading && !datasets.error ? 0 : '—')}
@@ -77,6 +75,12 @@ export function OverviewPage() {
           </dd>
         </div>
       </dl>
+
+      <nav className="grid-3" aria-label="Research shortcuts">
+        <Link to="/runs" className="panel overview-shortcut"><strong>Review a run</strong>Follow lifecycle and verified results.</Link>
+        <Link to="/historical" className="panel overview-shortcut"><strong>Plan a study</strong>Choose a date window and study region.</Link>
+        <Link to="/evidence" className="panel overview-shortcut"><strong>Trace the evidence</strong>Inspect provenance and export metadata.</Link>
+      </nav>
 
       {systemStatus.error ? (
         <ErrorBanner
@@ -99,6 +103,11 @@ export function OverviewPage() {
             detections relate across space, time, geometry quality, and native confidence schemes while
             preserving immutable source observations and explicit missing-data semantics.
           </p>
+        <div className="dashboard-sources">
+          <h3>Observation sources</h3>
+          {sources.length ? <ul>{sources.map((source) => <li key={source}>{source}</li>)}</ul>
+            : <p>{products.loading ? 'Discovering products…' : products.error ? 'Product discovery unavailable.' : 'No product descriptors available.'}</p>}
+        </div>
         </section>
 
         <section className="panel stack-sm" aria-labelledby="capabilities-heading">

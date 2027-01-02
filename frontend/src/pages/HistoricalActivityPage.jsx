@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/WorkspacePageHeader.jsx';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge.jsx';
@@ -25,10 +26,10 @@ export function HistoricalActivityPage() {
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>Historical Fire Activity</h2>
-        <p>Review what a coverage-qualified calendar would need before comparing daily detections or fire radiative power.</p>
-      </div>
+      <WorkspacePageHeader title="Historical Activity"
+        actions={<Link className="btn" to="/explorer">Inspect individual observations</Link>}>
+        Plan a study window in UTC and check which scientific summaries are available.
+      </WorkspacePageHeader>
       <div className="notice-box notice-box--info" role="note" id="calendar-policy">
         API v1 does not publish historical aggregates or coverage for a chosen region and day.
         The calendar is a planning view. Each day shows the availability of activity data.
@@ -36,7 +37,7 @@ export function HistoricalActivityPage() {
       <div className="history-layout">
         <section className="panel stack-sm" aria-labelledby="activity-calendar-heading">
           <div className="panel__header">
-            <h3 id="activity-calendar-heading" className="panel__title">Burning-activity calendar</h3>
+            <h3 id="activity-calendar-heading" className="panel__title">Reporting window</h3>
             <StatusBadge status="NOT_IMPLEMENTED" label="Observations unavailable" />
           </div>
           <fieldset className="planning-fields form-grid">
@@ -82,7 +83,6 @@ export function HistoricalActivityPage() {
             <dt>Sensor comparisons</dt><dd>Comparable time windows, consistent areas, and separate sensor coverage.</dd>
             <dt>FRP summaries</dt><dd>Qualified measurements and aggregation rules. Missing FRP and valid zero FRP must stay distinct.</dd>
           </dl>
-          <Link className="btn" to="/explorer">Inspect individual observations</Link>
         </aside>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { openWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -343,6 +344,7 @@ it.each(['http://127.0.0.1:8000/gateway/', ''])('P1-08 recovers from invalid sta
     String(url).endsWith('/health') ? json({ status: 'ok' }) : json(fixtureBody('synthetic_deployment_capabilities'))
   );
   renderApp('/runs', { initialLiveBaseUrl: 'https://invalid.example/?private-setting=1' });
+  openWorkspaceSettings();
   fireEvent.change(screen.getByLabelText('API transport mode'), { target: { value: 'LIVE_HTTP' } });
   const error = screen.getByTestId('endpoint-error');
   expect(error).not.toHaveTextContent('private-setting');

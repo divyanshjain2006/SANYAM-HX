@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/WorkspacePageHeader.jsx';
 import { PartialPageNotice } from '@/components/PartialPageNotice.jsx';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -45,13 +46,9 @@ export function EvidencePage() {
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>Evidence &amp; Export Metadata Inspector</h2>
-        <p>
-          Inspect immutable input/output manifests, SHA-256 digests, processing provenance, export
-          format status, and scientific limitations.
-        </p>
-      </div>
+      <WorkspacePageHeader title="Evidence Inspector">
+        Trace a run to its declared inputs, publication evidence, and export metadata.
+      </WorkspacePageHeader>
 
       <section className="panel stack-sm" aria-labelledby="evidence-run-select">
         <h3 id="evidence-run-select" className="panel__title">
@@ -212,7 +209,31 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, 
             </div>
           ) : null}
           <div className="grid-2 evidence-layout">
-            <section className="panel stack-sm" aria-labelledby="provenance-heading">
+            <section className="panel stack-sm evidence-records" aria-labelledby="evidence-refs-heading">
+              <div className="panel__header">
+                <h3 id="evidence-refs-heading" className="panel__title">
+                  Evidence References ({effective.evidenceItems.length} loaded)
+                </h3>
+              </div>
+              <PartialPageNotice cursor={effective.evidenceCursor} collection="Evidence references" />
+              {empty ? (
+                <p className="field__hint">No evidence records returned.</p>
+              ) : (
+                <ul className="evidence-cards" aria-label="Evidence records">
+                  {effective.evidenceItems.map((row) => (
+                    <li key={row.id} className="evidence-card stack-sm">
+                      <div className="panel__header">
+                        <h4>{row.artifact ? row.id : row.kind}</h4>
+                        <StatusBadge status={row.data_origin} />
+                      </div>
+                      {row.artifact ? <><div className="field__hint">{row.kind}</div><p>{row.description}</p></> : null}
+                      <VerifiedArtifact artifact={row.artifact} label={row.id} copy={copy} discloseDigest />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="panel stack-sm evidence-provenance" aria-labelledby="provenance-heading">
               <div className="panel__header">
                 <h3 id="provenance-heading" className="panel__title">
                   Scientific Provenance &amp; Manifests
@@ -289,37 +310,6 @@ function EvidenceRecords({ client, activeRunId, isSynthetic, isExample, linkTo, 
               ) : null}
             </section>
 
-            <section className="panel stack-sm" aria-labelledby="evidence-refs-heading">
-              <div className="panel__header">
-                <h3 id="evidence-refs-heading" className="panel__title">
-                  Evidence References ({effective.evidenceItems.length} loaded)
-                </h3>
-              </div>
-              <PartialPageNotice cursor={effective.evidenceCursor} collection="Evidence references" />
-              {empty ? (
-                <p className="field__hint">No evidence records returned.</p>
-              ) : (
-                <div className="table-wrap" role="region" aria-label="Evidence records table" tabIndex={0}>
-                  <table>
-                    <caption className="visually-hidden">Evidence records for this run</caption>
-                    <thead><tr><th scope="col">Record and origin</th><th scope="col">Artifact metadata</th></tr></thead>
-                    <tbody>
-                      {effective.evidenceItems.map((row) => (
-                        <tr key={row.id}>
-                          <th scope="row">
-                            {row.artifact ? <div className="mono">{row.id}</div> : null}
-                            <div>{row.kind}</div>
-                            <StatusBadge status={row.data_origin} />
-                            {row.artifact ? <p>{row.description}</p> : null}
-                          </th>
-                          <td><VerifiedArtifact artifact={row.artifact} label={row.id} copy={copy} /></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
           </div>
 
           <section className="panel stack-sm" aria-labelledby="exports-heading">

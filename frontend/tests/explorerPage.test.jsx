@@ -84,6 +84,7 @@ describe('Baseline Explorer & Observation Inspector', () => {
     await screen.findByText(/Accessible Observation List \(2 loaded\)/);
 
     // Antimeridian empty bbox fixture
+    await user.click(screen.getByText('Fixture scenarios'));
     await user.click(screen.getByRole('button', { name: /Empty antimeridian bbox/i }));
     expect(await screen.findByText(/Zero observations matched the current query/i)).toBeInTheDocument();
     expect(
@@ -91,6 +92,7 @@ describe('Baseline Explorer & Observation Inspector', () => {
     ).toBeGreaterThan(0);
 
     // Unsupported native confidence filter (422 UNSUPPORTED_FILTER)
+    await user.click(screen.getByText('Fixture scenarios'));
     await user.click(screen.getByRole('button', { name: /Unsupported confidence filter/i }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/UNSUPPORTED_FILTER/);

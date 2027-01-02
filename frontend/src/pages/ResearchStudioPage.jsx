@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/WorkspacePageHeader.jsx';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApiClient } from '@/hooks/useApiClient.js';
@@ -35,6 +36,11 @@ const FUTURE_PHASES_UNAVAILABLE = [
     reason: 'Uncalibrated scores cannot be reported as probabilities; calibrated models require separate approval.',
   },
 ];
+
+function focusStudioField(event, id) {
+  event.preventDefault();
+  document.getElementById(id)?.focus();
+}
 
 function getCapabilityKeyForAlgorithm(algorithmId) {
   if (algorithmId === 'HAVERSINE_BASELINE') return 'association:haversine';
@@ -515,20 +521,28 @@ function ResearchStudio() {
 
   return (
     <div className="stack-md">
-      <div className="page-header">
-        <h2>Research Studio Foundation</h2>
-        <Link to="/studio/experiments" className="btn">Grouped sensitivity experiments</Link>
-        <p>
-          Discover supported association algorithms, review maturity and verification gates, edit
-          applicable parameters, and validate configurations against the authoritative API contract.
-        </p>
-      </div>
+      <WorkspacePageHeader title="Research Studio"
+        actions={<Link to="/studio/experiments" className="btn">Grouped sensitivity experiments</Link>}>
+        Configure an association experiment and review the effective settings before submitting.
+      </WorkspacePageHeader>
 
-      <div className="grid-2">
+      <ol className="studio-stages" aria-label="Experiment configuration stages">
+        <li aria-current={!selectedDataset ? 'step' : undefined}>
+          <a href="#studio-dataset" onClick={(event) => focusStudioField(event, 'studio-dataset')}>Choose dataset</a>
+        </li>
+        <li aria-current={selectedDataset && !review ? 'step' : undefined}>
+          <a href="#config-editor-heading" onClick={(event) => focusStudioField(event, 'config-editor-heading')}>Set parameters</a>
+        </li>
+        <li aria-current={review ? 'step' : undefined}>
+          <a href="#review-result-heading" onClick={(event) => focusStudioField(event, 'review-result-heading')}>Validate and run</a>
+        </li>
+      </ol>
+
+      <div className="grid-2 studio-workspace">
         <section className="panel stack-sm" aria-labelledby="config-editor-heading">
           <div className="panel__header">
-            <h3 id="config-editor-heading" className="panel__title">
-              Configuration Builder &amp; Validation
+            <h3 id="config-editor-heading" tabIndex={-1} className="panel__title">
+              Association configuration
             </h3>
             {selectedAlgorithm ? <StatusBadge status={selectedAlgorithm.availability} /> : null}
           </div>
@@ -850,8 +864,8 @@ function ResearchStudio() {
         {/* Validation Review & Run Submission */}
         <section className="panel stack-sm" aria-labelledby="review-result-heading">
           <div className="panel__header">
-            <h3 id="review-result-heading" className="panel__title">
-              Configuration Validation Result &amp; Run Gate
+            <h3 id="review-result-heading" tabIndex={-1} className="panel__title">
+              Validation and run gate
             </h3>
             {review ? (
               <StatusBadge status={review.verdict} />

@@ -121,3 +121,43 @@ it.each(['Enter', ' '])('restores the same marker focus after %j activation and 
   app.rerender(view('west'));
   expect(filters).toHaveFocus();
 });
+
+it('resets the view to the current layer extent without replacing or selecting a marker', () => {
+  const createMap = vi.spyOn(L, 'map');
+  const select = vi.fn();
+  const bbox = [170, -2, 179, 3];
+  const app = render(
+    <ObservationMap observations={[west, nearby]} productsByDescriptor={products}
+      selectedObservationId="nearby" bboxFilter={bbox} onSelectObservation={select} />
+  );
+  const map = createMap.mock.results[0].value;
+  const center = map.getCenter();
+  const zoom = map.getZoom();
+  const marker = screen.getByRole('button', { name: 'VIIRS nearby' });
+  const bboxLayer = app.container.querySelector('[stroke="#79c0ff"]');
+  act(() => map.setView([20, 30], 10, { animate: false }));
+  expect(map.getCenter().equals(center)).toBe(false);
+  expect(map.getZoom()).not.toBe(zoom);
+
+  const reset = screen.getByRole('button', { name: 'Reset view' });
+  reset.focus();
+  fireEvent.click(reset);
+  expect(map.getCenter().equals(center)).toBe(true);
+  expect(map.getZoom()).toBe(zoom);
+  expect(reset).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'VIIRS nearby' })).toBe(marker);
+  expect(app.container.querySelector('[stroke="#79c0ff"]')).toBe(bboxLayer);
+  expect(select).not.toHaveBeenCalled();
+});
+
+it('uses the original default camera when the current view has no mapped positions', () => {
+  const createMap = vi.spyOn(L, 'map');
+  const app = render(<ObservationMap observations={[nearby]} productsByDescriptor={products} />);
+  const map = createMap.mock.results[0].value;
+  app.rerender(<ObservationMap observations={[]} productsByDescriptor={products} />);
+  act(() => map.setView([20, 30], 10, { animate: false }));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
+  expect(map.getCenter().equals(L.latLng(0, 0))).toBe(true);
+  expect(map.getZoom()).toBe(4);
+});

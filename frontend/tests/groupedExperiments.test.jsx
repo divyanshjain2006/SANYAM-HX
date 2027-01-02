@@ -749,7 +749,7 @@ it('shows the published zero in grouped Runs and withdraws it when verification 
 });
 
 it.each([
-  ['Evidence', 'Evidence & Export Metadata Inspector'],
+  ['Evidence', 'Evidence Inspector'],
   ['Explorer', 'Explorer'],
 ])('binds %s to the run verified on this activation', async (route, heading) => {
   const user = userEvent.setup();

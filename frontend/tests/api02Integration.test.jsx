@@ -1,3 +1,4 @@
+import { openWorkspaceSettings, closeWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
@@ -193,10 +194,12 @@ async function startSearch(user) {
 const rowButtons = () => screen.queryAllByRole('button',{name:/Inspect run run:/i});
 
 async function applyEndpoint(user, url) {
+  openWorkspaceSettings();
   const field = screen.getByLabelText(/API Base URL/i);
   await user.clear(field);
   await user.type(field,url);
   await user.click(screen.getByRole('button',{name:'Apply Endpoint'}));
+  closeWorkspaceSettings();
 }
 
 it('keeps filters and cursor exact, distinguishes incomplete retry and verifies science only through detail', async () => {

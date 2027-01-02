@@ -1,3 +1,4 @@
+import { openWorkspaceSettings, closeWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,19 +24,22 @@ describe('Navigation, Research Studio, Processing Runs, and Evidence Inspector',
     const user = userEvent.setup();
     renderApp('/');
 
-    expect(await screen.findByText(/SANYAM-HX Overview/i)).toBeInTheDocument();
-    expect(await screen.findByText('association:haversine')).toBeInTheDocument();
-    expect(screen.getByText('association:footprint')).toBeInTheDocument();
+    expect(await screen.findByText(/Explore active-fire observations/i)).toBeInTheDocument();
+    const capabilities = await screen.findByRole('region', { name: 'Deployment Capabilities & Maturity Boundary' });
+    expect(within(capabilities).getByRole('cell', { name: 'association:haversine' })).toBeInTheDocument();
+    expect(within(capabilities).getByRole('cell', { name: 'association:footprint' })).toBeInTheDocument();
     expect(screen.getByText(/Hotspot count is not fire count/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'Research Studio' }));
-    expect(await screen.findByText(/Research Studio Foundation/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Research Studio' })).toBeInTheDocument();
 
-    // Responsive mobile menu button toggles aria-expanded
-    const menuBtn = screen.getByRole('button', { name: /Menu/i });
-    expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
-    await user.click(menuBtn);
-    expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
+    const workspace = screen.getByRole('navigation', { name: 'Primary navigation' });
+    expect(within(workspace).getAllByRole('link')).toHaveLength(6);
+    expect(within(workspace).getByRole('link', { name: 'Research Studio' })).toHaveAttribute('aria-current', 'page');
+    openWorkspaceSettings();
+    expect(screen.getByRole('dialog', { name: 'Workspace settings' })).toBeVisible();
+    closeWorkspaceSettings();
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
   });
 
   it('validates Haversine preset, blocks incompatible/footprint configs, invalidates stale results, and submits simulated run', async () => {
@@ -173,9 +177,11 @@ describe('Navigation, Research Studio, Processing Runs, and Evidence Inspector',
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Offline'));
 
     renderApp('/');
-    await screen.findByText(/SANYAM-HX Overview/i);
+    await screen.findByText(/Explore active-fire observations/i);
 
+    openWorkspaceSettings();
     await user.selectOptions(screen.getByLabelText(/API transport mode/i), 'LIVE_HTTP');
+    closeWorkspaceSettings();
     expect(screen.getByTestId('transport-mode-banner')).toHaveTextContent(/LIVE HTTP MODE/);
     const alerts = await screen.findAllByRole('alert');
     expect(alerts.some((a) => a.textContent?.includes('LIVE_NETWORK_ERROR'))).toBe(true);

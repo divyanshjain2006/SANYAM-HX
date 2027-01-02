@@ -1,3 +1,4 @@
+import { openWorkspaceSettings, closeWorkspaceSettings } from './helpers/workspaceSettings.js';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -159,10 +160,12 @@ it('cancels a pending continuation and ignores its late response after switching
   });
   await user.click(await screen.findByRole('button', { name: 'Load more datasets' }));
   await waitFor(() => expect(signals).toHaveLength(1));
+  openWorkspaceSettings();
   const endpoint = screen.getByRole('textbox', { name: 'API Base URL:' });
   await user.clear(endpoint);
   await user.type(endpoint, sourceB);
   await user.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   expect(await screen.findByText('The API returned no datasets.')).toBeVisible();
   expect(signals[0].aborted).toBe(true);
   await act(async () => held.resolve(json(page([dataset]))));
@@ -256,10 +259,12 @@ it('keeps Explorer observation state scoped to the endpoint even when the old qu
   }, '/explorer');
 
   await waitFor(() => expect(heldSignal).toBeDefined());
+  openWorkspaceSettings();
   const endpoint = screen.getByRole('textbox', { name: 'API Base URL:' });
   await user.clear(endpoint);
   await user.type(endpoint, sourceB);
   await user.click(button('Apply Endpoint'));
+  closeWorkspaceSettings();
   await screen.findByRole('option', { name: /Other endpoint dataset/ });
   expect(screen.getByLabelText('Dataset Revision')).toHaveValue(replacement.id);
   expect(heldSignal.aborted).toBe(true);
