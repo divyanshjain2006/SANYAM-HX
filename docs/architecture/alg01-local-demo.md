@@ -49,8 +49,9 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 ## Rehearse in the browser
 
-1. Open [Research Studio](http://127.0.0.1:4173/studio). Set **API transport mode**
-   to **LIVE_HTTP (Backend API)** and select **Computed ALG-01 demo (synthetic)**.
+1. Open [Research Studio](http://127.0.0.1:4173/studio). In **Settings** choose
+   **Backend API · HTTP** and apply `http://127.0.0.1:8000`. After **Backend
+   connected**, close Settings and choose **Computed ALG-01 demo (synthetic)**.
 2. Check **Resolve ALG-01 research preset v1**, leave the optional overrides
    blank and select **Resolve Configuration**. Look for **ADMISSIBLE** and
    **AVAILABLE (ALG-01 execution on synthetic inputs)**.
@@ -70,12 +71,12 @@ npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
 6. Open **Evidence Inspector** from the run. Check the input and output
    manifest references and the scientific result and method provenance
    references with their declared SHA-256 values. The inspector provides
-   export metadata.
+   export metadata. This inspection does not authorize artifact delivery.
 
 The second terminal command reopens SQLite and verifies the completed publication,
 run identity, evidence, SQLite integrity and foreign keys. To confirm service
 restart persistence, stop the API, run `serve` again with the same database, then
-open the same run ID in **LIVE_HTTP**. Stop the preview and API with Ctrl-C when
+open the same run ID with **Backend API · HTTP** and select **Refresh Status**. Stop the preview and API with Ctrl-C when
 the rehearsal is finished. Keep the private database if you want to inspect the
 same attempt again. Start a new directory for a fresh demonstration.
 
@@ -93,11 +94,11 @@ a separate byte-exact receipt requirement. [Single-run contract](../api/v1.md#ru
 | Symptom | Check |
 | --- | --- |
 | `scientific_core` resolves outside the checkout | Use the checkout’s venv, rerun registration and repeat the `--check` step. |
-| Studio lists only built-in fixtures | Verify **LIVE_HTTP**, the base URL `http://127.0.0.1:8000` and the server started by `demo_alg01 serve`. The standard launcher serves a different profile. |
+| Studio lists only built-in fixtures | Verify **Backend API · HTTP**, the base URL `http://127.0.0.1:8000` and the server started by `demo_alg01 serve`. The standard launcher serves a different profile. |
 | Configuration resolution is unavailable | Confirm you selected the registered synthetic dataset and that the browser opened the IPv4 loopback preview at port 4173. |
 | The run stays PLANNED | Copy the exact run ID and explicitly run the worker command against the same database. Use **Refresh Status** to fetch the current state. |
 | The API or preview reports a port conflict | Stop the other local development instance using the documented port, then retry. |
-| A completed run is missing after restart | Check the database path, run ID and LIVE_HTTP mode. The built-in mock has a different dataset and attempt inventory. |
+| A completed run is missing after restart | Check the database path, run ID and **Backend API · HTTP** mode. The built-in mock has a different dataset and attempt inventory. |
 
 Managed grouped execution and installed-host qualification follow the
 [existing deployment guide](../../deployment/api03/README.md).

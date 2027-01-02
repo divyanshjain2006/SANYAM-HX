@@ -1,162 +1,179 @@
 # SANYAM-HX
 
-SANYAM-HX is a research framework for harmonizing MODIS and VIIRS active-fire
-observations with documented provenance and uncertainty. It is intended to
-support scientific analysis, independent validation, and situational awareness.
+SANYAM-HX is a research prototype for comparing MODIS and VIIRS active-fire
+observations. It preserves the source, sensor, acquisition time, quality flags
+and processing lineage available for each observation. The research question is
+when two sensors can be compared given their different sampling, geometry,
+timing and measurement support.
 
-## Project status
+The prototype provides a reproducible workflow for researchers and
+contributors. It has no established operational wildfire alert or
+emergency-response role.
 
-Research software in active development; not an operational wildfire alert system.
-The roadmap records accepted repository, scientific-core and frontend foundations
-and scientific FIRMS qualification. The application backend foundation has been
-merged (PR #6); consult the roadmap and revision-specific evidence for remaining
-integrated and post-merge acceptance gates.
+## Explore the prototype
 
-Synthetic fixtures and contract checks demonstrate behavior within defined test
-scopes, not real-world fire detection accuracy. Live acquisition, native product
-readers, advanced footprint matching and independent scientific validation remain
-subject to their respective approval and evidence gates.
+| Page | Available today |
+| --- | --- |
+| Overview | Dataset and product discovery, capabilities and interpretation limits. |
+| Fire Explorer | Interactive offline-graticule map, filters, reset and observation provenance. |
+| Research Studio | Experimental ALG-01 configuration validation and standalone synthetic submission to the local API. |
+| Processing Runs | Run status and verified published candidate associations and dispositions. |
+| Historical Activity | UTC planning calendar with explicit unavailable-data states. Published historical summaries and coverage remain gated. |
+| Evidence Inspector | Applicable verified evidence references and SHA-256 digests, plain-text copying, and export metadata inspection. Artifact delivery remains gated. |
 
-Hotspot detections are not physical fire counts or exact flame locations. Missing
-detections do not establish safety. No NASA or NOAA endorsement is claimed.
+Settings provides transport and endpoint selection. The workspace supports
+light and dark themes and responsive navigation. Grouped sensitivity stays
+default-off.
 
-- [Development roadmap](PLANS.md)
-- [Scientific decision register](docs/decisions/scientific_decision_register.md)
-- [Testing and quality policy](docs/requirements/testing-and-quality.md)
-- [Contribution guidance](CONTRIBUTING.md)
-- [Security reporting](SECURITY.md)
-- [Citation metadata](CITATION.cff)
+![Fire Explorer displaying a clearly labeled synthetic observation beside the map](docs/images/research-prototype/explorer-desktop-selected.png)
 
-## Development architecture
+[Completed synthetic run](docs/images/research-prototype/runs-desktop.png) · [Mobile Evidence Inspector in dark mode](docs/images/research-prototype/evidence-mobile-dark.png)
 
-`backend/scientific_core/` owns scientific processing and can run independently
-of services and the network for local-data workflows. `backend/app/` hosts
-the FastAPI application and persistence adapters. `frontend/` contains the
-React and Vite interface. Shared data and API definitions belong in
-`contracts/`. [Directory responsibilities](docs/architecture/directory-responsibilities.md)
+All screenshots come from the local HTTP demonstration on the approved
+synthetic bundle. The browser's built-in offline mock serves separate static
+contract fixtures. The HTTP demonstration computes a new run using the
+scientific core and persists its publication in SQLite. Neither demonstration
+uses genuine satellite observations.
 
-## Quick start: synthetic explorer
+## Reproduce a computed run
 
-For a local UI demonstration, use Node.js 24.x and run from the checkout root:
-
-```sh
-npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-npm --prefix frontend run dev
-```
-
-Open the local URL printed by Vite. The default synthetic transport is a
-development fixture, not real satellite observations or a validated wildfire
-alert. Package installation requires approved registry access; the default
-synthetic UI requires no live satellite credentials. See the
-[frontend guide](frontend/README.md) for exact testing and preview commands.
-
-To compute a new ALG-01 run on the six-observation synthetic fixture, use the
-[local computed demo](docs/architecture/alg01-local-demo.md).
-
-For independent Python contract validation, follow the
-[scientific core guide](backend/scientific_core/README.md), including the
-checkout-backed installation and `validate-synthetic` command. The project
-does not yet claim a standalone PyPI distribution.
-
-## GitHub Codespaces
-
-The configured execution target is Linux x86-64 with Python **3.12.x**,
-Node.js **24.x LTS**, npm, and Git. Use the `vscode` development user and the
-repository-local `.venv` with pip. The Task 004 report records a passing Codespaces runtime check.
-Historical Task 004 image provenance remains incomplete; subsequent hosted OS-level isolation evidence is documented in the [Task 008B record](evidence/test_reports/task-008b-hosted-ci.md). The container selectors track compatible releases, so
-record the exact versions and image digest when verifying a build.
-
-1. Once provisioning is authorized, open the GitHub branch containing the
-   Task 004 configuration in Codespaces. Use the repository's default
-   `.devcontainer/devcontainer.json` configuration. For an existing Codespace on
-   that branch, use **Codespaces: Rebuild Container**.
-2. After provisioning, run the following from the repository root. The
-   container creates `.venv` automatically. The commands below need no
-   credentials, satellite data, or network access.
-
-   ```sh
-   id -un
-   test "$(id -u)" -ne 0
-   .venv/bin/python -B backend/scripts/verify_environment.py
-   ```
-
-   The checker exits 0 when all required checks pass, and 1 if any required
-   check fails. It reports the resolved tool versions and identifies optional
-   development tools separately. Preserve the output and record the exact
-   image digest and feature release from provisioning if available. To verify
-   the offline claim, repeat the check with network access disabled after
-   provisioning.
-
-## Local Mac development
-
-Use the existing Mac environment for editing, Git, Codex, and Antigravity.
-Run execution and validation commands in Codespaces. The verifier can be run
-locally with `python3 -B backend/scripts/verify_environment.py` for an inventory.
-It reports a nonzero status when the host or runtime falls outside the Linux
-execution target, including the observed Mac Python 3.14 installation. Native
-macOS execution compatibility has not been tested.
-
-## Data and credentials
-
-- Use `datasets/downloads/` and `datasets/cache/` for local downloads and
-  caches, and `datasets/raw/` for immutable source observations.
-  `datasets/standardized/`, `datasets/processed/`, and `datasets/reference/`
-  are also ignored. Store local verification inputs under `datasets/reference/`
-  and refer to them by manifest. The existing `validation/reference_data/`
-  placeholder is also protected against accidental staging.
-- Keep run outputs under `results/generated/` and raw processing logs under
-  `evidence/processing_logs/`. Track small manifests, approved synthetic
-  fixtures, experiment configurations, and selected reviewed evidence without
-  secrets. Use an explicit path exception for a reviewed small binary fixture
-  when its format is globally ignored.
-- Use GitHub Codespaces Secrets for future NASA FIRMS and Earthdata credentials.
-  [`.env.example`](.env.example) records proposed variable names with blank,
-  commented values. Setup and verification require no credentials and do not
-  load a dotenv file.
-
-## Dependency management and current limits
-
-Use the approved Python and npm lockfiles for the relevant component.
-Task 004 introduced the initial environment; subsequent tasks added scoped
-runtime and verification dependencies. Resolve and lock approved packages when
-they enter scope. [Python dependency policy](backend/requirements/README.md)
-
-The project has progressed beyond the initial repository scaffold. Real-data
-ingestion and later scientific methods remain gated; see the roadmap and
-accepted evidence rather than assuming all proposed capabilities are available. [Roadmap](PLANS.md) · [Environment decision](docs/decisions/0001-development-environment.md)
-
-## Foundation verification
-
-On the configured Python 3.12 and Node.js 24 runtimes, install the isolated
-development locks and run the offline-capable suite from the repository root:
+Use Python **3.12** on Intel macOS or Linux x86-64 and Node.js **24**. The
+commands run from the repository root. Package provisioning requires access
+to the approved registries or pre-provisioned package caches. The fixture and
+the application require no satellite credentials or cloud resources.
 
 ```sh
+git checkout --detach 31435ac82b5b914dfe1d2cc47d2b1e98c4cc8c0d
 python3.12 -m venv .venv
-.venv/bin/python -m pip --isolated install --only-binary=:all: --require-hashes -r backend/requirements/development.lock
+.venv/bin/python -m pip --isolated install --only-binary=:all: --require-hashes -r backend/requirements/application.lock
 .venv/bin/python -B backend/scripts/install_scientific_core.py
 .venv/bin/python -I -B backend/scripts/install_scientific_core.py --check
-npm --prefix validation/contracts ci --include=dev --ignore-scripts --no-audit --no-fund
-bash backend/scripts/verify.sh
+npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
 ```
 
-Use one virtual environment per checkout. After moving the checkout, rerun
-scientific-core registration. Provisioning requires approved package access.
-The suite uses local synthetic fixtures and Git objects. Some tests need
-ephemeral IPv4 loopback sockets for local fixtures. On a reviewed committed revision and a host with an
-ordinary Docker daemon, `bash backend/scripts/verify_offline.sh` provisions
-a Linux image and then tests it with OS-level network isolation. See the
-[verification policy](docs/requirements/testing-and-quality.md) and
-[Task 008 execution record](evidence/test_reports/task-008.md).
+In one terminal, initialize the approved six-observation bundle and start
+the API. Save the printed database path for the worker and restart check.
 
-## Licensing and citation
+```sh
+DEMO_DIR="$(mktemp -d)"
+DEMO_DB="$DEMO_DIR/research.sqlite3"
+printf '%s\n' "$DEMO_DB"
+.venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" init
+.venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" serve
+```
 
-Original SANYAM-HX software and project-authored documentation are licensed
-under the [Apache License, Version 2.0](LICENSE) to the extent the project
-copyright holders have rights to license them. Third-party software, data,
-research publications, imagery and trademarks retain their respective terms;
-they are not relicensed by this project. Preserve existing copyright and
-attribution notices. See the [licensing and readiness review](docs/oss-readiness.md).
+In a second terminal, serve the production build on loopback.
 
-When citing the project, identify the exact Git revision and relevant evidence;
-see [CITATION.cff](CITATION.cff). No release DOI or validated operational status
-is claimed.
+```sh
+VITE_API_BASE_URL=http://127.0.0.1:8000 npm --prefix frontend run build
+npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+1. Open [Research Studio](http://127.0.0.1:4173/studio). In **Settings** choose
+   **Backend API · HTTP**, apply `http://127.0.0.1:8000`, and select
+   **Computed ALG-01 demo (synthetic)** in Studio.
+2. Enable **Resolve ALG-01 research preset v1** and leave overrides blank.
+   Select **Resolve Configuration**. After **ADMISSIBLE**, submit and save
+   the run ID from the HTTP 202 receipt. Open the run monitor to see **PLANNED**.
+3. In a third terminal, assign `DEMO_DB` to the printed path and `RUN_ID`
+   to the exact receipt ID. Execute the worker and inspect the publication.
+
+   ```sh
+   .venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" execute "$RUN_ID"
+   .venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" inspect "$RUN_ID"
+   ```
+
+4. Refresh Processing Runs and confirm **COMPLETED**, four candidate
+   associations and six dispositions. Open Evidence Inspector and compare the
+   input and output manifest references and SHA-256 values with the receipt
+   from `inspect`. To check persistence, stop and restart only the API on
+   the same database, reopen the same run ID, and refresh.
+
+Use one virtual environment per checkout. If the checkout moves, register the
+scientific core again. For an offline UI walkthrough after dependency
+installation, run `npm --prefix frontend run dev` and retain the default
+**Synthetic fixtures · Offline** transport.
+
+[Complete demo and troubleshooting](docs/architecture/alg01-local-demo.md) · [Frontend guide](frontend/README.md) · [Scientific core guide](backend/scientific_core/README.md)
+
+## Scientific modules
+
+The seven modules have distinct evaluation scopes. Only the standalone
+computed ALG-01 path is part of the browser demonstration.
+
+| Module | Bounded verification |
+| --- | --- |
+| ALG-01 · Centre-distance candidate generation | Experimental spherical distance and reported-time gates. Exhaustive synthetic checks across 16 configurations and an independent QGIS comparison support the shared distance metric. |
+| ALG-02 · Planar footprint overlap | Exact rational overlap and eligible edges under the registered Cartesian profile. Native production footprint support is unresolved. |
+| ALG-03 · Geographic overlap | Bounds, contact and abstention checked on registered synthetic ellipsoidal cases, including polar cases. |
+| ALG-04 · Fire radiative power (FRP) | Comparability, conservative allocation and accounting checked on declared synthetic cases and permutations. Cross-sensor native allocation is unresolved. |
+| OBS-001 · Observation opportunity | Independent synthetic geometry and timing checks support bounded opportunity accounting. Detection-only records cannot establish valid non-detection. |
+| AGG-002 · Common-grid aggregation | Independent per-visit accounting checks cover unique detections and in-grid and outside-grid residuals. |
+| AGG-003 · Historical sampled activity | Independent visit enumeration verifies aggregation within a declared opportunity-qualified sampling frame. Native historical publication remains gated. |
+
+The prototype preserves reported centres and many-to-many candidates. A
+hotspot count is an observation count, and a candidate edge denotes
+compatibility under declared parameters. Both are separate from confirmed
+physical fire events. Coordinates and footprints do not establish exact
+flame positions or burned area. Missing detections do not establish absence
+or safety. Missing FRP stays unknown, and FRP and fire radiative energy
+remain distinct.
+
+[Scientific evidence and limits](docs/research-prototype-evidence.md) · [Method decisions](docs/decisions/scientific_decision_register.md)
+
+## Native product investigations
+
+| Platform | Evidence scope |
+| --- | --- |
+| Terra MODIS | DATA-04 Ubuntu reader qualification on two designated Collection 6.1 pairs. |
+| Aqua MODIS | DATA-04 Ubuntu reader qualification on two designated Collection 6.1 pairs. |
+| Suomi NPP VIIRS | DATA-05 Linux qualification on two Collection 2 pairs for the tested source and runtime. Restricted-runtime provenance limits apply. |
+| NOAA-20 VIIRS | Original and expanded reader evidence exists. Expanded Linux qualification remains pending. |
+| NOAA-21 VIIRS | Original and expanded reader evidence exists. Expanded Linux qualification remains pending. |
+
+In one bounded SCI-INT-02 follow-up, independent calculations and QGIS
+compared 494 cross-sensor distances from 249 retained endpoints. Seven
+pairs met the inclusive 2 km reported-centre screen. Physical pixel timing,
+shared measurement support, native association and valid non-detection
+remain unresolved. These results establish scoped numerical agreement on
+reported centres. They carry no institutional endorsement or operational
+accuracy claim. [Evidence and qualification scope](docs/research-prototype-evidence.md)
+
+## Architecture and verification
+
+- `frontend/` uses React, Vite, JavaScript and Leaflet with a local CRS84
+  graticule. Scientific values come from accepted API responses.
+- `backend/app/` uses Python and FastAPI for configuration, API and execution
+  services. The local demonstration uses durable SQLite.
+- `backend/scientific_core/` implements the scientific methods independently
+  of the web application. `contracts/` defines OpenAPI and JSON Schema.
+- `research/`, `validation/` and `experiments/` hold methods, independent
+  checks and experiment definitions.
+
+Hosted verification on the exact integrated checkout passed **2,077 Foundation
+tests**, **28 JavaScript vectors** and **341 Frontend tests**, with ESLint,
+production build and OpenAPI validation. RES-FINAL-01 independently approved
+a separate **922-test** scientific replay. See the evidence notes for scopes,
+earlier failures and the local Chrome and SQLite rehearsal. [Foundation workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/53297198865) · [Frontend workflow](https://github.com/divyanshjain2006/SANYAM-HX/actions/runs/53297198793) · [Evidence and commands](docs/research-prototype-evidence.md)
+
+## Collaborate
+
+Research contributions are welcome in detector and geolocation validation,
+pixel timing and uncertainty, opportunity-qualified controls and independent
+open benchmarks. Engineering work includes the expanded NOAA-20/21 Linux
+qualification, API-03 installed-host qualification, VoiceOver speech checks
+and deployment validation. Native publication needs producer-qualified
+measurement support and timing before it can advance.
+
+Discuss substantial changes in a GitHub issue before implementation. Share
+reproducible commands, exact revisions, provenance and validation limits.
+Keep restricted originals and credentials outside Git.
+
+[Contribution policy](CONTRIBUTING.md) · [Roadmap](PLANS.md) · [Security reporting](SECURITY.md)
+
+## License and citation
+
+Project-authored software and documentation are available under the
+[Apache License 2.0](LICENSE) where the project holds the necessary rights.
+Third-party software, data, publications and marks retain their respective
+terms. Cite the exact Git revision and evidence used. [Citation metadata](CITATION.cff) · [Licensing scope](docs/oss-readiness.md)
