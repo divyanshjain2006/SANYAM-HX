@@ -44,6 +44,9 @@ npm --prefix frontend run build
 
 ## HTTP execution and run retries
 
+For browser-led computed ALG-01 on an approved local synthetic fixture, use the
+[computed demo guide](../docs/architecture/alg01-local-demo.md).
+
 Live HTTP describes the transport. Studio checks the deployment environment, the selected dataset's origin, the method version, and advertised execution availability. A synthetic HTTP deployment needs an explicit simulation selection in Studio. Unknown or conflicting execution metadata blocks submission. A startup endpoint that fails validation blocks HTTP requests until a valid endpoint is applied. Apply a blank value to select same-origin.
 
 Run retry keys are held in memory for the current app session, scoped to the applied endpoint, transport, deployment environment, and complete validated submission. The lookup ignores JSON object-member order at every level and preserves array order and values. A retry sends the original payload with its original key. The key survives route navigation, draft edits, revalidation, and restoring the submitted payload. **Start New Attempt** uses a different key, which the server can accept as a distinct run. Reloading or closing the page clears the in-memory retry state, so reconcile an uncertain attempt before starting another after a reload. The frontend does not write the payload or key to browser storage.
