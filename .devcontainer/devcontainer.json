@@ -7,6 +7,17 @@
     }
   },
   "remoteUser": "vscode",
+  "portsAttributes": {
+    "8000": {
+      "label": "SANYAM-HX local synthetic API",
+      "onAutoForward": "ignore",
+      "requireLocalPort": true
+    },
+    "4173": {
+      "label": "SANYAM-HX demo",
+      "requireLocalPort": true
+    }
+  },
   "postCreateCommand": "python -m venv .venv",
   "customizations": {
     "vscode": {

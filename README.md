@@ -35,66 +35,98 @@ contract fixtures. The HTTP demonstration computes a new run using the
 scientific core and persists its publication in SQLite. Neither demonstration
 uses genuine satellite observations.
 
-## Reproduce a computed run
+## Start the demo
 
-Use Python **3.12** on Intel macOS or Linux x86-64 and Node.js **24**. The
-commands run from the repository root. Package provisioning requires access
-to the approved registries or pre-provisioned package caches. The fixture and
-the application require no satellite credentials or cloud resources.
+Open a terminal in this checkout. Use [Python 3.12](https://www.python.org/downloads/)
+and [Node.js 24 with npm](https://nodejs.org/en/download). Run
+`python3.12 --version`, `node --version` and `npm --version` to check your
+terminal sees them. Installation uses the existing dependency locks and needs
+approved package registry access or a prepared package cache.
 
-```sh
-git checkout --detach 31435ac82b5b914dfe1d2cc47d2b1e98c4cc8c0d
-python3.12 -m venv .venv
-.venv/bin/python -m pip --isolated install --only-binary=:all: --require-hashes -r backend/requirements/application.lock
-.venv/bin/python -B backend/scripts/install_scientific_core.py
-.venv/bin/python -I -B backend/scripts/install_scientific_core.py --check
-npm --prefix frontend ci --ignore-scripts --no-audit --no-fund
-```
+### Explore offline fixtures
 
-In one terminal, initialize the approved six-observation bundle and start
-the API. Save the printed database path for the worker and restart check.
+Use this mode to explore the interface with built-in synthetic records.
 
 ```sh
-DEMO_DIR="$(mktemp -d)"
-DEMO_DB="$DEMO_DIR/research.sqlite3"
-printf '%s\n' "$DEMO_DB"
-.venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" init
-.venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" serve
+python3.12 backend/scripts/start_demo.py install offline
+python3.12 backend/scripts/start_demo.py run offline
 ```
 
-In a second terminal, serve the production build on loopback.
+After **Frontend ready**, open [Research Studio](http://127.0.0.1:4173/studio)
+and leave **Synthetic fixtures · Offline** selected in Settings. Once the
+dependencies are installed, repeat only the `run` command. This mode starts
+just the frontend and uses the browser's bundled fixtures.
+
+### Compute a new synthetic ALG-01 run
+
+The computed mode uses the approved x86-64 CPython 3.12 wheel lock on Intel
+macOS and Linux x86-64 (glibc 2.28+). On other architectures, use the offline
+fixtures or an x86-64 Codespace for the computed demo.
 
 ```sh
-VITE_API_BASE_URL=http://127.0.0.1:8000 npm --prefix frontend run build
-npm --prefix frontend run preview -- --host 127.0.0.1 --port 4173 --strictPort
+python3.12 backend/scripts/start_demo.py install computed
+python3.12 backend/scripts/start_demo.py run computed
 ```
+
+Setup installs the backend in this checkout's `.venv` and registers the
+scientific core. Each launch verifies that registration and creates a fresh
+private SQLite database. Keep the launch terminal open and save its printed
+database path. Once both services are ready:
 
 1. Open [Research Studio](http://127.0.0.1:4173/studio). In **Settings** choose
-   **Backend API · HTTP**, apply `http://127.0.0.1:8000`, and select
-   **Computed ALG-01 demo (synthetic)** in Studio.
-2. Enable **Resolve ALG-01 research preset v1** and leave overrides blank.
-   Select **Resolve Configuration**. After **ADMISSIBLE**, submit and save
-   the run ID from the HTTP 202 receipt. Open the run monitor to see **PLANNED**.
-3. In a third terminal, assign `DEMO_DB` to the printed path and `RUN_ID`
-   to the exact receipt ID. Execute the worker and inspect the publication.
+   **Backend API · HTTP** and apply `http://127.0.0.1:8000`. After **Backend
+   connected**, select **Computed ALG-01 demo (synthetic)** in Studio.
+2. Enable **Resolve ALG-01 research preset v1**, leave overrides blank and
+   select **Resolve Configuration**. After **ADMISSIBLE**, submit the run.
+   Copy its run ID from the HTTP 202 receipt. The run monitor shows **PLANNED**.
+3. In a second terminal in this checkout, assign the actual run ID, for
+   example `RUN_ID='run:…'` with the ellipsis replaced. Use the launcher's
+   printed `execute` command to compute the result and its `inspect` command
+   to reopen SQLite and check the published records and evidence.
+4. In **Processing Runs**, refresh if needed. The preset produces four
+   candidate associations and six observation dispositions. Open **Evidence
+   Inspector** to compare the manifest and output digests with `inspect`.
 
-   ```sh
-   .venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" execute "$RUN_ID"
-   .venv/bin/python -B -m backend.scripts.demo_alg01 --database "$DEMO_DB" inspect "$RUN_ID"
-   ```
+Press **Ctrl+C** in the launch terminal to stop the services. The computed
+database remains at the printed path for inspection. Each new launch uses a
+separate database. The [manual computed walkthrough](docs/architecture/alg01-local-demo.md)
+covers reopening the same run after a server restart and standalone receipt
+semantics. The [v0.1.0 release](https://github.com/divyanshjain2006/SANYAM-HX/tree/v0.1.0)
+preserves the original manual workflow.
 
-4. Refresh Processing Runs and confirm **COMPLETED**, four candidate
-   associations and six dispositions. Open Evidence Inspector and compare the
-   input and output manifest references and SHA-256 values with the receipt
-   from `inspect`. To check persistence, stop and restart only the API on
-   the same database, reopen the same run ID, and refresh.
+### GitHub Codespaces
 
-Use one virtual environment per checkout. If the checkout moves, register the
-scientific core again. For an offline UI walkthrough after dependency
-installation, run `npm --prefix frontend run dev` and retain the default
-**Synthetic fixtures · Offline** transport.
+Open a Codespace on the branch containing these instructions. Its dev
+container provides Python 3.12 and Node.js 24. Run the install and launch
+commands above **inside the Codespace**. Keep ports private and use one of
+these methods from your computer:
 
-[Complete demo and troubleshooting](docs/architecture/alg01-local-demo.md) · [Frontend guide](frontend/README.md) · [Scientific core guide](backend/scientific_core/README.md)
+- **GitHub CLI**. From a local terminal signed in to GitHub, forward the
+  frontend with `gh codespace ports forward 4173:4173 -c YOUR_CODESPACE`.
+  For computed mode use
+  `gh codespace ports forward 4173:4173 8000:8000 -c YOUR_CODESPACE`.
+  Keep that terminal open.
+- **VS Code desktop**. Connect to the Codespace and use its **Ports** panel
+  to forward 4173 and, for computed mode, 8000. Keep visibility **Private**.
+  Confirm the local ports match 4173 and 8000 before opening the demo.
+
+Open `http://127.0.0.1:4173/studio` in your computer's browser. The web editor
+alone does not create these local tunnels. The computed flow requires the
+existing loopback origin and backend URL, so a forwarded `*.app.github.dev`
+URL, a remapped local port or a public backend is outside this workflow.
+Stop the local tunnel or remove the desktop forwards after stopping the
+demo. [GitHub port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace) ·
+[GitHub CLI command](https://cli.github.com/manual/gh_codespace_ports_forward)
+
+### If startup fails
+
+| Message or symptom | What to do |
+| --- | --- |
+| Python, Node.js or npm is missing | Install the versions above and open a new terminal. On Linux, install the Python 3.12 venv component if your distribution packages it separately. |
+| Dependencies or scientific-core registration failed | Run the corresponding `install` command in this checkout. If `.venv` belongs to a different checkout or Python version, move it aside first. For a resolved import origin error after moving a checkout, rerun `install computed`. |
+| Port 4173 or 8000 is occupied | Stop the local process or tunnel that owns it and retry. In a Codespace, check port availability both inside the Codespace and on your computer. |
+| Studio shows built-in fixtures | Check the selected mode. A computed launch reports **Backend ready**. Apply the backend URL in Settings and wait for **Backend connected**. |
+| The computed run stays PLANNED | Set `RUN_ID` from the receipt and run the printed worker command against that launch's database. Then refresh the run monitor. |
 
 ## Scientific modules
 
